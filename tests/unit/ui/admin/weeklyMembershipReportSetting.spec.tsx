@@ -16,13 +16,14 @@ import MemberPortalSettings from 'ui/admin/MemberPortalSettings';
 describe('weekly membership report on the Jobs tab', () => {
   let root: Root; let host: HTMLDivElement;
   const toggle = () => document.querySelector('input#weekly_membership_report_enabled-switch') as HTMLInputElement;
+  const usageToggle = () => document.querySelector('input#weekly_usage_report_enabled-switch') as HTMLInputElement;
 
   beforeEach(async () => {
     jest.clearAllMocks(); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
     (getSystemConfigs as jest.Mock).mockResolvedValue({
       data: {
         jobs: [{ key: 'weekly_membership_report', task: 'weekly_membership_report', last_run_at: null, last_run_status: null }],
-        flags: { weekly_membership_report_enabled: false },
+        flags: { weekly_membership_report_enabled: false, weekly_usage_report_enabled: false },
         slack: { channel_cache: {} },
         volunteer: {},
         job_schedule: { channel_cache_refresh_day: '1', card_expiration_check_day: '1', garbage_collect_day: '1' },
@@ -37,7 +38,7 @@ describe('weekly membership report on the Jobs tab', () => {
 
   it('shows the switch off, with an accessible name, and describes the job', () => {
     expect(toggle().checked).toBe(false);
-    expect(toggle().getAttribute('aria-label')).toBe('Weekly membership report');
+    expect(toggle().getAttribute('aria-label')).toBe('Weekly Membership Report');
     expect(host.textContent).toContain('Saturday posts');
     expect(host.textContent).toContain('The Membership channel, which everyone can read');
     expect(host.textContent).toContain('No member gets a message of their own.');
@@ -70,6 +71,20 @@ describe('weekly membership report on the Jobs tab', () => {
 
     expect(updateSystemSetting).toHaveBeenLastCalledWith({ key: 'slack_channel_membership', value: 'renewals' });
     expect(host.textContent).toContain('renewals');
+  });
+
+  it('has a separate switch for the Wednesday usage report', async () => {
+    expect(usageToggle().checked).toBe(false);
+    expect(usageToggle().getAttribute('aria-label')).toBe('Weekly Usage Report');
+    expect(host.textContent).toContain('Wednesday post');
+    expect(host.textContent).toContain('A count only, no names.');
+    (updateSystemFlag as jest.Mock).mockResolvedValue({ data: {} });
+
+    await act(async () => usageToggle().click());
+
+    expect(updateSystemFlag).toHaveBeenCalledWith('weekly_usage_report_enabled', true);
+    expect(usageToggle().checked).toBe(true);
+    expect(toggle().checked).toBe(false);
   });
 
   it('runs the job from Run Now', async () => {

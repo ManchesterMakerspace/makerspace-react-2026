@@ -110,6 +110,7 @@ export interface SystemConfigData {
     fob_reminder_enabled: boolean;
     signup_reminder_enabled: boolean;
     weekly_membership_report_enabled: boolean;
+    weekly_usage_report_enabled: boolean;
   };
   jobs: JobStatus[];
   slack: SlackSettings;

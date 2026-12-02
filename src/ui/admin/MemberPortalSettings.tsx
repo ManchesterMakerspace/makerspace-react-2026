@@ -87,6 +87,7 @@ const JOB_LABELS: Record<string, string> = {
   member_reminders: 'Member Reminder Emails',
   rental_vacating_check: 'Rental Vacating Reminder',
   weekly_membership_report: 'Weekly Membership Report',
+  weekly_usage_report: 'Weekly Usage Report',
 };
 
 const JOB_DESCRIPTIONS: Record<string, string> = {
@@ -108,6 +109,7 @@ const JOB_DESCRIPTIONS: Record<string, string> = {
   rental_vacating_check: 'Posts one list to Members Relations of rentals still vacating after their end date and rentals a member says they have vacated, until staff verify the space is empty and release them. Never changes a rental. Runs daily.',
   member_reminders: 'Sends the two member reminder emails (and a Slack DM) that are switched on above: the key fob reminder for members who paid but have no fob, and the finish-joining reminder for new signups. Runs daily.',
   weekly_membership_report: 'Posts the renewal list to the Membership channel and the report to Members Relations. The schedule checks daily and posts only on Saturdays; Run Now posts on any day. Nothing is posted while the switch above is off.',
+  weekly_usage_report: 'Posts the monthly active-member count to the Membership channel. The schedule checks daily and posts only on Wednesdays; Run Now posts on any day. Nothing is posted while the switch above is off.',
 };
 
 const formatDate = (dateStr: string | null): string => {
@@ -797,6 +799,28 @@ const REMINDER_SETTINGS: ReminderSettingProps[] = [
   },
 ];
 
+interface ReportSwitchProps {
+  cardTitle: string;
+  title: string;
+  description: string;
+  flagKey: 'weekly_membership_report_enabled' | 'weekly_usage_report_enabled';
+}
+
+const REPORT_SWITCHES: ReportSwitchProps[] = [
+  {
+    cardTitle: 'Weekly Membership Report',
+    title: 'Saturday posts',
+    description: 'Two Slack posts on Saturday morning. The Membership channel, which everyone can read, gets the names and dates of renewals due in the next 14 days. Members Relations gets memberships expired in the last 14 days, member totals and rentals past expiration. No member gets a message of their own.',
+    flagKey: 'weekly_membership_report_enabled',
+  },
+  {
+    cardTitle: 'Weekly Usage Report',
+    title: 'Wednesday post',
+    description: 'One line in the Membership channel on Wednesday morning: how many people used the makerspace three or more times in the past month, with a link to the analytics page (admins and board only). A count only, no names.',
+    flagKey: 'weekly_usage_report_enabled',
+  },
+];
+
 const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, onRunJob, runningJob, jobMessage, onSettingSave, savingKey }) => (
   <Grid container spacing={2}>
     <Grid size={{ xs: 12 }}>
@@ -846,41 +870,39 @@ const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, o
         </CardContent>
       </Card>
     </Grid>
-    <Grid size={{ xs: 12 }}>
-      <Card variant='outlined'>
-        <CardHeader
-          title='Weekly Membership Report'
-          subheader='Off until switched on here.'
-        />
-        <Divider />
-        <CardContent>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '4px 0' }}>
-            <div style={{ flex: 1, paddingRight: 16 }}>
-              <Typography variant='body1'><strong>Saturday posts</strong></Typography>
-              <Typography variant='body2' color='textSecondary'>
-                Two Slack posts on Saturday morning. The Membership channel, which everyone can read, gets the names and
-                dates of renewals due in the next 14 days. Members Relations gets memberships expired in the last 14
-                days, member totals and rentals past expiration. No member gets a message of their own.
-              </Typography>
-            </div>
-            <FormControlLabel
-              control={
-                <Switch
-                  id='weekly_membership_report_enabled-switch'
-                  slotProps={{ input: { 'aria-label': 'Weekly membership report' } }}
-                  checked={!!config.flags.weekly_membership_report_enabled}
-                  onChange={() => onFlagToggle('weekly_membership_report_enabled', !!config.flags.weekly_membership_report_enabled)}
-                  disabled={togglingFlag === 'weekly_membership_report_enabled'}
-                  color='primary'
+    {REPORT_SWITCHES.map(report => {
+      const enabled = !!config.flags[report.flagKey];
+      return (
+        <Grid size={{ xs: 12 }} key={report.flagKey}>
+          <Card variant='outlined'>
+            <CardHeader title={report.cardTitle} subheader='Off until switched on here.' />
+            <Divider />
+            <CardContent>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '4px 0' }}>
+                <div style={{ flex: 1, paddingRight: 16 }}>
+                  <Typography variant='body1'><strong>{report.title}</strong></Typography>
+                  <Typography variant='body2' color='textSecondary'>{report.description}</Typography>
+                </div>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      id={`${report.flagKey}-switch`}
+                      slotProps={{ input: { 'aria-label': report.cardTitle } }}
+                      checked={enabled}
+                      onChange={() => onFlagToggle(report.flagKey, enabled)}
+                      disabled={togglingFlag === report.flagKey}
+                      color='primary'
+                    />
+                  }
+                  label={enabled ? 'On' : 'Off'}
+                  labelPlacement='start'
                 />
-              }
-              label={config.flags.weekly_membership_report_enabled ? 'On' : 'Off'}
-              labelPlacement='start'
-            />
-          </div>
-        </CardContent>
-      </Card>
-    </Grid>
+              </div>
+            </CardContent>
+          </Card>
+        </Grid>
+      );
+    })}
     {config.checkout?.can_manage && <Grid size={{ xs: 12 }}>
       <Card variant="outlined"><CardContent><SettingRow
         label="Checkout expiration advance notice (days)" description="Whole number of at least 4 days. Second warning is 3 days before expiration. No automatic schedule is configured."
