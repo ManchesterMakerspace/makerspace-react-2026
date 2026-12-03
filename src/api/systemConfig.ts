@@ -43,6 +43,7 @@ export interface SlackSettings {
   slack_channel_logs: string;
   slack_channel_tickets: string;
   slack_channel_new_members: string;
+  slack_channel_membership?: string;
   volunteer_pending_slack_channel: string;
   channel_cache: {
     available: boolean;
@@ -108,6 +109,8 @@ export interface SystemConfigData {
     signup_lockout_enabled: boolean;
     fob_reminder_enabled: boolean;
     signup_reminder_enabled: boolean;
+    weekly_membership_report_enabled: boolean;
+    weekly_usage_report_enabled: boolean;
   };
   jobs: JobStatus[];
   slack: SlackSettings;
