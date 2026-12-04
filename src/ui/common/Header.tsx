@@ -16,6 +16,7 @@ import Divider from "@mui/material/Divider";
 import Chip from "@mui/material/Chip";
 import { ROLE_BADGE_COLORS } from "ui/common/statusColors";
 import MenuIcon from "@mui/icons-material/Menu";
+import EventIcon from "@mui/icons-material/Event";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import CampaignIcon from "@mui/icons-material/Campaign";
 import AddCardIcon from "@mui/icons-material/AddCard";
@@ -168,7 +169,7 @@ class Header extends React.Component<Props, State> {
       ...(caps.canViewAnalytics ? [this.renderMenuNavLink(Routing.Analytics, "Analytics", "analytics")] : []),
       ...(caps.canViewAuditLog ? [this.renderMenuNavLink(Routing.AuditLog, "Audit Log", "audit-log")] : []),
       ...(billingEnabled && caps.canManageBilling ? [this.renderMenuNavLink(Routing.Billing, "Billing", "billing")] : []),
-      ...(caps.canViewEventbriteHistory ? [this.renderMenuNavLink(Routing.Eventbrite, "Eventbrite", "eventbrite")] : []),
+      ...(caps.canViewEventbriteHistory ? [this.renderMenuNavLink(Routing.Eventbrite, "Events", "eventbrite", <EventIcon fontSize="small" />)] : []),
       ...(caps.canViewPortalSettings ? [this.renderMenuNavLink(Routing.SystemSettings, "Portal Settings", "system-settings")] : []),
     ];
 

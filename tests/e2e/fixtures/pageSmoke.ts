@@ -6,6 +6,7 @@ import { MemberPage } from '../pages/MemberPage';
 interface SmokeTab {
   label: string;
   ready: string;
+  alsoReady?: string;
 }
 
 interface AdminScreen {
@@ -86,13 +87,14 @@ export const adminScreens: AdminScreen[] = [
     tabs: [
       { label: 'Slack', ready: 'text="Slack Channels"' },
       { label: 'Volunteer', ready: 'text="Credit Thresholds"' },
-      { label: 'Jobs', ready: 'text="Monthly Job Schedule"' },
+      { label: 'Jobs', ready: 'text="Monthly Job Schedule"', alsoReady: 'text="Sync Google Calendar"' },
       { label: 'Security', ready: 'text="Lock Out New Signups"' },
     ],
   },
 ];
 
 export const resourceManagerPages = [
+  { label: 'Events', path: '/admin/eventbrite', text: 'Create New' },
   { label: 'Shop fees', path: '/shop-fees', text: /shop fee|charge/i },
   { label: 'Tool checkouts', path: '/tool-checkouts', text: /checkout|tool/i },
   { label: 'Volunteer', path: '/volunteer', text: /volunteer/i },
@@ -116,6 +118,7 @@ export async function checkSmokeTab(page: Page, tab: SmokeTab): Promise<void> {
   await control.click();
   await expect(control).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(tab.ready)).toBeVisible();
+  if (tab.alsoReady) await expect(page.locator(tab.alsoReady)).toBeVisible();
   await expectNoCrash(page);
 }
 
