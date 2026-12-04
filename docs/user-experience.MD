@@ -422,7 +422,8 @@ first or second occurrence. **Next** places a private hold and opens the details
 defaults to All. Timing and shop edits refresh scheduling warnings. Enter Summary (title),
 Description and Location. Publish becomes available once the hold refresh succeeds for the
 current draft, including when it returns warnings. If the refresh fails, use **Retry hold**.
-Publish confirms the same event and makes it public. Cancel draft
+The editor locks its fields while Publish or Save changes is pending. If the request
+fails, the fields reopen with the submitted values. Publish confirms the same event and makes it public. Cancel draft
 removes the hold. The creator can resume from Create New. If publication already started,
 **Retry publication** finishes it using the saved details. After publication, the creator or
 an admin can use Edit in event details, including visibility or a confirmed deletion.

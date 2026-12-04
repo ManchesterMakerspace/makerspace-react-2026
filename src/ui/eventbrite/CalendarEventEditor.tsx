@@ -26,7 +26,7 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
   const [event, setEvent] = React.useState(editing);
   const [form, setForm] = React.useState(editing ? formFor(editing) : blank);
   const [error, setError] = React.useState('');
-  const [pending, setPending] = React.useState(false);
+  const [pending, setPending] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [conflicts, setConflicts] = React.useState<Advisory[]>([]);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -53,7 +53,7 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
 
   const submit = async (operation: string) => {
     if (busy.current) return;
-    busy.current = true; setPending(true); setError('');
+    busy.current = true; setPending(operation); setError('');
     if (operation === 'hold') setAccepted('');
     try {
       const data = await changeCalendarEvent(operation, { ...form, requestId, etag: event?.etag }, event?.id);
@@ -63,7 +63,7 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
         done(({ publish: 'Event published.', edit: 'Event updated.', cancel: 'Draft cancelled.', delete: 'Event deleted.' })[operation]);
       }
     } catch (e) { setError(message(e)); }
-    finally { busy.current = false; setPending(false); }
+    finally { busy.current = false; setPending(null); }
   };
   React.useEffect(() => {
     if (!event || editing || !valid || accepted === draftVersion || pending || error || !['draft', 'creating'].includes(event.portalState)) return;
@@ -75,7 +75,8 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
     setForm(prev => ({ ...prev, [key]: value, ...(key === 'localStart' ? { utcOffset: '' } : {}) }));
     setError('');
   };
-  const disabled = loading || pending;
+  const disabled = loading || pending !== null;
+  const detailsDisabled = disabled && pending !== 'hold';
   const currentHold = accepted === draftVersion;
   const awaitingHold = !!event && !editing && !currentHold;
   const missingDetails = !!event && !(form.name.trim() && form.summary.trim() && form.venueLabel.trim());
@@ -85,16 +86,16 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
   if (!editing && event?.portalState === 'publishing') return <Stack spacing={2} sx={{ my: 2 }}>
     <Typography>Publication started for {event.name} · {display(event.startsAt)}. Retry to finish.</Typography>
     {error && <Alert severity="error">{error}</Alert>}
-    <Button variant="contained" disabled={pending} onClick={() => submit('publish')}>Retry publication</Button>
-    <Button color="error" disabled={pending} onClick={() => submit('cancel')}>Cancel draft</Button>
+    <Button variant="contained" disabled={disabled} onClick={() => submit('publish')}>Retry publication</Button>
+    <Button color="error" disabled={disabled} onClick={() => submit('cancel')}>Cancel draft</Button>
   </Stack>;
   return <Stack spacing={2} sx={{ my: 2 }}>
-    {!editing && !event && options.drafts.map(row => <Button key={row.id} onClick={() => select(row)}>Resume draft · {display(row.startsAt)}</Button>)}
+    {!editing && !event && options.drafts.map(row => <Button key={row.id} disabled={disabled} onClick={() => select(row)}>Resume draft · {display(row.startsAt)}</Button>)}
     <TextField type="datetime-local" label="Eastern start" value={form.localStart} disabled={disabled}
       slotProps={{ inputLabel: { shrink: true } }} error={!!form.localStart && !optionsForStart.length}
       helperText={form.localStart && !optionsForStart.length ? 'This Eastern time does not exist. Choose another time.' : undefined}
       onChange={e => field('localStart', e.target.value)} />
-    {optionsForStart.length > 1 && <TextField select label="Eastern time occurrence" value={form.utcOffset} onChange={e => field('utcOffset', e.target.value)}>
+    {optionsForStart.length > 1 && <TextField select label="Eastern time occurrence" value={form.utcOffset} disabled={disabled} onChange={e => field('utcOffset', e.target.value)}>
       {optionsForStart.map((t, i) => <MenuItem key={t.unix()} value={String(t.utcOffset() * 60)}>{i ? 'Second' : 'First'} · {t.format('z (Z)')}</MenuItem>)}
     </TextField>}
     <TextField select label="Duration (hours)" value={form.duration} disabled={disabled} onChange={e => field('duration', e.target.value)}>
@@ -106,8 +107,8 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
         <MenuItem value="">All</MenuItem>{options.shops.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
       </TextField>
       {(['name', 'summary', 'venueLabel'] as const).map((key, i) => <TextField key={key} required label={['Summary (title)', 'Description', 'Location'][i]}
-        multiline={key === 'summary'} value={form[key]} onChange={e => field(key, e.target.value)} />)}
-      {editing && <TextField select label="Visibility" value={form.visibility} onChange={e => field('visibility', e.target.value)}>
+        multiline={key === 'summary'} value={form[key]} disabled={detailsDisabled} onChange={e => field(key, e.target.value)} />)}
+      {editing && <TextField select label="Visibility" value={form.visibility} disabled={disabled} onChange={e => field('visibility', e.target.value)}>
         {['public', 'default', 'private', 'confidential'].map(v => <MenuItem key={v} value={v}>{v}</MenuItem>)}
       </TextField>}
       {!editing && currentHold && conflicts.length > 0 && <Alert severity="warning"><strong>Scheduling conflicts</strong>

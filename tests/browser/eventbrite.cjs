@@ -44,7 +44,7 @@ const server = http.createServer((req, res) => {
         savedSource = route.request().postDataJSON(); pending = false; body = member();
       }
       else if (url.pathname === '/api/admin/staff_events/drafts') {
-        if (route.request().method() === 'GET') body = { enabled: true, shops: [], drafts };
+        if (route.request().method() === 'GET') body = { enabled: true, shops: [{ id: 'studio', name: 'Studio' }], drafts };
         else {
           const params = route.request().postDataJSON();
           assert.equal(params.localStart, '2027-01-09T14:00');
@@ -133,10 +133,26 @@ const server = http.createServer((req, res) => {
     await page.getByRole('button', { name: 'View details' }).click();
     await page.getByRole('dialog').getByText('Created by Test Member').waitFor();
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    const details = ['Summary (title)', 'Description', 'Location'].map(label => page.getByLabel(label));
+    const visibility = page.getByRole('combobox', { name: 'Visibility' });
+    async function checkPendingMutation(path, submit, fields) {
+      const response = Promise.withResolvers();
+      await page.route(path, async route => {
+        await response.promise;
+        await route.fallback();
+      }, { times: 1 });
+      try {
+        await Promise.all([page.waitForRequest(path), submit()]);
+        for (const field of fields) assert(await field.isDisabled(), 'Field must be locked during ' + path);
+      } finally { response.resolve(); }
+    }
     await page.getByRole('combobox', { name: 'Visibility' }).click();
     await page.getByRole('option', { name: 'private', exact: true }).click();
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await checkPendingMutation('**/google1/edit', () => page.getByRole('button', { name: 'Save changes' }).click(), [...details, visibility]);
     await page.getByText('Google Calendar: writer access required').waitFor();
+    for (const field of [...details, visibility]) assert(await field.isEnabled(), 'Failed save must allow corrections');
+    assert.equal(await details[0].inputValue(), google.name);
+    assert.equal(await visibility.innerText(), 'private');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.getByText('Event updated.').waitFor();
     await page.getByRole('tab', { name: 'Create New' }).click();
@@ -153,6 +169,13 @@ const server = http.createServer((req, res) => {
     const publish = page.getByRole('button', { name: 'Publish', exact: true });
     await page.getByText('No scheduling conflicts.').waitFor();
     assert(await publish.isEnabled());
+    for (const [label, choice] of [['Duration (hours)', '2'], ['Shop', 'Studio']]) {
+      await page.getByRole('combobox', { name: label }).click();
+      await page.getByRole('option', { name: choice, exact: true }).click();
+      assert(await publish.isDisabled(), 'Publish must wait for ' + label);
+      await page.getByText('No scheduling conflicts.').waitFor();
+      assert(await publish.isEnabled());
+    }
     await page.getByLabel('Eastern start', { exact: true }).fill('2027-01-09T16:00');
     assert(await publish.isDisabled(), 'Publish must wait for the changed slot');
     await publish.evaluate(button => button.click());
@@ -161,7 +184,7 @@ const server = http.createServer((req, res) => {
     assert.equal(publishCalls, 0);
     await page.getByRole('button', { name: 'Retry hold' }).click();
     await page.getByText(/Evening booking/).waitFor();
-    await publish.press('Enter');
+    await checkPendingMutation('**/hold/publish', () => publish.press('Enter'), details);
     await page.getByText('Event published.').waitFor();
     assert.equal(publishCalls, 1);
     drafts = [{ ...google, id: 'hold', portalState: 'publishing', name: 'Workshop',
