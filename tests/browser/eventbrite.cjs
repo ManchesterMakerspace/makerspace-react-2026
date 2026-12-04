@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
       creatorName: 'Test Member', editId: 'google1', visibility: 'public', status: 'confirmed', etag: 'v1',
       dateStart: '2027-01-09', dateEnd: '2027-01-10', startsAt: '2027-01-09T05:00:00Z', endsAt: '2027-01-10T05:00:00Z',
       summary: 'Studio orientation', venueLabel: 'Studio' };
-    let editFailed = false;
+    let editFailed = false, holdFailed = false, publishCalls = 0, drafts = [];
     await page.route('**/api/**', async route => {
       const url = new URL(route.request().url());
       let body = [], status = 200;
@@ -44,7 +44,7 @@ const server = http.createServer((req, res) => {
         savedSource = route.request().postDataJSON(); pending = false; body = member();
       }
       else if (url.pathname === '/api/admin/staff_events/drafts') {
-        if (route.request().method() === 'GET') body = { enabled: true, shops: [], drafts: [] };
+        if (route.request().method() === 'GET') body = { enabled: true, shops: [], drafts };
         else {
           const params = route.request().postDataJSON();
           assert.equal(params.localStart, '2027-01-09T14:00');
@@ -62,8 +62,17 @@ const server = http.createServer((req, res) => {
         } else body = { event: { ...google, visibility: 'private' }, conflicts: [] };
       } else if (url.pathname.endsWith('/hold/hold')) {
         body = { event: { id: 'hold', portalState: 'draft' }, conflicts: [] };
+        if (route.request().postDataJSON().localStart === '2027-01-09T16:00') {
+          if (!holdFailed) {
+            holdFailed = true; status = 503; body = { error: 'Scheduling check unavailable' };
+          } else {
+            body.conflicts = [{ source: 'Reservation', name: 'Evening booking', startsAt: record.startsAt, endsAt: record.endsAt }];
+          }
+        }
       } else if (url.pathname.endsWith('/hold/publish')) {
+        publishCalls++;
         const params = route.request().postDataJSON();
+        assert.equal(params.localStart, '2027-01-09T16:00');
         assert.equal(params.name, 'Workshop');
         assert.equal(params.venueLabel, 'Studio');
         body = { event: { id: 'hold', portalState: 'published' }, conflicts: [] };
@@ -141,8 +150,26 @@ const server = http.createServer((req, res) => {
       await page.setViewportSize({ width, height: 950 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'editor overflow at ' + width);
     }
-    await page.getByRole('button', { name: 'Publish', exact: true }).press('Enter');
+    const publish = page.getByRole('button', { name: 'Publish', exact: true });
+    await page.getByText('No scheduling conflicts.').waitFor();
+    assert(await publish.isEnabled());
+    await page.getByLabel('Eastern start', { exact: true }).fill('2027-01-09T16:00');
+    assert(await publish.isDisabled(), 'Publish must wait for the changed slot');
+    await publish.evaluate(button => button.click());
+    await page.getByText('Scheduling check unavailable').waitFor();
+    assert(await publish.isDisabled(), 'Publish must stay disabled after a failed refresh');
+    assert.equal(publishCalls, 0);
+    await page.getByRole('button', { name: 'Retry hold' }).click();
+    await page.getByText(/Evening booking/).waitFor();
+    await publish.press('Enter');
     await page.getByText('Event published.').waitFor();
+    assert.equal(publishCalls, 1);
+    drafts = [{ ...google, id: 'hold', portalState: 'publishing', name: 'Workshop',
+      startsAt: '2027-01-09T21:00:00Z', endsAt: '2027-01-09T22:00:00Z' }];
+    await page.getByRole('tab', { name: 'Create New' }).click();
+    await page.getByRole('button', { name: 'Retry publication' }).click();
+    await page.getByText('Event published.').waitFor();
+    assert.equal(publishCalls, 2);
     role = 'member'; const before = historyCalls;
     await page.goto(`${base}/admin/eventbrite`);
     await page.waitForTimeout(1500);

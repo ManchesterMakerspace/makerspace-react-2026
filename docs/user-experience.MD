@@ -420,8 +420,11 @@ All-day Google entries show dates through the last included day. Timed entries u
 **Create New** accepts an Eastern start and 1–24 whole hours. For a repeated time, select the
 first or second occurrence. **Next** places a private hold and opens the details form. Shop
 defaults to All. Timing and shop edits refresh scheduling warnings. Enter Summary (title),
-Description and Location. Publish confirms the same event and makes it public. Cancel draft
-removes the hold. The creator can resume from Create New. After publication, the creator or
+Description and Location. Publish becomes available once the hold refresh succeeds for the
+current draft, including when it returns warnings. If the refresh fails, use **Retry hold**.
+Publish confirms the same event and makes it public. Cancel draft
+removes the hold. The creator can resume from Create New. If publication already started,
+**Retry publication** finishes it using the saved details. After publication, the creator or
 an admin can use Edit in event details, including visibility or a confirmed deletion.
 **Portal Settings → Jobs → Sync Google Calendar** refreshes stored occurrences. Deploy Rails,
 indexes, writer access and the initial sync before releasing this bundle and its wiki instructions.

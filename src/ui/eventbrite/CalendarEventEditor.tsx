@@ -54,6 +54,7 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
   const submit = async (operation: string) => {
     if (busy.current) return;
     busy.current = true; setPending(true); setError('');
+    if (operation === 'hold') setAccepted('');
     try {
       const data = await changeCalendarEvent(operation, { ...form, requestId, etag: event?.etag }, event?.id);
       if (operation === 'hold' || operation === 'create') {
@@ -75,9 +76,18 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
     setError('');
   };
   const disabled = loading || pending;
+  const currentHold = accepted === draftVersion;
+  const awaitingHold = !!event && !editing && !currentHold;
+  const missingDetails = !!event && !(form.name.trim() && form.summary.trim() && form.venueLabel.trim());
   if (loading) return <Typography role="status">Loading calendar…</Typography>;
   if (!options) return <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>{error}</Alert>;
   if (!options.enabled) return <Alert severity="info">Google Calendar is disabled. Contact a portal administrator.</Alert>;
+  if (!editing && event?.portalState === 'publishing') return <Stack spacing={2} sx={{ my: 2 }}>
+    <Typography>Publication started for {event.name} · {display(event.startsAt)}. Retry to finish.</Typography>
+    {error && <Alert severity="error">{error}</Alert>}
+    <Button variant="contained" disabled={pending} onClick={() => submit('publish')}>Retry publication</Button>
+    <Button color="error" disabled={pending} onClick={() => submit('cancel')}>Cancel draft</Button>
+  </Stack>;
   return <Stack spacing={2} sx={{ my: 2 }}>
     {!editing && !event && options.drafts.map(row => <Button key={row.id} onClick={() => select(row)}>Resume draft · {display(row.startsAt)}</Button>)}
     <TextField type="datetime-local" label="Eastern start" value={form.localStart} disabled={disabled}
@@ -100,16 +110,16 @@ export default function CalendarEventEditor({ editing, done }: { editing?: Event
       {editing && <TextField select label="Visibility" value={form.visibility} onChange={e => field('visibility', e.target.value)}>
         {['public', 'default', 'private', 'confidential'].map(v => <MenuItem key={v} value={v}>{v}</MenuItem>)}
       </TextField>}
-      {!editing && conflicts.length > 0 && <Alert severity="warning"><strong>Scheduling conflicts</strong>
+      {!editing && currentHold && conflicts.length > 0 && <Alert severity="warning"><strong>Scheduling conflicts</strong>
         {conflicts.map((c, i) => <Typography key={i}>{c.source} · {c.name} · {display(c.startsAt)} – {display(c.endsAt)} {c.location}</Typography>)}
         You can still publish this event.
       </Alert>}
-      {!editing && !conflicts.length && accepted === draftVersion && <Typography>No scheduling conflicts.</Typography>}
+      {!editing && currentHold && !conflicts.length && <Typography>No scheduling conflicts.</Typography>}
     </>}
     {error && <Alert severity="error">{error}{event && !editing && <Button disabled={disabled || !valid} onClick={() => submit('hold')}>Retry hold</Button>}</Alert>}
     {pending && <Typography role="status">Saving calendar changes…</Typography>}
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-      <Button variant="contained" disabled={disabled || !valid || (!!event && !(form.name.trim() && form.summary.trim() && form.venueLabel.trim()))}
+      <Button variant="contained" disabled={disabled || !valid || awaitingHold || missingDetails}
         onClick={() => submit(editing ? 'edit' : event ? 'publish' : 'create')}>{editing ? 'Save changes' : event ? 'Publish' : 'Next'}</Button>
       {event && <Button color="error" disabled={disabled} onClick={() => editing ? setConfirmDelete(true) : submit('cancel')}>{editing ? 'Delete event' : 'Cancel draft'}</Button>}
       {editing && <Button onClick={() => done('')} disabled={disabled}>Close editor</Button>}
