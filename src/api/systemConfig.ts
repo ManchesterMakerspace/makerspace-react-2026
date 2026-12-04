@@ -29,6 +29,8 @@ const buildResponse = async <T>(request: Promise<any>) => {
 };
 
 export interface JobStatus {
+  snapshot_at?: string;
+  refresh_error?: string;
   key: string;
   task: string;
   last_run_at: string | null;

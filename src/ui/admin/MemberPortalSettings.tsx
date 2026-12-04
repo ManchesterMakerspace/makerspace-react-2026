@@ -83,6 +83,7 @@ const JOB_LABELS: Record<string, string> = {
   volunteer_event_reminder: 'Volunteer Event Reminders',
   checkout_request_reminder: 'Checkout Request Reminders',
   checkout_request_digest: 'Checkout Request Digest',
+  google_events_sync: 'Sync Google Calendar',
   checkout_expiration_notice: 'Checkout Expiration Notices',
   member_reminders: 'Member Reminder Emails',
   rental_vacating_check: 'Rental Vacating Reminder',
@@ -104,6 +105,7 @@ const JOB_DESCRIPTIONS: Record<string, string> = {
   member_provisioning_reconciliation: 'Reconciles Slack/Google Drive provisioning state for all initialized members. Runs hourly.',
   volunteer_event_reminder: 'Sends reminder notifications for upcoming volunteer events. Runs daily.',
   checkout_request_reminder: 'Posts a still-waiting reminder in the Resource Managers channel for checkout requests open 5 or more days, repeating every 5 days until resolved. Runs daily.',
+  google_events_sync: 'Refresh the Events browser and clean up private event holds older than 24 hours.',
   checkout_expiration_notice: 'Sends grouped Slack and email warnings for upcoming checkout expiration, plus final expired notices. Runs only when invoked here or from the CLI.',
   checkout_request_digest: 'Sends each resource manager and approver a daily DM listing the open checkout requests they can act on, grouped by requester with the age of each request. Runs daily.',
   rental_vacating_check: 'Posts one list to Members Relations of rentals still vacating after their end date and rentals a member says they have vacated, until staff verify the space is empty and release them. Never changes a rental. Runs daily.',
@@ -391,7 +393,7 @@ export const SlackTab: React.FC<SlackTabProps> = ({
             <Divider style={{ margin: '8px 0' }} />
             <SettingRow
               label='Upcoming Events Channel'
-              description='Eventbrite announcements and daily reminders; blank uses upcoming-events. Existing messages stay in their original channel.'
+              description='Eventbrite announcements and daily Google Calendar and Eventbrite reminders. Blank uses upcoming-events. Existing messages stay in their original channel.'
               settingKey='slack_channel_upcoming_events'
               value={config.slack.slack_channel_upcoming_events || 'upcoming-events'}
               onSave={onSettingSave}
@@ -957,6 +959,8 @@ const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, o
                 <Typography variant='caption' color='textSecondary'>
                   {JOB_DESCRIPTIONS[job.key] || job.task}
                 </Typography>
+                {job.snapshot_at && <Typography variant="body2">Last complete snapshot {formatDate(job.snapshot_at)}</Typography>}
+                {job.refresh_error && <Alert severity="error">{job.refresh_error}</Alert>}
               </Grid>
               <Grid size={{ xs: 12, sm: 3 }}>
                 <Typography variant='caption' color='textSecondary'>Last run</Typography>

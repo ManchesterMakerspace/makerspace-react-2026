@@ -102,13 +102,13 @@
     "portalPaths": ["/admin/system-settings"],
     "apiRoutes": ["GET /api/admin/system_configs"],
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
-    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs", "Security"]
+    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs includes Sync Google Calendar", "Security"]
   },
   "resource-manager-pages": {
     "role": "Resource Manager",
-    "portalPaths": ["/shop-fees", "/tool-checkouts", "/volunteer", "/admin/rentals"],
-    "apiRoutes": ["GET /api/invoice_options", "GET /api/admin/tool_checkouts", "GET /api/tool_checkouts", "GET /api/admin/volunteer_credits", "GET /api/admin/rentals"],
+    "portalPaths": ["/admin/eventbrite", "/shop-fees", "/tool-checkouts", "/volunteer", "/admin/rentals"],
+    "apiRoutes": ["GET /api/admin/staff_events", "GET /api/invoice_options", "GET /api/admin/tool_checkouts", "GET /api/tool_checkouts", "GET /api/admin/volunteer_credits", "GET /api/admin/rentals"],
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
-    "steps": ["Shop fees", "Tool checkouts", "Volunteer", "Admin rentals"]
+    "steps": ["Events includes Create New", "Shop fees", "Tool checkouts", "Volunteer", "Admin rentals"]
   }
 }

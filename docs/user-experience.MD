@@ -397,8 +397,8 @@ sources, Other with free text, an explicit decline and Referral from Member.
 Event loading failure leaves other answers available and offers Retry; Refresh
 event choices recovers a stale selection. Existing event snapshots survive edits.
 
-Resource Managers, Board and Admins see Eventbrite in the menu and member profile.
-The menu's Eventbrite browser filters all three tabs by event start date in Eastern
+Resource Managers, Board and Admins see **Events** in the menu and Eventbrite history in the member profile.
+The Events, Orders and Attendees tabs filter by event start date in Eastern
 time, from today through six calendar months ahead. **From** and **To** accept
 one-sided ranges. **Show all dates** clears both. Titles containing Open House
 are initially hidden. **Show Open House** and **Hide Open House** toggle those
@@ -407,11 +407,28 @@ Event titles show each local date once, including dates already written in the
 title. Multi-day events show both dates. Orders sort by Eastern event day then
 buyer email, and attendees sort by email.
 Member profiles open with the member's full linked history.
-The read-only browser uses Events/Orders/Attendees tabs, labeled filters, responsive
+The staff browser uses Events/Orders/Attendees tabs, labeled filters, responsive
 cards, paging, and a details dialog for tickets/attendees. Loading, empty, error/
 Retry, invalid, refunded and email-link mismatch states are explicit. Ordinary
 members do not fetch imported history. Details use text and existing MUI styling;
 no private URLs, credentials or raw API payloads appear in the UI.
+
+The Events tab defaults both Google and Eventbrite on. Combined rows display the Eventbrite
+occurrence with both badges. Select one source for its own details or clear both to empty the list.
+All-day Google entries show dates through the last included day. Timed entries use Eastern time.
+
+**Create New** accepts an Eastern start and 1–24 whole hours. For a repeated time, select the
+first or second occurrence. **Next** places a private hold and opens the details form. Shop
+defaults to All. Timing and shop edits refresh scheduling warnings. Enter Summary (title),
+Description and Location. Publish becomes available once the hold refresh succeeds for the
+current draft, including when it returns warnings. If the refresh fails, use **Retry hold**.
+The editor locks its fields while Publish or Save changes is pending. If the request
+fails, the fields reopen with the submitted values. Publish confirms the same event and makes it public. Cancel draft
+removes the hold. The creator can resume from Create New. If publication already started,
+**Retry publication** finishes it using the saved details. After publication, the creator or
+an admin can use Edit in event details, including visibility or a confirmed deletion.
+**Portal Settings → Jobs → Sync Google Calendar** refreshes stored occurrences. Deploy Rails,
+indexes, writer access and the initial sync before releasing this bundle and its wiki instructions.
 
 The generated client 2.11.0 is temporarily a tested local package in `vendor/`
 (including the Eventbrite and paid membership contracts).
@@ -428,7 +445,7 @@ handles the additive field without a generated-client release.
 ## Header menu groups
 
 The right-hand menu keeps everyday navigation and Logout ahead of a final group,
-separated by a divider: Analytics, Audit Log, Billing, Eventbrite, Portal Settings.
+separated by a divider: Analytics, Audit Log, Billing, Events, Portal Settings.
 Use the shared capabilities to hide inaccessible items; Billing also requires its
 feature flag. Portal Settings remains admin-only. Hide the final divider when none
 of these items is available. Tool Checkouts remains available to all signed-in
