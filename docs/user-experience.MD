@@ -413,8 +413,11 @@ Retry, invalid, refunded and email-link mismatch states are explicit. Ordinary
 members do not fetch imported history. Details use text and existing MUI styling;
 no private URLs, credentials or raw API payloads appear in the UI.
 
-The Events tab defaults both Google and Eventbrite on. Combined rows display the Eventbrite
-occurrence with both badges. Select one source for its own details or clear both to empty the list.
+The Events tab defaults both Google and Eventbrite on. A linked occurrence appears once
+with both badges and the Eventbrite details. Select one source for its own details or
+clear both to empty the list. A venue of **silent reminder** on either linked copy hides
+that date from staff Events, even with a single source selected. The marker matches the
+whole venue after trimming whitespace, ignoring case. Other dates in the series remain eligible.
 All-day Google entries show dates through the last included day. Timed entries use Eastern time.
 
 **Create New** accepts an Eastern start and 1–24 whole hours. For a repeated time, select the
