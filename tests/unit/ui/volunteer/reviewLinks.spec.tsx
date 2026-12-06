@@ -110,6 +110,15 @@ describe('volunteer review links', () => {
     await act(async () => root.render(<BrowserRouter><Page /></BrowserRouter>));
   }
 
+  it('displays the saved calendar date for a recurring task cooldown', async () => {
+    tasks[0] = { ...tasks[0], status: 'recurring', days: 7, isCoolingDown: true, nextAvailable: '2026-12-14' };
+    await open('tab=tasks');
+    const columns = mockTableProps['volunteer-tasks-table'].columns;
+    const title = columns.find((column: { id: string }) => column.id === 'title');
+    await act(async () => root.render(title.cell(tasks[0])));
+    expect(host.textContent).toContain('cooldown ends Dec 14 at midnight Eastern');
+  });
+
   async function renderPage() {
     await act(async () => root.render(<BrowserRouter><Page /></BrowserRouter>));
   }

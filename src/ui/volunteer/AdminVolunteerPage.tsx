@@ -1033,7 +1033,9 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
                 ? `Every ${row.days} day${row.days !== 1 ? 's' : ''}`
                 : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
               {row.isCoolingDown && row.nextAvailable && (
-                <> — available {new Date(row.nextAvailable).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</>
+                <> — cooldown ends {new Date(row.nextAvailable).toLocaleDateString('en-US', {
+                  month: 'short', day: 'numeric', timeZone: 'UTC',
+                })} at midnight Eastern</>
               )}
             </Typography>
           )}
