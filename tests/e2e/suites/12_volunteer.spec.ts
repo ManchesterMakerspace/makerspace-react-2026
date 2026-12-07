@@ -82,6 +82,8 @@ test.describe('Bounty task lifecycle', () => {
 
     // Select and verify
     await volunteer.selectTaskByTitle(TASK_1);
+    await expect(page.getByRole('button', { name: 'Release', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reject', exact: true })).toBeVisible();
     await volunteer.clickVerify();
 
     await expect(page.getByText('Completed').first())

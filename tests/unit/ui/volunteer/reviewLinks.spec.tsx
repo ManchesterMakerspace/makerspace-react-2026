@@ -67,7 +67,7 @@ describe('volunteer review links', () => {
     }]));
     tasks = [
       { id: 'parent', title: 'Reusable parent', status: 'reusable', creditValue: 1 },
-      { id: taskId, parentTaskId: 'parent', title: 'Exact child claim', status: 'pending', creditValue: 1 },
+      { id: taskId, claimToken: 'displayed-version', parentTaskId: 'parent', title: 'Exact child claim', status: 'pending', creditValue: 1 },
       { id: 'other', title: 'Other pending claim', status: 'pending', creditValue: 1 },
     ];
     events = [
@@ -212,7 +212,7 @@ describe('volunteer review links', () => {
     expect(table.getAttribute('data-selected')).toBe(JSON.stringify([taskId]));
     expect(verify).not.toHaveBeenCalled();
     await act(async () => button('Verify').click());
-    expect(verify).toHaveBeenCalledWith({ id: taskId });
+    expect(verify).toHaveBeenCalledWith({ id: taskId, claimToken: 'displayed-version' });
     await act(async () => button('Show all tasks').click());
     expect(document.getElementById('volunteer-tasks-table')!.textContent).toContain('Other pending claim');
     expect(document.getElementById('volunteer-tasks-table')!.getAttribute('data-selected')).toBe('[]');

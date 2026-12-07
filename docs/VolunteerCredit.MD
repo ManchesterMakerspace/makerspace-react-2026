@@ -64,7 +64,7 @@ credits for a future month or change the ledger's date calculations.
 | Does a task claim need approval? | No. An eligible claim is recorded immediately. Review starts after the claimant submits completion. |
 | Who hears about submitted completion? | The configured pending-volunteer channel, default `general`. **After rollout**, eligible RMs assigned to the task's shop also receive one DM per completion submission, with a direct review link; the claimant is excluded from task-review DMs. Tasks without a shop send no RM review DMs. |
 | What happens if review waits more than five days? | The reminder job updates one saved channel message as the wait grows. **After rollout**, new reminders use **Members Relations Channel**, default `members_relations`; existing receipts retain their original channel. Events receive one message per event. Approval, denial, or event closure updates a saved message with the outcome and elapsed wait; the proposed update also finalizes cancellation/status edits. |
-| How does the claimant hear the decision? | Task verification sends an award DM; release or rejection sends a DM with the reason, if the member has a current linked Slack identity. |
+| How does the claimant hear the decision? | Task verification sends an award DM. A staff release or rejection sends a DM with the reason, if the member has a current linked Slack identity. |
 | How does event attendance earn credit? | An authorized staff member closes the event, issuing approved credits to its eligible recorded attendees. There is no individual attendance-approval stage. |
 | When should I expect activity credits? | Volunteer approvers apply credits in the month following the activity date: an April task completion is reflected in May credit totals. This is a monthly processing policy followed by approvers, not an automatic scheduling rule. |
 | How are points cashed in? | Normal award/approval flows automatically evaluate configured subscription-discount thresholds. There is no member cash-in button. |
@@ -345,7 +345,7 @@ stateDiagram-v2
     Available --> Claimed: Eligible member claims
     Claimed --> Pending: Claimant submits completion
     Pending --> Completed: Other authorized staff verifies and awards credit
-    Claimed --> Available: Staff releases with reason
+    Claimed --> Available: Claimant or staff releases with reason
     Pending --> Available: Staff rejects with reason
     Available --> Cancelled: Staff cancels
     Completed --> Available: Staff releases verified task for reuse
@@ -377,8 +377,8 @@ To offer an approved one-time task again, select its **Completed** row and
 choose **Release**. The status tooltip reads “Claimed and approved, release
 the task to allow future claims”. The task returns to **Available** and the
 member keeps the approved credit. Completed child claims stay in the member's
-history. Release requires a reason and sends it to the former claimant by DM.
-If you cannot finish a task you claimed, ask authorized staff to release it.
+history. Release requires a reason. A staff release sends the reason to the former claimant by DM.
+After this rollout, release your own unfinished claim in Slack with `/volunteer release <task#> <reason>`. Use the child number if you hold several claims. The release announcement omits the reason.
 
 Choose **Reject** for a **Pending Verification** submission. Enter a reason,
 which is sent to the claimant by DM. A standard task returns to **Available**,
@@ -401,11 +401,15 @@ record cannot participate in future retry scans.
 Slack also provides `/volunteer verify 42`, `/volunteer release 42 reason`, and
 `/volunteer reject 42 reason`. For a multi-use parent number, Slack selects a
 matching child: an invoker's claimed child for `done`, a pending child for
-`verify`, or the oldest applicable child for release/reject. Use the specific
+`verify`, your own unfinished child for `release`, or the oldest applicable child for a staff release/reject. Use the specific
 child number when several claims exist.
 
 Sources: [member APIs][rails-member-api], [task transitions][rails-task],
 [review controller][rails-admin-tasks], and [Slack commands][rails-slack].
+
+### Reviewing a submitted task after rollout
+
+Use **Review claim** in a Slack completion notice, or open its portal link. Read the task, claimant, tools, credit and submission time. **Verify** awards credit. **Release** frees the claim without credit. **Reject** records a denial. Supply a reason for release or rejection. The portal's **Volunteer** entry opens a scoped list for checkout approvers. A stale link asks you to refresh after the claim changes.
 
 ## Joining and closing events
 
@@ -511,9 +515,11 @@ channel; this is separate from configured channel notifications.
 | --- | --- | --- |
 | Ordinary task/event create, edit, delete | Existing shop volunteer canvas | No new channel post or attendee DM. Refresh only when there is a shop; initial canvas creation requires the rebuild path. |
 | Ordinary task claim | No staff channel post or member DM | Slack command gives an ephemeral acknowledgment with completion instructions, monthly timing, and unpaid-approver guidance; shop canvas sync can reflect claim. Linked bounty claims additionally use ticket assignment notifications. |
-| Claimant submits completion | Pending channel; assigned shop RM DMs **after rollout** | Claimant, task number/title, and pending-verification notice. Proposed RM DMs are once per reviewer per submission, contain a direct task-claim review link, and exclude the claimant. Slack also acknowledges privately with monthly timing and unpaid-approver guidance. |
+| Unfinished claim older than five hours | Claimant DM on the next daily 08:00 scan | Shows the elapsed time, task number and title, and the done and release commands. Later runs edit that DM. Submission or release closes it. |
+| Claimant submits completion | Pending channel and eligible reviewer DMs **after rollout** | The **Review claim** button opens the exact submission in Slack. Shop RMs and checkout approvers covering every prerequisite receive one DM per submission across their roles. Slack also acknowledges privately with monthly timing and unpaid-approver guidance. |
 | Task verified | Member DM and pending channel; existing overdue channel message | Credit awarded notice and reviewer confirmation; discount check follows. An existing reminder is updated with approval and elapsed review days. Slack `verify` additionally replies publicly in its originating channel. |
-| Task released or completion rejected | Former claimant DM; rejection updates existing overdue channel message | Includes reason. No new pending-channel post. Pending rejection updates the saved reminder with denial, reviewer, reason, and elapsed review days. Slack commands also reply publicly in originating channel. |
+| Claim released | Originating Slack channel, or pending-volunteer channel for DM/portal releases | Announces availability and the task number. A staff release DMs the former claimant the reason. A self-release closes the existing claimant reminder. |
+| Completion rejected | Former claimant DM and any existing overdue channel message | The claimant receives the reason. The overdue notice records the denial and elapsed time. The Slack reject command also replies in its originating channel. |
 | Standalone credit created in portal | None | Pending credit only; no automatic pending-channel message. Staff must inspect the Credits tab. |
 | Standalone credit approved | Recipient DM | Award notice, then discount evaluation. |
 | Standalone credit rejected | None | Status changes without a rejection DM. Member can see it in history. |
@@ -863,12 +869,12 @@ command names a member.
 | `/volunteer events` | List up to ten open events, including past-dated open events. |
 | `/volunteer checkin E7` | Join an event; confirmation includes closure, monthly timing, and unpaid-approver guidance. |
 | `/volunteer award @member reason` | Staff: award exactly one approved credit. |
-| `/volunteer verify 42` | Authorized staff: verify pending task. |
-| `/volunteer release 42 reason` | Release another member's active claim or reopen their verified one-time task. The member keeps any approved credit. |
-| `/volunteer reject 42 reason` | Authorized staff: reject pending completion. |
+| `/volunteer verify 42` | Eligible reviewer: verify another member’s pending task. |
+| `/volunteer release 42 reason` | Release your unfinished claim or a claim you manage, with a reason. |
+| `/volunteer reject 42 reason` | Eligible reviewer: reject pending completion with a reason. |
 | `/volunteer close E7` | Authorized staff: close event and issue attendee credits. |
 
-There are no ordinary task/event creation, self-release, event self-removal,
+There are no ordinary task/event creation, event self-removal,
 manual-credit rejection, or cash-in subcommands. See [SlackVolunteerJob][rails-slack]
 for parent/child selection and response behavior.
 
@@ -921,14 +927,14 @@ and [seed defaults][rails-seeds].
 
 | Component | Stored information / work |
 | --- | --- |
-| `volunteer_tasks` | Parent/child tasks, displayed numbers, shop/prerequisites, claim and verification state, cooldown, optional linked ticket, private overdue-reminder receipt and notification history. Proposed rollout also stores per-submission/per-RM DM state in `approver_notifications`. |
+| `volunteer_tasks` | Parent/child tasks, displayed numbers, shop/prerequisites, claim and verification state, cooldown, optional linked ticket, private overdue-reminder receipt and notification history. Proposed rollout also stores per-submission/per-reviewer DM state in `approver_notifications` and claimant DM receipts in `claimant_reminders`. |
 | `volunteer_events` | Displayed event number, date, attendees/removals, shop/prerequisites, open/closed state and closer, private overdue-reminder receipt and notification history. Proposed rollout also stores per-event/per-RM DM state in `approver_notifications`. |
 | `volunteer_credits` | Recipient/issuer, value/status, task or restricted ticket/checkout provenance, discount-use markers, earned-membership exclusion, reversal history. |
 | `VolunteerSlackCanvasSyncJob` | Refreshes an existing shop volunteer canvas; does not provision a missing canvas. |
 | `reservations:rebuild_slack_canvases` | Operational rebuild also processes volunteer canvases and can provision qualifying missing canvases. |
-| `VolunteerEventReminderJob` | Daily 08:00 schedule template; posts or updates channel reminders for task completions/events waiting more than five days and retries saved final updates. **After rollout**, retries failed task-review DMs and sends/retries dated-event closure DMs independently of the five-day escalation. Exposed as `volunteer_event_reminder` in admin system-config job listing/run action. |
+| `VolunteerEventReminderJob` | Daily 08:00 schedule template; updates claimant DMs for unfinished work older than five hours; posts or updates channel reminders for task completions/events waiting more than five days and retries saved final updates. **After rollout**, retries failed task-review DMs and sends/retries dated-event closure DMs independently of the five-day escalation. Exposed as `volunteer_event_reminder` in admin system-config job listing/run action. |
 | `Service::VolunteerApprovalReminder` | Saves Slack message receipts, updates waiting-day counts in place, and finalizes or retries approval/denial/event-closure messages. |
-| `VolunteerApproverNotification` | **After rollout**, sends assigned shop RMs one task-submission/event-closure-review DM per recipient, tracks a five-minute sending lease and Slack receipt, and retries failures through the reminder job. |
+| `VolunteerApproverNotification` | **After rollout**, sends shop RMs and eligible all-tool approvers one task-submission DM per recipient, and assigned RMs one event-closure-review DM, tracks a five-minute sending lease and Slack receipt, and retries failures through the reminder job. |
 | `SlackVolunteerJob` | Processes slash-command requests asynchronously. |
 
 The `config/schedule.rb` entry is an intended schedule; the repository does not
@@ -1012,7 +1018,7 @@ for indexes and the unique checkout-credit constraint.
 | Symptom | What staff should inspect |
 | --- | --- |
 | New event did not appear as a channel announcement | Ordinary creation sends no announcement. Check portal eligibility and an existing shop canvas; provision/rebuild canvas if needed. |
-| No reviewer DM after a member claims or finishes work | Claiming alone sends no reviewer notice. Before notification rollout, submitted completion goes only to the pending channel. After rollout, check task's pending status, shop assignment, eligible assigned RMs, linked Slack identities, and per-recipient receipt/error state. The task claimant is excluded. |
+| No reviewer DM after a member claims or finishes work | Claiming alone sends no reviewer notice. Before notification rollout, submitted completion goes only to the pending channel. After rollout, check task's pending status, shop assignment, assigned RMs or approvers covering all prerequisite tools, linked Slack identities, and per-recipient receipt/error state. The task claimant is excluded. |
 | No award/rejection DM | Check current linked Slack identity, message routing, and error reports. Standalone credit rejection intentionally sends no DM. Inspect history before repeating a mutation. |
 | Event attendee has no credit | Confirm event closed, attendee was recorded, current status was eligible at closure, and no per-attendee failure occurred. Correct the ledger through authorized manual review. |
 | Past event is missing from member profile but still open in staff/Slack | Portal date filtering differs. Staff must reconcile and close it explicitly. |

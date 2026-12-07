@@ -455,3 +455,7 @@ of these items is available. Tool Checkouts remains available to all signed-in
 members for self-service, regardless of checkout-management capabilities.
 Navigation links use MUI MenuItem so arrow-key navigation, focus styling, Escape
 and keyboard activation work consistently with the other menu actions.
+
+### Volunteer claim review
+
+After rollout, checkout approvers open **Volunteer** to see submitted tasks for which they cover every prerequisite. A Slack **Review claim** button opens the same decision in Slack. Both interfaces show the claimant and task, offer **Verify**, **Release**, and **Reject**, and require a reason for release or rejection. Staff use the existing Volunteer management screen.

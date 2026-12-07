@@ -156,7 +156,7 @@ class Header extends React.Component<Props, State> {
       this.renderMenuNavLink(Routing.Reservations, "Reservations", "reservations"),
       ...(caps.canManageShopFees ? [this.renderMenuNavLink(Routing.ShopFees, "Shop Fees", "shop-fees")] : []),
       this.renderMenuNavLink(Routing.ToolCheckouts, "Tool Checkouts", "tool-checkouts"),
-      ...(caps.canManageVolunteer ? [this.renderMenuNavLink(Routing.Volunteer, "Volunteer", "volunteer")] : []),
+      ...(caps.canReviewVolunteer ? [this.renderMenuNavLink(Routing.Volunteer, "Volunteer", "volunteer")] : []),
       this.renderMenuNavLink(
         Routing.Workshops,
         "Workshops",
