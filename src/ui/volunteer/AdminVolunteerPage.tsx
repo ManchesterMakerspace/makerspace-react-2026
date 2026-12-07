@@ -130,6 +130,14 @@ const taskStatusLabel = (status: string): { label: string; color: Status } => {
   }
 };
 
+const approvedOneTimeTask = (task: VolunteerTask) =>
+  task.status === 'completed' && !!task.verifiedById && !task.parentTaskId;
+
+function roundedTaskCredit(input: string): number {
+  const value = Number(input);
+  return Number.isInteger(value) ? value : Math.ceil(value * 10) / 10;
+}
+
 const eventStatusLabel = (status: string): { label: string; color: Status } => {
   switch (status) {
     case 'open':   return { label: 'Open',   color: Status.Success };
@@ -149,13 +157,14 @@ const WEEKDAYS = [
   { value: 0, label: 'Sunday' },
 ];
 
-const TaskWeekdayField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+const TaskWeekdayField = ({ value, recurring, onChange }: { value: string; recurring: boolean; onChange: (value: string) => void }) => (
   <Grid size={{ xs: 12, sm: 6 }}>
     <TextField select label='Day of week' value={value} onChange={event => onChange(event.target.value)}
       fullWidth slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-      helperText='Available to claim only on this day, in Eastern time.'>
+      helperText='Uses Eastern time. Recurring tasks must also finish their cooldown.'>
       <MenuItem value=''>Any day</MenuItem>
       {WEEKDAYS.map(day => <MenuItem key={day.value} value={String(day.value)}>{day.label}</MenuItem>)}
+      {recurring && <MenuItem value='7'>Sunday or Monday</MenuItem>}
     </TextField>
   </Grid>
 );
@@ -583,7 +592,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const set = (key: keyof TaskFormState) => (e: React.ChangeEvent<HTMLInputElement | { value: unknown }>) =>
     setForm(prev => ({ ...prev, [key]: e.target.value as string }));
 
-  const numericCredit = Number(form.creditValue);
+  const numericCredit = roundedTaskCredit(form.creditValue);
   const creditTooHigh = maxCredit !== null && numericCredit > maxCredit;
   const invalidCredit = !Number.isFinite(numericCredit) || numericCredit <= 0 || creditTooHigh;
   const valid = form.title.trim() && form.description.trim() && !invalidCredit &&
@@ -595,7 +604,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   return (
     <FormModal id='create-volunteer-task' title='Create Bounty Task' isOpen={isOpen} closeHandler={onClose}
-      onSubmit={() => valid && onSave(form)} submitDisabled={!valid} loading={loading} error={error}>
+      onSubmit={() => valid && onSave({ ...form, creditValue: String(numericCredit) })} submitDisabled={!valid} loading={loading} error={error}>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12 }}>
           <TextField label='Title' value={form.title} onChange={set('title')} fullWidth required autoFocus />
@@ -614,7 +623,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <InputLabel id='task-type-label'>Task Type</InputLabel>
             <Select labelId='task-type-label' value={form.taskType} label='Task Type'
               onChange={e => setForm(prev => ({ ...prev, taskType: e.target.value as TaskType,
-                ...(e.target.value === 'available' ? { dayOfWeek: '' } : {}) }))}>
+                ...(e.target.value === 'available' || (prev.dayOfWeek === '7' && e.target.value !== 'recurring')
+                  ? { dayOfWeek: '' } : {}) }))}>
               <MenuItem value='available'>Standard (one-time)</MenuItem>
               <MenuItem value='reusable'>Reusable (any member once)</MenuItem>
               <MenuItem value='repeatable'>Repeatable (any member, unlimited)</MenuItem>
@@ -622,7 +632,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </Select>
           </FormControl>
         </Grid>
-        {form.taskType !== 'available' && <TaskWeekdayField value={form.dayOfWeek}
+        {form.taskType !== 'available' && <TaskWeekdayField value={form.dayOfWeek} recurring={form.taskType === 'recurring'}
           onChange={dayOfWeek => setForm(prev => ({ ...prev, dayOfWeek }))} />}
         {form.taskType === 'recurring' && (
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -703,7 +713,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
       submitDisabled={invalidDays || invalidCredit}
       onSubmit={() => !invalidDays && !invalidCredit && task && title.trim() && onSave(task.id, {
         title, description,
-        ...(canEditCredits ? { creditValue: Number(creditValue) } : {}),
+        ...(canEditCredits ? { creditValue: roundedTaskCredit(creditValue) } : {}),
         ...(!task.ticketId ? { days: isRecurring ? numericDays : undefined, shopId: shopId || null } : {}),
         ...(hasWeekday ? { dayOfWeek: dayOfWeek === '' ? null : Number(dayOfWeek) } : {}),
         prerequisiteToolIds,
@@ -717,7 +727,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
           <TextField label='Description' value={description} onChange={e => setDescription(e.target.value)}
             fullWidth multiline rows={3} />
         </Grid>
-        {hasWeekday && <TaskWeekdayField value={dayOfWeek} onChange={setDayOfWeek} />}
+        {hasWeekday && <TaskWeekdayField value={dayOfWeek} recurring={isRecurring} onChange={setDayOfWeek} />}
         {isRecurring && (
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField label='Recurrence Interval (days)' value={days} onChange={e => setDays(e.target.value)}
@@ -1059,7 +1069,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
         const s = taskStatusLabel(row.status);
         return (
           <div>
-            <StatusLabel label={s.label} color={s.color} />
+            {approvedOneTimeTask(row) ? (
+              <Tooltip title='Claimed and approved, release the task to allow future claims' describeChild>
+                <span tabIndex={0}><StatusLabel label={s.label} color={s.color} /></span>
+              </Tooltip>
+            ) : <StatusLabel label={s.label} color={s.color} />}
             {row.isCoolingDown && (
               <div><StatusLabel label='Cooling Down' color={Status.Warn} /></div>
             )}
@@ -1155,7 +1169,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
                   </Grid>
                 </>
               )}
-              {selectedTask?.status === 'claimed' && (
+              {selectedTask && (selectedTask.status === 'claimed' || approvedOneTimeTask(selectedTask)) && (
                 <Grid>
                   <Button variant='outlined' color='secondary' size='small'
                     onClick={() => setRelease(selectedTask.id)}>

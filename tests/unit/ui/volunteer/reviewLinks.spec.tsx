@@ -119,6 +119,16 @@ describe('volunteer review links', () => {
     expect(host.textContent).toContain('cooldown ends Dec 14 at midnight Eastern');
   });
 
+  it('offers release and explains it on a verified one-time task', async () => {
+    tasks[0] = { ...tasks[0], status: 'completed', verifiedById: 'reviewer' };
+    await open('tab=tasks');
+    await select('volunteer-tasks-table', ['parent']);
+    expect(button('Release')).toBeDefined();
+    const status = mockTableProps['volunteer-tasks-table'].columns.find((column: { id: string }) => column.id === 'status');
+    await act(async () => root.render(status.cell(tasks[0])));
+    expect(host.querySelector('[title]')?.getAttribute('title')).toBe('Claimed and approved, release the task to allow future claims');
+  });
+
   async function renderPage() {
     await act(async () => root.render(<BrowserRouter><Page /></BrowserRouter>));
   }

@@ -40,7 +40,7 @@ export type VolunteerTaskStatus =
   | 'repeatable'
   | 'recurring';
 
-export type VolunteerTaskWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type VolunteerTaskWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 7 = Sunday or Monday (recurring only)
 
 export interface VolunteerTask {
   ticketId?: string;
