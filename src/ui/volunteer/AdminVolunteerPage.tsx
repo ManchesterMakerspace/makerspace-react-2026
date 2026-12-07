@@ -768,8 +768,8 @@ interface ChildTasksViewProps {
 
 const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack, onActionSuccess, isAdmin }) => {
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  const [releaseTarget, setRelease]   = React.useState<string | null>(null);
-  const [rejectTarget, setReject]     = React.useState<string | null>(null);
+  const [releaseTarget, setRelease]   = React.useState<VolunteerTask | null>(null);
+  const [rejectTarget, setReject]     = React.useState<VolunteerTask | null>(null);
 
   const { isRequesting, data: children = [], response, refresh, error: loadError } =
     useReadTransaction(
@@ -856,22 +856,22 @@ const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack
               <Grid>
                 <Button variant='contained' color='primary' size='small' startIcon={<CheckIcon />}
                   disabled={completing}
-                  onClick={() => completeTask({ id: selectedChild.id })}>
+                  onClick={() => completeTask({ id: selectedChild.id, claimToken: selectedChild.claimToken })}>
                   Verify
                 </Button>
               </Grid>
               <Grid>
                 <Button variant='outlined' color='secondary' size='small' startIcon={<CloseIcon />}
-                  onClick={() => setReject(selectedChild.id)}>
+                  onClick={() => setReject(selectedChild)}>
                   Reject
                 </Button>
               </Grid>
             </>
           )}
-          {selectedChild?.status === 'claimed' && (
+          {selectedChild && ['claimed', 'pending'].includes(selectedChild.status) && (
             <Grid>
               <Button variant='outlined' color='secondary' size='small'
-                onClick={() => setRelease(selectedChild.id)}>
+                onClick={() => setRelease(selectedChild)}>
                 Release
               </Button>
             </Grid>
@@ -910,11 +910,11 @@ const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack
       </Grid>
 
       <ReasonModal title='Release Claim' isOpen={!!releaseTarget} onClose={() => setRelease(null)}
-        onSubmit={reason => releaseTask({ id: releaseTarget, reason })}
+        onSubmit={reason => releaseTask({ id: releaseTarget.id, claimToken: releaseTarget.claimToken, reason })}
         loading={releasing} error={releaseError} />
 
       <ReasonModal title='Reject Claim Completion' isOpen={!!rejectTarget} onClose={() => setReject(null)}
-        onSubmit={reason => rejectTask({ id: rejectTarget, reason })}
+        onSubmit={reason => rejectTask({ id: rejectTarget.id, claimToken: rejectTarget.claimToken, reason })}
         loading={rejecting} error={rejectError} />
     </Grid>
   );
@@ -942,8 +942,8 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
     query.get('createTask') === 'true'
   );
   const [editTarget, setEditTarget]     = React.useState<VolunteerTask | null>(null);
-  const [releaseTarget, setRelease]     = React.useState<string | null>(null);
-  const [rejectTarget, setReject]       = React.useState<string | null>(null);
+  const [releaseTarget, setRelease]     = React.useState<VolunteerTask | null>(null);
+  const [rejectTarget, setReject]       = React.useState<VolunteerTask | null>(null);
   // When set, renders the child drill-down view instead of the main table
   const [drillParent, setDrillParent]   = React.useState<VolunteerTask | null>(null);
 
@@ -1157,22 +1157,22 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
                   <Grid>
                     <Button variant='contained' color='primary' size='small' startIcon={<CheckIcon />}
                       disabled={completing}
-                      onClick={() => completeTask({ id: selectedTask.id })}>
+                      onClick={() => completeTask({ id: selectedTask.id, claimToken: selectedTask.claimToken })}>
                       Verify
                     </Button>
                   </Grid>
                   <Grid>
                     <Button variant='outlined' color='secondary' size='small' startIcon={<CloseIcon />}
-                      onClick={() => setReject(selectedTask.id)}>
+                      onClick={() => setReject(selectedTask)}>
                       Reject
                     </Button>
                   </Grid>
                 </>
               )}
-              {selectedTask && (selectedTask.status === 'claimed' || approvedOneTimeTask(selectedTask)) && (
+              {selectedTask && (['claimed', 'pending'].includes(selectedTask.status) || approvedOneTimeTask(selectedTask)) && (
                 <Grid>
                   <Button variant='outlined' color='secondary' size='small'
-                    onClick={() => setRelease(selectedTask.id)}>
+                    onClick={() => setRelease(selectedTask)}>
                     Release
                   </Button>
                 </Grid>
@@ -1249,11 +1249,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
         loading={updating} error={updateError} />
 
       <ReasonModal title='Release Task' isOpen={!!releaseTarget} onClose={() => setRelease(null)}
-        onSubmit={reason => releaseTask({ id: releaseTarget, reason })}
+        onSubmit={reason => releaseTask({ id: releaseTarget.id, claimToken: releaseTarget.claimToken, reason })}
         loading={releasing} error={releaseError} />
 
       <ReasonModal title='Reject Task Completion' isOpen={!!rejectTarget} onClose={() => setReject(null)}
-        onSubmit={reason => rejectTask({ id: rejectTarget, reason })}
+        onSubmit={reason => rejectTask({ id: rejectTarget.id, claimToken: rejectTarget.claimToken, reason })}
         loading={rejecting} error={rejectError} />
     </Grid>
   );
