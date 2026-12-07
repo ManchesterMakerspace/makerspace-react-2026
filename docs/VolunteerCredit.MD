@@ -14,9 +14,11 @@ Rails links are pinned to the reviewed revision. React links point to source in
 this repository. Material differences between portal and Slack behavior are
 identified explicitly.
 
-The weekday task option, ordered Home opportunities, effective creation-limit
-guidance, and concise validation errors described below are newer coordinated
-Rails/React changes, absent from the historical Rails revision linked above.
+The weekday options, task credit rounding, release of approved one-time tasks,
+ordered Home opportunities, creation-limit guidance, and concise validation
+errors described below require newer versions of both Rails and React.
+The [updated Rails task model](https://github.com/ManchesterMakerspace/makerspace-rails-2026/blob/bf9f83452b593fbca208ee8145a670b99edb7564/app/models/volunteer_task.rb)
+defines the weekday, rounding, and release rules.
 Deploy the matching Rails API before the React bundle. The four corresponding
 wiki-page updates remain unpublished in the
 [held wiki patch](../../makerspace-rails-2026/docs/wiki-volunteer-weekdays.patch)
@@ -107,7 +109,8 @@ shops; seeing a record does not authorize changing it.
 | --- | --- | --- | --- |
 | Create or manage task/event | Any shop or no shop | Assigned shops only | No |
 | Move opportunity to another shop or remove its shop | Allowed for ordinary opportunities | Destination must also be assigned; cannot remove shop | No |
-| Verify task completion, release claim, reject completion | Globally; cannot review own claim | Assigned shop; cannot review own claim | No |
+| Verify task completion or release a task | Another member's claim in any shop or with no shop | Another member's claim in an assigned shop | No |
+| Reject pending task completion | Any pending claim, including own | Any pending claim in an assigned shop, including own | No |
 | Add/remove event attendees or close event | Globally | Assigned shop | Only own check-in/removal through self-service |
 | Edit task credit value in portal | Yes; positive value, no update maximum | Field is not offered | No |
 | Award standalone credit in portal | Another eligible member | Another eligible member; not shop-scoped | No |
@@ -188,15 +191,15 @@ preselected.
 | Setting | Behavior |
 | --- | --- |
 | Title and description | Required. |
-| Credit value | Defaults to 1; positive finite fractions allowed. Creation maximum is `volunteer_task_max_credit`, then `VOLUNTEER_TASK_MAX_CREDIT`, then 2. Each time the creation form opens, the portal reads the effective maximum from public configuration and shows it beside the field. An excessive value displays the maximum and prevents submission. If configuration cannot load, saving still uses server validation with the actionable error. |
+| Credit value | Defaults to 1. Enter a positive, finite number. The form rounds up to the nearest tenth of a credit (1.21 becomes 1.3 and 1.2 stays 1.2). The rounded value must fit the creation maximum, set by `volunteer_task_max_credit`, then `VOLUNTEER_TASK_MAX_CREDIT`, then 2. The form reads and shows the effective maximum each time it opens. An excessive value displays the maximum and prevents submission. If configuration cannot load, the server checks the value when you save. |
 | Shop | Optional for admin/board; must be an assigned shop for an RM. |
 | Prerequisite tools | Optional; require a shop, and every selected tool must belong to it. |
 | Recurrence interval | Required positive whole number of days for recurring tasks. Portal starts with 7 days. |
-| Day of week | Optional for Reusable, Repeatable, and Recurring parent tasks. **Any day** is the default; otherwise select Monday through Sunday. The parent appears in claimable lists and accepts claims only on that weekday in Eastern time. Existing child claims can still be completed and reviewed on any day. Standard tasks and events have no weekday control. |
+| Day of week | When creating or editing a Reusable, Repeatable, or Recurring task, choose **Any day** (the default) or a single weekday. Recurring tasks also offer **Sunday or Monday**. The task appears and accepts new claims on either selected day in Eastern time once its shared cooldown has elapsed. Existing child claims can be completed and reviewed on any day. Standard tasks and events have no weekday control. |
 
 | Type | What a claim does | Repeat rules |
 | --- | --- | --- |
-| Standard (`available`) | Changes that task to `claimed` | One claimant for this record; completion retires it. |
+| Standard (`available`) | Changes that task to `claimed` | One member claims it at a time. After verification, staff can release the completed task for another claim. |
 | Reusable (`reusable`) | Creates a numbered child claim; parent stays available as a template | Each member may have one claimed, pending, or completed child. A denied/cancelled attempt permits another claim. |
 | Repeatable (`repeatable`) | Creates a numbered child claim; parent stays on the board | Repeated and simultaneous claims are permitted. |
 | Recurring (`recurring`) | Creates a child and sets the parent's next-available date | Shared cooldown begins at claim, across all members, not at completion. |
@@ -204,11 +207,15 @@ preselected.
 Each child copies its parent's title, description, credit value, shop, and
 prerequisites. Parent edits do not update existing children. Recurring parents
 retain status `recurring` during cooldown but disappear from claimable listings.
-**Reset Cooldown** clears the timing fields; releasing/rejecting a child does not.
+For example, a **Sunday or Monday** task with a seven-day interval claimed on
+Sunday becomes available at midnight Eastern the following Sunday. The Monday
+immediately after the claim is still within that cooldown. **Reset Cooldown** clears the
+timing fields. Releasing or rejecting a child leaves the cooldown in place.
 
 In the portal, **Edit** is offered for available, claimed, and multi-use parent
-statuses. Admin/board can change positive credit values without the creation
-maximum, and API edits record credit-value changes in the audit log. The generic
+statuses. Admin and board members can edit a task's credit value without a
+maximum. Edits use the same upward rounding to tenths as creation, and the API
+records credit-value changes in the audit log. The generic
 ordinary-task API accepts broader lifecycle edits than the portal exposes.
 Task and event create/edit forms display the server's validation message,
 including the configured maximum when a task creation credit value is too high.
@@ -337,11 +344,11 @@ stateDiagram-v2
     [*] --> Available: Staff creates standard task
     Available --> Claimed: Eligible member claims
     Claimed --> Pending: Claimant submits completion
-    Pending --> Completed: Other authorized staff verifies
+    Pending --> Completed: Other authorized staff verifies and awards credit
     Claimed --> Available: Staff releases with reason
     Pending --> Available: Staff rejects with reason
     Available --> Cancelled: Staff cancels
-    Completed --> [*]: Approved credit issued
+    Completed --> Available: Staff releases verified task for reuse
 ```
 
 The diagram shows the ordinary standard workflow. Multi-use claims start as
@@ -353,9 +360,10 @@ also apply the ticket rules above.
 
 On `/volunteer` → **Bounty Tasks**, filter for **Pending Verification**, select
 the claim, and use **Verify** or **Reject**. For multi-use parents, choose
-**View** to manage their individual claims. An admin/board member can review
-globally; an RM can review only a claim in an assigned shop. The claimant cannot
-verify, release, or reject their own claim, including a staff claimant.
+**View** to manage their individual claims. Admins and board members can review
+globally. RMs can review claims in their assigned shops. Within that scope,
+staff can reject their own pending submission. Verification and release require
+an authorized staff member other than the claimant.
 
 **Verify** changes pending to completed, records the verifier, creates an
 approved credit at the claim's value, DMs the claimant, evaluates subscription
@@ -363,12 +371,19 @@ discounts, and posts confirmation to the pending-volunteer channel.
 If an overdue channel reminder exists, its message is updated in place
 with the approval outcome and the total review wait.
 
-**Release** is for a claimed task; **Reject** is for pending completion. Both
-require a reason and DM the former claimant. A standard task returns to available
-and clears claimant fields; a child becomes denied. Members have no ordinary
-self-release action, so contact authorized staff if you cannot finish a task.
-Rejecting pending completion also updates an existing overdue reminder with the
-denial, reviewer, reason, and elapsed review wait. The notification receipt is
+Select a **Claimed** task and choose **Release** to clear the active claim.
+A standard task returns to **Available**. A child claim becomes **Denied**.
+To offer an approved one-time task again, select its **Completed** row and
+choose **Release**. The status tooltip reads “Claimed and approved, release
+the task to allow future claims”. The task returns to **Available** and the
+member keeps the approved credit. Completed child claims stay in the member's
+history. Release requires a reason and sends it to the former claimant by DM.
+If you cannot finish a task you claimed, ask authorized staff to release it.
+
+Choose **Reject** for a **Pending Verification** submission. Enter a reason,
+which is sent to the claimant by DM. A standard task returns to **Available**,
+and a child claim becomes **Denied**. Rejection updates an existing overdue
+reminder with the denial, reviewer, reason, and elapsed review wait. The notification receipt is
 retained if the ordinary task becomes available or is claimed again.
 
 Cancelling/deleting an ordinary task does not automatically reverse an existing
@@ -849,7 +864,7 @@ command names a member.
 | `/volunteer checkin E7` | Join an event; confirmation includes closure, monthly timing, and unpaid-approver guidance. |
 | `/volunteer award @member reason` | Staff: award exactly one approved credit. |
 | `/volunteer verify 42` | Authorized staff: verify pending task. |
-| `/volunteer release 42 reason` | Authorized staff: release claimed task. |
+| `/volunteer release 42 reason` | Release another member's active claim or reopen their verified one-time task. The member keeps any approved credit. |
 | `/volunteer reject 42 reason` | Authorized staff: reject pending completion. |
 | `/volunteer close E7` | Authorized staff: close event and issue attendee credits. |
 
