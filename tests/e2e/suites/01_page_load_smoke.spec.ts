@@ -1,10 +1,15 @@
 import { test, expect } from '@playwright/test';
+import { manageWelcomePiStation } from '../fixtures/welcomepiStations';
 import { AuthPage } from '../pages/AuthPage';
 import { adminMember, basicMember, rmMember0 } from '../fixtures/testData';
 import {
   adminScreens, checkSmokeTab, expectNoCrash, gotoSmokePage, loginToMemberProfile,
   memberProfileTabs, memberSettingsPages, resourceManagerPages,
 } from '../fixtures/pageSmoke';
+
+test('WelcomePi station provisioning', { tag: '@backup-admin-settings' }, async ({ page }) => {
+  await manageWelcomePiStation(page);
+});
 
 test('Login page', async ({ page }) => {
   await gotoSmokePage(page, '/login', /sign in/i);

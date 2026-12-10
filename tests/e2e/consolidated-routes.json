@@ -100,9 +100,9 @@
   "admin-settings": {
     "role": "Admin",
     "portalPaths": ["/admin/system-settings"],
-    "apiRoutes": ["GET /api/admin/system_configs"],
+    "apiRoutes": ["GET /api/admin/system_configs", "GET /api/admin/welcomepi_stations", "POST /api/admin/welcomepi_stations", "PATCH /api/admin/welcomepi_stations/:id", "POST /api/admin/welcomepi_stations/:id/replace_token", "DELETE /api/admin/welcomepi_stations/:id", "GET /api/admin/shops", "GET /api/admin/tools"],
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
-    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs includes Sync Google Calendar", "Security"]
+    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs includes Sync Google Calendar", "Security", "WelcomePi Stations"]
   },
   "resource-manager-pages": {
     "role": "Resource Manager",

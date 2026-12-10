@@ -89,6 +89,7 @@ export const adminScreens: AdminScreen[] = [
       { label: 'Volunteer', ready: 'text="Credit Thresholds"' },
       { label: 'Jobs', ready: 'text="Monthly Job Schedule"', alsoReady: 'text="Sync Google Calendar"' },
       { label: 'Security', ready: 'text="Lock Out New Signups"' },
+      { label: 'WelcomePi Stations', ready: 'button:has-text("Add station")' },
     ],
   },
 ];
