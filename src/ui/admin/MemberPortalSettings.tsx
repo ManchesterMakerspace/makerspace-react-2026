@@ -55,9 +55,10 @@ import {
   ExternalTemplateStatus,
 } from 'api/systemConfig';
 import { useCapabilities } from 'app/permissions';
+import WelcomePiStations from './WelcomePiStations';
 import { softTone } from 'ui/common/statusColors';
 
-type TabKey = 'slack' | 'volunteer' | 'reservations' | 'jobs' | 'security' | 'templates';
+type TabKey = 'slack' | 'volunteer' | 'reservations' | 'jobs' | 'security' | 'templates' | 'stations';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'slack',     label: 'Slack' },
@@ -65,6 +66,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'reservations', label: 'Reservations' },
   { key: 'jobs',      label: 'Jobs' },
   { key: 'security',  label: 'Security' },
+  { key: 'stations', label: 'WelcomePi Stations' },
   { key: 'templates', label: 'Templates' },
 ];
 
@@ -1508,6 +1510,7 @@ const MemberPortalSettings: React.FC = () => {
           />
         )}
         {activeTab === 'security' && <><TicketLimitSetting /><SecurityTab /></>}
+        {activeTab === 'stations' && canViewPortalSettings && <WelcomePiStations />}
         {activeTab === 'templates' && canViewPortalSettings && <TemplatesTab />}
         {activeTab === 'jobs' && (
           <JobsTab

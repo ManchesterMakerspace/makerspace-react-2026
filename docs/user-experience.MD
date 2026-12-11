@@ -75,6 +75,10 @@ This document records the user-interface conventions currently used by the
 Manchester Makerspace member portal. It is both an inventory of the existing
 application and the standard to follow when adding or changing UI.
 
+## WelcomePi station administration
+
+The admin-only WelcomePi Stations tab in Member Portal Settings manages station names, shop and tool grants, one-time credentials, and irreversible station deletion. Generate or enter a token in the add or replacement dialog and copy it before saving. Station changes are recorded in the settings audit log.
+
 ## Design foundation
 
 The application uses [Material UI (MUI)](https://mui.com/material-ui/) as its
