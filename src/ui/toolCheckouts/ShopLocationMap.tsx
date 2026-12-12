@@ -357,7 +357,8 @@ const ShopLocationMap: React.FC<{
   // object every render, which would otherwise re-run these constantly.
   const presetToolId = preset?.toolId;
   React.useEffect(() => {
-    if (!highlightToolId && !presetToolId) return;
+    // Workshops focuses the combined photo and map result for Find tool.
+    if (!presetToolId) return;
     wrapperRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [highlightToolId, presetToolId]);
   React.useEffect(() => {

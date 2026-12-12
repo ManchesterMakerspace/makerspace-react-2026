@@ -324,12 +324,13 @@ The plan is a plain image, so positions are stored as percentages of it and
   (`min(420px, 90vw)`), a documented exception to the no-fixed-size guidance
   because a map needs a definite height. The page does not capture the scroll
   wheel; zoom with the +/- buttons, pinch, or double-click.
-- On the Workshops Tools tab, each tool's location line carries the map
-  action beside it: "Find tool" (zooms the map to the tool, rings it and
-  labels it) when the tool has a spot, or "Place on map" (resource managers
-  and above) when it does not, which opens the map ready to place that tool.
-  Anything saved on the map refreshes the page's data, so the Tools tab never
-  lags behind the map.
+- In **Workshops** > **Tools**, **Find tool** opens Details at that tool's
+  photo gallery for every signed-in member who can see the tool. A mapped
+  tool also gets a ring and label on the map. Unmapped tools show **Not on
+  the map yet** and still offer **Place on map** to managers. Changes refresh
+  Workshops without interrupting map editing. The deep link is
+  `/workshops?findTool=<tool-id>`.
+
 - Shop colors are Google Calendar's 11 event colors, so shops can share one.
   The color picker offers every color, marks the ones other shops already use,
   and warns (without blocking) when a shared color is chosen: shops that share
@@ -338,6 +339,22 @@ The plan is a plain image, so positions are stored as percentages of it and
 - Leaflet's stylesheet is bundled as a string (`asset/source` rule in the
   webpack configs) and injected once, instead of going through the Rails
   stylesheet pipeline.
+
+## Gallery controls
+
+Select a thumbnail, **Previous**, or **Next**, then choose the large
+image to enlarge it. **Retry** refreshes the gallery after a failed read.
+Managers, board members, admins and eligible checkout approvers can use
+**Choose photo**, preview a still JPEG or PNG (10 MiB and 25 megapixels
+maximum), then **Upload photo**. A failed upload can be retried. The
+management Tools tab also offers **Photos** for the selected tool.
+
+Every photo may appear on the public tool page. Leave people and private
+information out. Only admins, board members and the shop's managers can
+use **Remove photo** and confirm **Remove**. Slack keeps its private file
+and cached public copies may last up to seven days. Rails supplies opaque
+photo IDs and enforces both capabilities again for each write. The portal
+uses authenticated API requests for photo bytes on web and native clients.
 
 ## Checklist for UI changes
 

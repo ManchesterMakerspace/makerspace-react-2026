@@ -1,3 +1,5 @@
+import type { ToolGallery } from "./toolCheckout";
+
 export interface SlackChannelDetails {
   id: string;
   name: string;
@@ -30,7 +32,7 @@ export interface WorkshopCheckoutRequest {
   status: string;
 }
 
-export interface WorkshopTool {
+export interface WorkshopTool extends ToolGallery {
   checkoutTrainingPlanUrl?: string | null;
   canGenerateCheckoutRequiredSheet?: boolean;
   outOfService?: boolean;

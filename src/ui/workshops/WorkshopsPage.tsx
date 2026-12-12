@@ -31,6 +31,7 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import EditIcon from "@mui/icons-material/Edit";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
 import PlaceIcon from "@mui/icons-material/Place";
+import { ToolPhotos } from "ui/common/ToolPhotos";
 
 import {
   adminCreateShop, adminUpdateShop, listManagedShops, listTools
@@ -196,24 +197,19 @@ export const WorkshopTools: React.FC<{
               <Button href={`/fix-tickets?new=true&shop_id=${workshop.id}&tool_id=${tool.id}`}>Report a problem</Button>
               {tool.disabled && <Chip size="small" label="Hidden" />}
               {tool.description && <Typography variant="body2">{tool.description}</Typography>}
-              {/* Where the tool lives, with the map action beside it: "Find tool"
-                  when it has a spot, "Place on map" (resource managers and
-                  above) when it does not. */}
-              {(tool.locationName || (workshop.isShopManager && onPlaceTool)) &&
-                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
-                  {tool.locationName ? <>
-                    <Typography variant="body2" color="textSecondary">Location: {tool.locationName}</Typography>
-                    {onFindTool &&
-                      <Button size="small" variant="outlined" startIcon={<PlaceIcon />} onClick={() => onFindTool(tool.id)}>
-                        Find tool
-                      </Button>}
-                  </> : <>
-                    <Typography variant="body2" color="textSecondary">Not on the map yet</Typography>
-                    <Button size="small" variant="outlined" startIcon={<PlaceIcon />} onClick={() => onPlaceTool!(tool.id)}>
-                      Place on map
-                    </Button>
-                  </>}
-                </div>}
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
+                <Typography variant="body2" color="textSecondary">
+                  {tool.locationName ? `Location: ${tool.locationName}` : "Not on the map yet"}
+                </Typography>
+                {onFindTool &&
+                  <Button size="small" variant="outlined" startIcon={<PlaceIcon />} onClick={() => onFindTool(tool.id)}>
+                    Find tool
+                  </Button>}
+                {!tool.locationName && workshop.isShopManager && onPlaceTool &&
+                  <Button size="small" variant="outlined" startIcon={<PlaceIcon />} onClick={() => onPlaceTool(tool.id)}>
+                    Place on map
+                  </Button>}
+              </div>
               {tool.prerequisiteNames.length > 0 &&
                 <Typography variant="caption" style={{ display: "block" }}>
                   Checkout prerequisites: {tool.prerequisiteNames.join(", ")}
@@ -580,6 +576,14 @@ const WorkshopsPage: React.FC = () => {
   React.useEffect(() => { load(); }, [load]);
 
   const workshop = data.workshops.find(shop => shop.id === selectedId);
+  const foundTool = tab === "details" && workshop?.tools.find(tool => tool.id === highlightToolId);
+  const galleryRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (tab === "details" && highlightToolId) {
+      galleryRef.current?.focus({ preventScroll: true });
+      galleryRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [tab, highlightToolId]);
   React.useEffect(() => {
     if (loading || (!requestedShop && !requestedTool && !requestedFindTool)) return;
     const lookupToolId = requestedTool || requestedFindTool;
@@ -647,7 +651,7 @@ const WorkshopsPage: React.FC = () => {
         <FormControl fullWidth>
           <InputLabel>Workshop</InputLabel>
           <Select value={selectedId} label="Workshop"
-            onChange={event => { setSearchParams({}); setError(""); setSelectedId(event.target.value); setTab("details"); }}>
+            onChange={event => { setSearchParams({}); setHighlightToolId(undefined); setError(""); setSelectedId(event.target.value); setTab("details"); }}>
             {data.workshops.map(shop => (
               <MenuItem key={shop.id} value={shop.id}>
                 {shop.name}{shop.outOfService ? " (out of service)" : ""}{shop.disabled ? " (disabled)" : ""}
@@ -690,6 +694,13 @@ const WorkshopsPage: React.FC = () => {
                   onClick={() => setQrOpen(true)}>QR Code</Button>}
                 <CheckoutRequiredSheetButton key={workshop.id} kind="shop" resource={workshop} />
                 </div>
+                {foundTool && <Paper variant="outlined" ref={galleryRef} tabIndex={-1}
+                  sx={{ p: 1.5, my: 1.5, scrollMarginTop: 84 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {foundTool.locationName ? `Location: ${foundTool.locationName}` : "Not on the map yet"}
+                  </Typography>
+                  <ToolPhotos key={foundTool.id} tool={foundTool} onChanged={() => load({ quiet: true })} />
+                </Paper>}
                 <WorkshopDetails workshop={workshop} />
               </Grid>
               <Grid size={{ xs: 12, md: 5 }}>
@@ -711,8 +722,8 @@ const WorkshopsPage: React.FC = () => {
                 onAutoCheckoutHandled={() => { const next = new URLSearchParams(searchParams); next.delete('checkout'); setSearchParams(next, { replace: true }); }}
                 managedTools={managedTools || []} catalogsReady={editorCatalogsReady}
                 onRefresh={load} highlightToolId={tab === "tools" ? highlightToolId : undefined}
-                onFindTool={toolId => { setHighlightToolId(toolId); setTab("details"); }}
-                onPlaceTool={toolId => { setHighlightToolId(undefined); setPlaceToolId(toolId); setTab("details"); }} />}
+                onFindTool={toolId => { setSearchParams({ findTool: toolId }); setHighlightToolId(toolId); setTab("details"); }}
+                onPlaceTool={toolId => { setSearchParams({}); setHighlightToolId(undefined); setPlaceToolId(toolId); setTab("details"); }} />}
             {tab === "reservations" &&
               <WorkshopReservations workshop={workshop} />}
             {tab === "documentation" && workshop.gdriveId &&

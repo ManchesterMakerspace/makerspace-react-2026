@@ -70,7 +70,15 @@ export interface GoogleCalendarColor {
   foregroundColor: string;
 }
 
-export interface Tool {
+export interface ToolGallery {
+  id: string;
+  name: string;
+  photoIds?: string[];
+  canAddPhoto?: boolean;
+  canRemovePhoto?: boolean;
+}
+
+export interface Tool extends ToolGallery {
   checkoutExpirationYears?: number | null;
   canManageCheckoutExpiration?: boolean;
   checkoutTrainingPlanUrl?: string | null;
