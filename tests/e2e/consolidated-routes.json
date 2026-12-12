@@ -39,7 +39,7 @@
     "portalPaths": ["/", "/signup", "/home", "/members/:id"],
     "apiRoutes": ["GET /api/invoice_options/signup", "POST /api/members", "POST /api/billing/payment_methods", "POST /api/billing/transactions", "GET /api/members/:id", "GET /api/admin/cards/new", "POST /api/admin/cards"],
     "activeSpec": "tests/e2e/suites/02_registration.spec.ts",
-    "steps": ["Check the virtual tour link on welcome Home", "Verify the address in the fob preview", "Import and issue the fob"]
+    "steps": ["Wait for payment methods and select Debit or Credit Card", "Check the virtual tour link on welcome Home", "Verify the address in the fob preview", "Import and issue the fob"]
   },
   "complimentary-fob": {
     "role": "Admin",
