@@ -91,8 +91,9 @@ export class AdminRentalsPage {
   }
 
   async searchForSpot(spotNumber: string): Promise<void> {
-    await this.page.getByRole('textbox', { name: 'Search...' }).fill(spotNumber);
-    await this.page.waitForTimeout(500);
+    const search = this.page.getByRole('textbox', { name: 'Search', exact: true });
+    await search.fill(spotNumber);
+    await search.press('Enter');
   }
 
   async verifySpotInTable(spotNumber: string): Promise<void> {
