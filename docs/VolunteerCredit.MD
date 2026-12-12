@@ -141,13 +141,13 @@ and [portal capabilities][react-permissions].
 The model's `active_membership_status?` accepts both `activeMember` and `pending`.
 That name does not mean all volunteer actions require the same membership status
 or an unexpired paid term. **Privileged** below means admin, board member, or RM.
-Required checkouts are non-revoked `ToolCheckout` records for every prerequisite.
+Required checkouts must be current, unrevoked and unsuperseded for every prerequisite.
 
 | Path | Membership and expiration | Prerequisites and other restrictions |
 | --- | --- | --- |
 | Ordinary task claim, portal or Slack | Exactly `activeMember`; no membership-expiration check | Required checkouts for ordinary members; privileged roles bypass ordinary-task prerequisites. Task must be claimable. |
 | Linked repair-bounty claim | Fully active and unexpired | Actual required checkouts for every role; ticket reporter cannot claim; linked ticket must still allow claiming. |
-| Task detail page | Fully active and unexpired, or linked-ticket read authority for viewing | Its Claim capability requires an available task and fully active/unexpired member, even for ordinary tasks. Multi-use parents are claimed through the lists/Slack. |
+| Task detail page and signed-in tour offers | Claiming from the detail page requires fully active, unexpired membership. Linked-ticket read authority also allows viewing the detail page. | Offers follow the task's checkout and repair restrictions, weekday, cooldown and prior reusable claims. Claiming a multi-use parent opens the new child claim. |
 | Submit task completion | Current claimant of a `claimed` task | No new membership/prerequisite test in the completion transition. |
 | Verify task through portal API | Claimant must still exist and be `activeMember` or `pending` | Authorized staff different from claimant; task must be pending. |
 | Verify task through Slack | Rejects an existing claimant outside those statuses | Same staff/shop/self-review rules; missing-claimant handling differs from portal API. |
@@ -194,6 +194,7 @@ preselected.
 | Credit value | Defaults to 1. Enter a positive, finite number. The form rounds up to the nearest tenth of a credit (1.21 becomes 1.3 and 1.2 stays 1.2). The rounded value must fit the creation maximum, set by `volunteer_task_max_credit`, then `VOLUNTEER_TASK_MAX_CREDIT`, then 2. The form reads and shows the effective maximum each time it opens. An excessive value displays the maximum and prevents submission. If configuration cannot load, the server checks the value when you save. |
 | Shop | Optional for admin/board; must be an assigned shop for an RM. |
 | Prerequisite tools | Optional; require a shop, and every selected tool must belong to it. |
+| Tool affected | Choose one or more visible physical tools in the selected shop, or leave blank. This associates the work with tools on the tour. Only the prerequisite list sets checkout requirements for claiming and review. A tool can appear in both. Changing shops clears both lists. |
 | Recurrence interval | Required positive whole number of days for recurring tasks. Portal starts with 7 days. |
 | Day of week | When creating or editing a Reusable, Repeatable, or Recurring task, choose **Any day** (the default) or a single weekday. Recurring tasks also offer **Sunday or Monday**. The task appears and accepts new claims on either selected day in Eastern time once its shared cooldown has elapsed. Existing child claims can be completed and reviewed on any day. Standard tasks and events have no weekday control. |
 
@@ -204,8 +205,8 @@ preselected.
 | Repeatable (`repeatable`) | Creates a numbered child claim; parent stays on the board | Repeated and simultaneous claims are permitted. |
 | Recurring (`recurring`) | Creates a child and sets the parent's next-available date | Shared cooldown begins at claim, across all members, not at completion. |
 
-Each child copies its parent's title, description, credit value, shop, and
-prerequisites. Parent edits do not update existing children. Recurring parents
+Each child copies its parent's title, description, credit value, shop,
+prerequisites and current affected tools. Parent edits do not update existing children. Recurring parents
 retain status `recurring` during cooldown but disappear from claimable listings.
 For example, a **Sunday or Monday** task with a seven-day interval claimed on
 Sunday becomes available at midnight Eastern the following Sunday. The Monday
@@ -223,6 +224,20 @@ Event credits and privileged task credit edits retain their existing uncapped be
 
 Source: [task model][rails-task], [task administration][rails-admin-tasks],
 and [task forms][react-admin].
+
+### Tour bounties
+
+In the [Virtual makerspace tour](user-experience.MD#virtual-makerspace-tour),
+**Bounty available** lists current parent tasks explicitly assigned to the
+selected tool. Keep the title suitable for public display. Visitors see
+titles even with **Require Token** enabled. When protection is off each
+title opens the public bounty board. The tour never includes a token.
+
+Signed-in members see only tasks they can open and claim. The detail page
+requires active, unexpired membership for ordinary tasks. Weekdays, cooldowns,
+prior reusable claims and the linked-ticket rules still apply. **Claim bounty**
+opens the individual claim for multi-use tasks so **Submit completion for
+verification** acts on that claim. Only repair bounties assign a ticket.
 
 ### Ordinary events
 
@@ -273,6 +288,8 @@ authorized admin/board member or assigned-shop RM, different from the reporter,
 can turn an active ticket into a bounty. This creates an available task, fixes
 its shop to the ticket's shop, makes the ticket public read-only, and records the
 bounty event. A prior cancelled bounty can be replaced while preserving history.
+**Make this a bounty** preselects the ticket's visible catalog tool. Remove
+it or select additional tools from the same shop before saving.
 
 Claiming a linked bounty also assigns the claimant to the ticket, allowing
 ticket notes and status updates. The reporter cannot claim it, and even
@@ -290,7 +307,7 @@ do not establish ordinary task/event publication broadcasts.
 
 While an available, claimed, or pending bounty is active, ticket public
 visibility is locked. Generic bounty edits are limited to title, description,
-credits, and prerequisites; only admin/board can change linked credits. Linked
+credits, prerequisites and affected tools. Only admin/board can change linked credits. Linked
 bounties cannot be deleted. A claimed bounty must be released, or pending
 completion rejected, before direct cancellation so ticket assignment/access is
 cleaned up. Closing/withdrawing the ticket cancels an unclaimed
@@ -838,7 +855,7 @@ specification][rails-swagger] for full contracts. This guide does not add endpoi
 | Event self-service | `GET /api/volunteer/events`; `POST /api/volunteer/events/:id/checkin`; `DELETE /api/volunteer/events/:id/checkin`. |
 | Staff credit list/create | `GET /api/admin/volunteer_credits` with `member_id`, `status`; `POST` with `member_id`, `description`, `credit_value`. Ticket-associated rewards are excluded. |
 | Staff credit review/correction | `POST /api/admin/volunteer_credits/:id/approve`, `/reject`, `/reverse` (reverse requires `reason`); `DELETE /api/admin/volunteer_credits/:id`. |
-| Staff task list/create/edit | `GET /api/admin/volunteer_tasks` with `status`, `parent_task_id`, `children_only=true`, `parents_only=true`; `POST` to collection; `PUT`/`PATCH` to `/:id`. Fields: `title`, `description`, `credit_value`, `shop_id`, `status`, `days`, `prerequisite_tool_ids`. Linked edits are narrower. |
+| Staff task list/create/edit | `GET /api/admin/volunteer_tasks` with `status`, `parent_task_id`, `children_only=true`, `parents_only=true`. Use `POST` to create and `PUT`/`PATCH` to `/:id` to edit. Fields include `title`, `description`, `credit_value`, `shop_id`, `status`, `days`, `day_of_week`, `prerequisite_tool_ids` and `affected_tool_ids`. Omit the last field to preserve assignments or send an empty list to clear them. Responses include `affectedToolIds` and `affectedToolNames`. Linked edits are narrower. |
 | Staff task actions | `POST /api/admin/volunteer_tasks/:id/complete`, `/cancel`, `/release`, `/reject_pending`, `/reset_cooldown`; release/reject require `reason`. `DELETE /api/admin/volunteer_tasks/:id` for ordinary tasks. |
 | Staff events | `GET /api/admin/volunteer_events` with `status`; `GET /:id`; collection `POST`; `PUT`/`PATCH /:id`; `POST /:id/close`, `/add_attendee` with `member_id`; `DELETE /:id/remove_attendee` with `member_id`; `DELETE /:id`. Prefix all `/:id` paths here with `/api/admin/volunteer_events`. |
 | Event create/edit fields | `title`, `description`, `credit_value`, `event_date`, `shop_id`, `prerequisite_tool_ids`. No publish/reopen/status field. |
@@ -927,7 +944,7 @@ and [seed defaults][rails-seeds].
 
 | Component | Stored information / work |
 | --- | --- |
-| `volunteer_tasks` | Parent/child tasks, displayed numbers, shop/prerequisites, claim and verification state, cooldown, optional linked ticket, private overdue-reminder receipt and notification history. Proposed rollout also stores per-submission/per-reviewer DM state in `approver_notifications` and claimant DM receipts in `claimant_reminders`. |
+| `volunteer_tasks` | Parent/child tasks, displayed numbers, shop, prerequisites, affected tools, claim and verification state, cooldown, optional linked ticket, private overdue-reminder receipt and notification history. Proposed rollout also stores per-submission/per-reviewer DM state in `approver_notifications` and claimant DM receipts in `claimant_reminders`. |
 | `volunteer_events` | Displayed event number, date, attendees/removals, shop/prerequisites, open/closed state and closer, private overdue-reminder receipt and notification history. Proposed rollout also stores per-event/per-RM DM state in `approver_notifications`. |
 | `volunteer_credits` | Recipient/issuer, value/status, task or restricted ticket/checkout provenance, discount-use markers, earned-membership exclusion, reversal history. |
 | `VolunteerSlackCanvasSyncJob` | Refreshes an existing shop volunteer canvas; does not provision a missing canvas. |

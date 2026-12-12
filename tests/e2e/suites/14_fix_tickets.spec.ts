@@ -153,7 +153,8 @@ test.describe('Repair bounty lifecycle', () => {
     await auth.signIn(basicMember.email, basicMember.password);
     await tickets.goto();
     const title = `E2E bounty ticket ${RUN_ID}`;
-    await tickets.reportProblem({ title, description: 'Needs a volunteer to fix it.', category: 'Broken' });
+    await tickets.reportProblem({ title, description: 'Needs a volunteer to fix it.', category: 'Broken',
+      shop: 'Woodshop', tool: 'Planer' });
 
     // Keep actors in separate cookie jars, as in the anonymity test above.
     // Late responses from the reporter must not restore that session after logout.
@@ -166,6 +167,7 @@ test.describe('Repair bounty lifecycle', () => {
         await adminTickets.openTicketByTitle(title);
         await adminTickets.makeBounty({
           title: `Fix: ${title}`,
+          affectedTool: 'Planer',
           description: 'Bring your own tools; replacement part is on the shelf.',
           creditValue: 1,
         });
@@ -185,6 +187,7 @@ test.describe('Repair bounty lifecycle', () => {
       try {
         await new AuthPage(claimantPage).signIn(basicMember1.email, basicMember1.password);
         await claimantPage.goto(bountyHref);
+        await expect(claimantPage.getByText('Affected tools: Planer')).toBeVisible();
         await claimantPage.getByRole('button', { name: 'Claim bounty' }).click();
         await expect(claimantPage.getByRole('button', { name: 'Submit completion for verification' })).toBeVisible({ timeout: 10_000 });
       } finally {

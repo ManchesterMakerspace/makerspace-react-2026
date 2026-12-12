@@ -1,5 +1,19 @@
 # Browser checks
 
+## Virtual makerspace tour
+
+After `yarn build`, run `node tests/browser/tour.cjs`. The production bundle
+uses mocked API responses in a disposable headless browser. Checks cover guest
+and member navigation, Home and Workshops links, floor changes, refitting a shop,
+keyboard and touch interaction, shared and unmapped tools, and tool details
+including checkout, Drive, and bounty visibility. Page and dialog layout are
+checked at 320, 600, 900 and 1280 px. Screenshots go to `tmp/tour-browser`.
+The check loads floor plans from `RAILS_DIR` or the sibling Rails checkout
+when available and uses a blank SVG otherwise. The photo fixture is a local
+logo. Set `BROWSER_CHANNEL` to override the browser. Windows uses Edge by
+default, or Playwright Chromium when `PLAYWRIGHT_BROWSERS_PATH` is set.
+This check does not exercise real Rails authorization or eligibility.
+
 ## Tool gallery
 
 After `yarn build`, run `node tests/browser/tool-photos.cjs`. Mocked API

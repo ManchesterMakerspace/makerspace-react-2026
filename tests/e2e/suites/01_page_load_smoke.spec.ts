@@ -31,6 +31,7 @@ test.describe('Member pages load', () => {
     const memberId = await loginToMemberProfile(page);
     await page.goto('/home');
     await expect(page.getByRole('heading', { name: 'Your membership', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Virtual makerspace tour' })).toHaveAttribute('href', '/tour');
     await expect(page.getByRole('heading', { name: 'Available safety checkouts', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Account Settings', exact: true }))
       .toHaveAttribute('href', `/members/${memberId}/settings`);

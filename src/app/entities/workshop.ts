@@ -68,6 +68,8 @@ export interface WorkshopVolunteerEvent {
 }
 
 export interface WorkshopVolunteerTask {
+  affectedToolIds?: string[];
+  affectedToolNames?: string[];
   ticketId?: string;
   id: string;
   taskNumber: number;

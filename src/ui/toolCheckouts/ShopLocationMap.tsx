@@ -32,21 +32,11 @@ import {
   Box, Point, FULL_FLOOR_BOX, FLOOR_NAMES, floorLabel, sortFloors, paddedBox, centroid, withMinSpan,
   insertPoint, removePoint, MIN_SHAPE_POINTS,
 } from "./floorMapGeometry";
-import { boundingBoxOf } from "./locationGeometry";
+import { boundingBoxOf, unionBoundingBox } from "./locationGeometry";
 import { containingParentId, descendantIds, shapeAnchor } from "./locationNesting";
 import { LOCATION_KIND_OPTIONS, KIND_LABELS, colorForKind, FALLBACK_NESTED_COLOR, TOOL_MARKER_COLOR } from "./locationKinds";
 import { MARKER_ICONS } from "./markerIcons";
 import FloorMap, { MapShape, MapMarker } from "./FloorMap";
-
-const unionBoundingBox = (locations: Location[]): Box | null => {
-  const xs: number[] = [], ys: number[] = [];
-  locations.forEach(l => {
-    if (l.shapePoints?.length) l.shapePoints.forEach(p => { xs.push(p.x); ys.push(p.y); });
-    else if (l.xPct != null && l.yPct != null) { xs.push(l.xPct); ys.push(l.yPct); }
-  });
-  if (!xs.length) return null;
-  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
-};
 
 type Mode = "select" | "marker" | "area";
 

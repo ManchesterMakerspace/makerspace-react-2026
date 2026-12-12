@@ -43,6 +43,7 @@ const HomePage: React.FC = () => {
   const [volunteerNotice, setVolunteerNotice] = React.useState("");
   const [paidNotice, setPaidNotice] = React.useState(false);
   const { data, isRequesting, error, refresh } = useReadTransaction(getHome, {}, false, "member-home", true, true);
+  const slack = !isRequesting && !error ? data?.slack : undefined;
 
   return <Stack component="main" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
     {!welcome && !isRequesting && !error && data?.member.subscriptionId &&
@@ -58,14 +59,15 @@ const HomePage: React.FC = () => {
       </Typography>}
       {isRequesting ? <CircularProgress aria-label="Loading member home" /> : error ?
         <Alert severity="error" action={<Button color="inherit" onClick={refresh}>Retry</Button>}>{error}</Alert>
-        : data && <>
-          {!welcome && <MembershipSummary member={data.member} />}
-          {!data.slack.accepted ? <Typography component="p">
-            Please accept your Slack Invite (check your email), to communicate with the team and your fellow members
-          </Typography> : data.slack.newMembersChannelUrl ?
-            <Link variant="body1" href={data.slack.newMembersChannelUrl} target="_blank" rel="noopener noreferrer">Get started with Slack</Link>
-            : <Typography color="text.secondary">Slack channel link is temporarily unavailable.</Typography>}
-        </>}
+        : data && !welcome && <MembershipSummary member={data.member} />}
+      <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 1 }}>
+        {slack && (!slack.accepted ? <Typography component="p">
+          Please accept your Slack Invite (check your email), to communicate with the team and your fellow members
+        </Typography> : slack.newMembersChannelUrl ?
+          <Link variant="body1" href={slack.newMembersChannelUrl} target="_blank" rel="noopener noreferrer">Get started with Slack</Link>
+          : <Typography color="text.secondary">Slack channel link is temporarily unavailable.</Typography>)}
+        <Link component={RouterLink as React.ElementType} to={Routing.Tour}>Virtual makerspace tour</Link>
+      </Stack>
       <Box sx={{ mt: 2 }}>
         <Link component={RouterLink as React.ElementType} variant="body1"
           to={Routing.Settings.replace(Routing.PathPlaceholder.MemberId, currentUser.id)}>Account Settings</Link>

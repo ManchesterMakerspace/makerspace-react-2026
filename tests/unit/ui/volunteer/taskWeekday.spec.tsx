@@ -1,7 +1,14 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-jest.mock('ui/hooks/useReadTransaction', () => ({ __esModule: true, default: () => ({ data: [], refresh: jest.fn() }) }));
+jest.mock('ui/hooks/useReadTransaction', () => ({ __esModule: true, default: (_api, _args, _delay, key) => ({
+  data: key === 'volunteer-managed-shops' ? [{ id: 'wood', name: 'Wood' }, { id: 'art', name: 'Art' }] : [
+    { id: 'a', name: 'Saw', shopId: 'wood' },
+    { id: 'b', name: 'Press', shopId: 'wood', outOfService: true },
+    { id: 'c', name: 'Secret', shopId: 'wood', disabled: true },
+    { id: 'd', name: 'Kiln', shopId: 'art' },
+  ], refresh: jest.fn(),
+}) }));
 jest.mock('ui/common/MemberSearchInput', () => () => null);
 jest.mock('api/clientConfig', () => ({ loadClientConfig: jest.fn() }));
 import { loadClientConfig } from 'api/clientConfig';
@@ -38,6 +45,40 @@ describe('volunteer task weekdays and credit guidance', () => {
     });
     return field;
   };
+
+  it('selects multiple affected tools independently and filters hidden and other-shop tools', async () => {
+    const save = await renderCreate();
+    const label = 'Tool affected (optional)';
+    expect(select(label)?.getAttribute('aria-disabled')).toBe('true');
+    expect(document.querySelector('[aria-label="About affected tools and prerequisites"]')).toBeTruthy();
+    await setField('Title', 'Check tools');
+    await setField('Description', 'Check the floor');
+    await choose('Shop (optional)', 'Wood');
+    await choose(label, 'Saw');
+    expect(Array.from(document.querySelectorAll('[role="option"]')).map(node => node.textContent))
+      .toEqual(['Saw', 'Press - Out of service']);
+    await act(async () => (document.querySelectorAll('[role="option"]')[1] as HTMLElement).click());
+    await act(async () => document.querySelector('[role="listbox"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(select('Prerequisite tool checkouts (optional)')?.textContent).not.toContain('Saw');
+    await act(async () => document.getElementById('create-volunteer-task-submit')!.click());
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ affectedToolIds: ['a', 'b'], prerequisiteToolIds: [] }));
+  });
+
+  it('restores overlapping fields for editing and clears both on a shop change', async () => {
+    const task = { id: 'edit', title: 'Task', description: 'Inspect', status: 'available', creditValue: 1,
+      shopId: 'wood', prerequisiteToolIds: ['a'], affectedToolIds: ['a', 'b'] } as any;
+    const save = jest.fn();
+    await act(async () => root.render(<EditTaskModal task={task} canEditCredits onSave={save}
+      onClose={jest.fn()} loading={false} error="" />));
+    expect(select('Tool affected (optional)')?.textContent).toContain('Saw, Press');
+    expect(select('Prerequisite tool checkouts (optional)')?.textContent).toContain('Saw');
+    await choose('Shop (optional)', 'Art');
+    await act(async () => document.getElementById('edit-volunteer-task-submit')!.click());
+    expect(save).toHaveBeenCalledWith('edit', expect.objectContaining({
+      shopId: 'art', affectedToolIds: [], prerequisiteToolIds: [],
+    }));
+  });
 
   it('offers Any day plus Monday through Sunday only for multi-use task types and clears Standard selections', async () => {
     const save = await renderCreate();

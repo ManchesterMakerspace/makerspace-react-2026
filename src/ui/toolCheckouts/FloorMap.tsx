@@ -92,6 +92,9 @@ interface FloorMapProps {
   onRemovePoint?: (index: number) => void;
   onMapClick?: (point: Point) => void;
   height?: number;
+  // Leaflet ignores a new fitBounds while animating a zoom. Views that
+  // allow immediate navigation between shops can opt for instant zoom.
+  zoomAnimation?: boolean;
   // Accessible name for the map region.
   label?: string;
   // Crosshair cursor, for when a click will place something. Defaults to
@@ -109,6 +112,7 @@ const OWN_CSS = `
 .floor-map .floor-map-midpoint:hover { opacity: 1; transform: scale(1.25); }
 @media (pointer: coarse) { .floor-map .floor-map-handle { width: 26px; height: 26px; } .floor-map .floor-map-midpoint { width: 22px; height: 22px; } }
 .floor-map .floor-map-clickable { cursor: pointer; }
+.floor-map .leaflet-tooltip { max-width: min(240px, 70vw); white-space: normal; overflow-wrap: anywhere; }
 .floor-map.leaflet-container { background: #fff; font: inherit; }
 @keyframes floor-map-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .floor-map .floor-map-ring { animation: none; } }
@@ -126,9 +130,16 @@ const ensureStyles = () => {
   document.head.appendChild(style);
 };
 
+// Leaflet treats a string as HTML. Map labels are names supplied by users.
+const tooltipText = (label: string) => {
+  const span = document.createElement("span");
+  span.textContent = label;
+  return span;
+};
+
 const FloorMap: React.FC<FloorMapProps> = ({
   floorName, fitBox, fitKey, shapes, markers, draftPoints, adjustPoints, adjustKey, onAdjustPoint, onInsertPoint,
-  onRemovePoint, onMapClick, height = 420, label = "Floor map", crosshair,
+  onRemovePoint, onMapClick, height = 420, label = "Floor map", crosshair, zoomAnimation = true,
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const mapRef = React.useRef<L.Map | null>(null);
@@ -163,6 +174,7 @@ const FloorMap: React.FC<FloorMapProps> = ({
       crs: L.CRS.Simple,
       zoomSnap: 0.25,
       zoomDelta: 0.5,
+      zoomAnimation,
       minZoom: -4,
       maxZoom: 4,
       attributionControl: false,
@@ -238,7 +250,7 @@ const FloorMap: React.FC<FloorMapProps> = ({
         interactive: !!shape.onClick || !!shape.label,
         className: shape.onClick ? "floor-map-clickable" : undefined,
       });
-      if (shape.label) polygon.bindTooltip(shape.label, { sticky: true });
+      if (shape.label) polygon.bindTooltip(tooltipText(shape.label), { sticky: true });
       if (shape.onClick) {
         const handler = shape.onClick;
         polygon.on("click", () => handler());
@@ -280,13 +292,21 @@ const FloorMap: React.FC<FloorMapProps> = ({
       // The tool being looked for keeps its name showing, so it is obvious
       // which ringed marker is the one.
       if (item.label) {
-        marker.bindTooltip(item.label, { direction: "top", offset: [0, -MARKER_SIZE / 2 - 8], permanent: !!item.highlighted });
+        marker.bindTooltip(tooltipText(item.label), { direction: "top", offset: [0, -MARKER_SIZE / 2 - 8], permanent: !!item.highlighted });
       }
       if (item.onClick) {
         const handler = item.onClick;
         marker.on("click", () => handler());
+        // Leaflet makes a divIcon focusable but only activates bound popups
+        // on Enter. These markers use application callbacks instead.
+        marker.on("keydown", (event: L.LeafletKeyboardEvent) => {
+          if (event.originalEvent.key !== "Enter" && event.originalEvent.key !== " ") return;
+          L.DomEvent.stop(event.originalEvent);
+          handler();
+        });
       }
       layer.addLayer(marker);
+      if (item.onClick && item.label) marker.getElement()?.setAttribute("aria-label", item.label);
     });
   }, [markers, aspect]);
 

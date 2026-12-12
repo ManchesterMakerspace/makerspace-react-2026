@@ -37,6 +37,7 @@ const sessionEstablishmentPaths = [
 
 export const shouldRedirectToLogin = (pathname: string): boolean =>
   pathname !== Routing.Root
+  && pathname !== Routing.Tour && pathname !== `${Routing.Tour}/`
   && !publicPaths.some(path => pathname.startsWith(path));
 
 const isApiRequest = (input: RequestInfo | URL): boolean => {

@@ -25,6 +25,7 @@ import { ProviderSourcePrompt } from 'pages/registration/SignUpWorkflow/Provider
 
 const lazyRoute = <T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) => React.lazy(factory);
 const HomePage = lazyRoute(() => import(/* webpackChunkName: "member-home" */ 'ui/home/HomePage'));
+const TourPage = lazyRoute(() => import(/* webpackChunkName: "virtual-tour" */ 'ui/tour/TourPage'));
 
 const RentalsList = lazyRoute(() => import(/* webpackChunkName: "member-rentals", webpackPrefetch: true */ 'ui/rentals/RentalsList'));
 const EarnedMembershipsList = lazyRoute(() => import(/* webpackChunkName: "earned-memberships", webpackPrefetch: true */ 'ui/earnedMemberships/EarnedMembershipsList'));
@@ -92,6 +93,7 @@ const PrivateRouting: React.FC<Props> = ({ currentUserId, permissions }) => {
     <React.Suspense fallback={<LoadingOverlay id="body" />}>
     <Routes>
       <Route path={Routing.Home} element={<HomePage />} />
+      <Route path={Routing.Tour} element={<TourPage />} />
       {/* App owns these authenticated handoffs, preventing competing redirects. */}
       <Route path={Routing.Root} element={null} />
       <Route path={Routing.Login} element={null} />

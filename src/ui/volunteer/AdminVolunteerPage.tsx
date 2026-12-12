@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from 'react';
+import AffectedToolsField from './AffectedToolsField';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Grid from "@mui/material/Grid";
 import Typography from '@mui/material/Typography';
@@ -170,6 +171,8 @@ const TaskWeekdayField = ({ value, recurring, onChange }: { value: string; recur
 );
 
 interface VolunteerShopFieldsProps {
+  affectedToolIds?: string[];
+  onAffectedChange?: (ids: string[]) => void;
   shopLocked?: boolean;
   shopId: string;
   prerequisiteToolIds: string[];
@@ -178,6 +181,8 @@ interface VolunteerShopFieldsProps {
 }
 
 const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
+  affectedToolIds,
+  onAffectedChange,
   shopId,
   prerequisiteToolIds,
   onShopChange,
@@ -187,7 +192,7 @@ const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
   const { data: shops = [] } = useReadTransaction(
     listManagedShops, {}, undefined, 'volunteer-managed-shops'
   );
-  const { data: tools = [] } = useReadTransaction(
+  const { data: tools = [], error: toolsError, refresh: retryTools } = useReadTransaction(
     listTools, {}, undefined, 'volunteer-managed-tools'
   );
   const availableTools = (tools as Tool[]).filter(tool => tool.shopId === shopId);
@@ -209,6 +214,11 @@ const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
           </Select>
         </FormControl>
       </Grid>
+      {onAffectedChange && <Grid size={{ xs: 12 }}>
+        {toolsError ? <Alert severity="error" action={<Button onClick={retryTools}>Retry</Button>}>
+          Unable to load tools.
+        </Alert> : <AffectedToolsField tools={tools} shopId={shopId} value={affectedToolIds || []} onChange={onAffectedChange} />}
+      </Grid>}
       <Grid size={{ xs: 12 }}>
         <FormControl fullWidth disabled={!shopId}>
           <InputLabel id='volunteer-prerequisites-label'>Prerequisite tool checkouts (optional)</InputLabel>
@@ -546,6 +556,7 @@ interface TaskFormState {
   description: string;
   creditValue: string;
   taskType: TaskType;
+  affectedToolIds: string[];
   days: string;
   dayOfWeek: string;
   shopId: string;
@@ -554,7 +565,7 @@ interface TaskFormState {
 
 const emptyTaskForm = (shopId = ''): TaskFormState => ({
   title: '', description: '', creditValue: '1', taskType: 'available', days: '7', dayOfWeek: '',
-  shopId, prerequisiteToolIds: [],
+  shopId, prerequisiteToolIds: [], affectedToolIds: [],
 });
 
 interface CreateTaskModalProps {
@@ -643,10 +654,13 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         )}
         <VolunteerShopFields
           shopId={form.shopId}
+          affectedToolIds={form.affectedToolIds}
+          onAffectedChange={affectedToolIds => setForm(prev => ({ ...prev, affectedToolIds }))}
           prerequisiteToolIds={form.prerequisiteToolIds}
           onShopChange={shopId => setForm(prev => ({
             ...prev,
             shopId,
+            affectedToolIds: [],
             prerequisiteToolIds: [],
           }))}
           onPrerequisitesChange={prerequisiteToolIds => setForm(prev => ({
@@ -685,6 +699,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
   const [dayOfWeek, setDayOfWeek]     = React.useState('');
   const [shopId, setShopId]           = React.useState('');
   const [prerequisiteToolIds, setPrerequisiteToolIds] = React.useState<string[]>([]);
+  const [affectedToolIds, setAffectedToolIds] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     if (task) {
@@ -695,7 +710,9 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
       setDayOfWeek(task.dayOfWeek != null ? String(task.dayOfWeek) : '');
       setShopId(task.shopId || '');
       setPrerequisiteToolIds(task.prerequisiteToolIds || []);
+      setAffectedToolIds(task.affectedToolIds || []);
     } else {
+      setAffectedToolIds([]);
       setTitle(''); setDescription(''); setDays(''); setDayOfWeek('');
       setShopId(''); setPrerequisiteToolIds([]);
     }
@@ -717,6 +734,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
         ...(!task.ticketId ? { days: isRecurring ? numericDays : undefined, shopId: shopId || null } : {}),
         ...(hasWeekday ? { dayOfWeek: dayOfWeek === '' ? null : Number(dayOfWeek) } : {}),
         prerequisiteToolIds,
+        affectedToolIds,
       })}
       loading={loading} error={error}>
       <Grid container spacing={2}>
@@ -744,10 +762,13 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
         </Grid>}
         <VolunteerShopFields
           shopLocked={!!task.ticketId}
+          affectedToolIds={affectedToolIds}
+          onAffectedChange={setAffectedToolIds}
           shopId={shopId}
           prerequisiteToolIds={prerequisiteToolIds}
           onShopChange={value => {
             setShopId(value);
+            setAffectedToolIds([]);
             setPrerequisiteToolIds([]);
           }}
           onPrerequisitesChange={setPrerequisiteToolIds}
@@ -1025,6 +1046,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
               Shop: {row.shopName}
             </Typography>
           )}
+          {row.affectedToolNames?.length > 0 && (
+            <Typography variant='caption' color='textSecondary' sx={{ display: 'block' }}>
+              Affected tools: {row.affectedToolNames.join(', ')}
+            </Typography>
+          )}
           {row.prerequisiteToolNames?.length > 0 && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
               Requires: {row.prerequisiteToolNames.join(', ')}
@@ -1240,6 +1266,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
           days: form.taskType === 'recurring' ? parseInt(form.days, 10) || null : null,
           dayOfWeek: form.taskType !== 'available' && form.dayOfWeek !== '' ? Number(form.dayOfWeek) : null,
           shopId: form.shopId || null,
+          affectedToolIds: form.affectedToolIds,
           prerequisiteToolIds: form.prerequisiteToolIds,
         }})}
         loading={creating} error={createError} />
