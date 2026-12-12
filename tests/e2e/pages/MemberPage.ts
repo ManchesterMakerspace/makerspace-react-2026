@@ -107,7 +107,7 @@ export class MemberPage {
   }
 
   async searchMembers(query: string): Promise<void> {
-    const searchBox = this.page.getByRole('textbox', { name: 'Search...' });
+    const searchBox = this.page.getByRole('textbox', { name: 'Search', exact: true });
     // Wait for search input to be enabled — it's disabled while members table loads
     await searchBox.waitFor({ state: 'visible', timeout: 15_000 });
     await expect(searchBox).toBeEnabled();

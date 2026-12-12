@@ -151,7 +151,7 @@ const CheckoutMemberDialog: React.FC<Props> = ({ tool, onClose, onDone }) => {
 
         {step === "confirm" && candidate && (
           <>
-            <Typography variant="h6">{candidate.name}</Typography>
+            <Typography variant="h6" component="h3">{candidate.name}</Typography>
             {candidate.preview && (
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "4px 0 12px" }}>
                 <Chip size="small" label={candidate.preview.status} />
@@ -185,10 +185,10 @@ const CheckoutMemberDialog: React.FC<Props> = ({ tool, onClose, onDone }) => {
         {step === "scanning" && <Button onClick={() => { cancelScan(); setStep("choose"); }}>Cancel</Button>}
         {step === "confirm" && (
           <>
-            <Button onClick={back} disabled={checkingOut}>Back</Button>
             <Button variant="contained" onClick={confirm} disabled={blocked || checkingOut}>
               {checkingOut ? "Checking out…" : "Check Out"}
             </Button>
+            <Button onClick={back} disabled={checkingOut}>Back</Button>
           </>
         )}
         {step === "done" && <Button variant="contained" onClick={done}>Done</Button>}

@@ -312,7 +312,7 @@ const AwardCreditModal: React.FC<AwardCreditModalProps> = ({ isOpen, onClose, on
       onSubmit={() => canSubmit && onSubmit(selectedMember.id, description.trim(), numericValue)}
       submitText='Award' loading={loading} error={error}>
       <div style={{ marginBottom: 16 }}>
-        <MemberSearchInput name='award-credit-member-search' placeholder='Search by name or email'
+        <MemberSearchInput name='award-credit-member-search' ariaLabel='Member receiving credit' placeholder='Search by name or email'
           initialSelection={selectedMember} onChange={setSelectedMember} />
       </div>
       <TextField label='Credit Value' type='number' value={creditValue}
@@ -442,8 +442,8 @@ const CreditsTabInner: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container spacing={2} alignItems='center'>
           <Grid size={{ xs: 12, sm: 3 }}>
-            <FormLabel>Filter by Status</FormLabel>
-            <Select value={statusFilter}
+            <FormLabel id='volunteer-credits-status-label'>Filter by Status</FormLabel>
+            <Select labelId='volunteer-credits-status-label' value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value as string); setSelectedIds([]); }}
               fullWidth displayEmpty>
               <MenuItem value=''>All</MenuItem>
@@ -899,7 +899,7 @@ const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack
           )}
           {canDeleteChildren && (
             <Grid>
-              <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+              <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                 onClick={() => { if (canDeleteChildren) selectedChildren.forEach(task => deleteTask({ id: task.id })); }}>
                 Delete ({selectedIds.length})
               </Button>
@@ -1064,7 +1064,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
           )}
           {MULTI_USE_STATUSES.includes(row.status) && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
-              <RepeatIcon style={{ fontSize: 12, verticalAlign: 'middle', marginRight: 2 }} />
+              <RepeatIcon fontSize='small' sx={{ verticalAlign: 'middle', mr: 0.5 }} />
               {row.status === 'recurring' && row.days != null
                 ? `Every ${row.days} day${row.days !== 1 ? 's' : ''}`
                 : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
@@ -1224,7 +1224,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
               )}
               {canDeleteTasks && (
                 <Grid>
-                  <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+                  <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                     onClick={() => { if (canDeleteTasks) selectedTasks.forEach(task => deleteTask({ id: task.id })); }}>
                     Delete ({selectedIds.length})
                   </Button>
@@ -1388,7 +1388,7 @@ const AddAttendeeModal: React.FC<AddAttendeeModalProps> = ({ eventId, onClose, o
     <FormModal id='add-event-attendee' title='Add Attendee' isOpen={!!eventId} closeHandler={onClose}
       onSubmit={() => selectedMember?.id && onAdd(selectedMember.id)}
       loading={loading} error={error}>
-      <MemberSearchInput name='event-attendee-search' placeholder='Search by name or email'
+      <MemberSearchInput name='event-attendee-search' ariaLabel='Event attendee' placeholder='Search by name or email'
         initialSelection={selectedMember} onChange={setSelectedMember} />
     </FormModal>
   );
@@ -1417,7 +1417,7 @@ const ManageAttendeesModal: React.FC<ManageAttendeesModalProps> = ({ event, onCl
               <ListItemText primary={event.attendeeNames[index] || id} />
               {event.status === 'open' && (
                 <ListItemSecondaryAction>
-                  <IconButton edge='end' size='small' disabled={removing} onClick={() => onRemove(id)} title='Remove check-in'>
+                  <IconButton edge='end' size='small' disabled={removing} onClick={() => onRemove(id)} title='Remove check-in' aria-label={`Remove check-in for ${event.attendeeNames[index] || id}`}>
                     <RemoveCircleIcon fontSize='small' color='error' />
                   </IconButton>
                 </ListItemSecondaryAction>
@@ -1591,7 +1591,7 @@ const EventsTabInner: React.FC<{ search: string }> = ({ search }) => {
               )}
               {canDeleteEvents && (
                 <Grid>
-                  <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+                  <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                     onClick={() => { if (canDeleteEvents) selectedEvents.forEach(event => deleteEvent({ id: event.id })); }}>
                     Delete ({selectedIds.length})
                   </Button>
@@ -1654,18 +1654,18 @@ const AdminVolunteerPage: React.FC = () => {
   return (
     <Grid container spacing={3} justifyContent='center'>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant='h5' gutterBottom>Volunteer</Typography>
+        <Typography component='h1' variant='h5' gutterBottom>Volunteer</Typography>
         <Typography variant='body2' color='textSecondary'>
           Manage volunteer credits, bounty tasks, and events.
         </Typography>
       </Grid>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val as TabKey)}
+        <Tabs aria-label='Volunteer sections' value={activeTab} onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor='primary' textColor='primary' variant='scrollable' scrollButtons='auto'>
-          {TABS.map(t => <Tab key={t.key} id={`volunteer-tab-${t.key}`} value={t.key} label={t.label} />)}
+          {TABS.map(t => <Tab key={t.key} aria-controls='volunteer-panel' id={`volunteer-tab-${t.key}`} value={t.key} label={t.label} />)}
         </Tabs>
       </Grid>
-      <Grid size={{ xs: 12, md: 10 }}>
+      <Grid size={{ xs: 12, md: 10 }} role='tabpanel' id='volunteer-panel' aria-labelledby={`volunteer-tab-${activeTab}`}>
         {activeTab === 'credits' && <CreditsTab />}
         {activeTab === 'tasks'   && <TasksTab key={search} search={search} />}
         {activeTab === 'events'  && <EventsTab key={search} search={search} />}

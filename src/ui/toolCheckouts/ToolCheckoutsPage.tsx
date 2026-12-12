@@ -66,13 +66,13 @@ const ToolCheckoutsPage: React.FC = () => {
     <CheckoutCatalogProvider key={JSON.stringify(currentUser)} scopeKey={JSON.stringify(currentUser)}>
     <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant="h5" gutterBottom>Tool Checkouts</Typography>
+        <Typography variant="h5" component="h1" gutterBottom>Tool Checkouts</Typography>
         <Typography variant="body2" color="textSecondary">
           Manage and request member tool checkouts.
         </Typography>
       </Grid>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Tabs
+        <Tabs aria-label="Tool checkout sections"
           value={activeTab}
           onChange={(_, val) => { setUserSelectedTab(true); setActiveTab(val as TabKey); }}
           indicatorColor="primary"
@@ -81,11 +81,11 @@ const ToolCheckoutsPage: React.FC = () => {
           scrollButtons="auto"
         >
           {visibleTabs.map(t => (
-            <Tab key={t.key} id={`tool-checkouts-tab-${t.key}`} value={t.key} label={t.label} />
+            <Tab key={t.key} aria-controls="tool-checkouts-panel" id={`tool-checkouts-tab-${t.key}`} value={t.key} label={t.label} />
           ))}
         </Tabs>
       </Grid>
-      <Grid size={{ xs: 12, md: 10 }}>
+      <Grid size={{ xs: 12, md: 10 }} role="tabpanel" id="tool-checkouts-panel" aria-labelledby={`tool-checkouts-tab-${activeTab}`}>
         {activeTab === "active" &&
           <CheckoutRoster memberView isAdmin={false} isResourceManager={false} />}
         {activeTab === "requests" && (

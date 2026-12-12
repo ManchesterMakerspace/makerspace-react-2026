@@ -137,8 +137,8 @@ const RentalSpotBulkLabelModal: React.FC<{ spots: BulkSpot[]; onClose: () => voi
   return <FormModal id="rental-spot-bulk-labels" isOpen title={`Labels — ${spots.length} spots`} closeHandler={onClose} cancelText="Close">
     <div style={{ textAlign: "center" }}>
       <div style={{ textAlign: "left", marginBottom: 12 }}>
-        <FormLabel style={{ fontSize: 12 }}>Label size</FormLabel>
-        <Select native fullWidth value={presetId} onChange={e => setPresetId((e.target as HTMLSelectElement).value as LabelPresetId)}>
+        <FormLabel htmlFor="bulk-label-size">Label size</FormLabel>
+        <Select native fullWidth id="bulk-label-size" value={presetId} onChange={e => setPresetId((e.target as HTMLSelectElement).value as LabelPresetId)}>
           {LABEL_PRESETS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
       </div>
@@ -158,7 +158,7 @@ const RentalSpotBulkLabelModal: React.FC<{ spots: BulkSpot[]; onClose: () => voi
           {made} label{made === 1 ? "" : "s"} ready ({preset.widthIn}&Prime; &times; {preset.heightIn}&Prime;), one per page.
         </Typography>
         <canvas ref={previewRef} role="img" aria-label={`Preview of the first label, ${eligible[0]?.number}`}
-          style={{ maxWidth: "100%", maxHeight: "40vh", height: "auto", border: "1px solid #ccc" }} />
+          style={{ maxWidth: "100%", maxHeight: "40vh", height: "auto", colorScheme: "light", border: "1px solid var(--color-divider)" }} />
         <div style={{ marginTop: 12 }}>
           <Button variant="contained" component="a" href={pdfUrl} download={pdfFilename(preset.id, made)}>Download PDF</Button>
         </div>

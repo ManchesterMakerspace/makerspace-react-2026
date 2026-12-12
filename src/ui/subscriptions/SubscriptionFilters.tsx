@@ -115,8 +115,8 @@ const SubscriptionFilters: React.FC<{ close: () => void, onChange: () => void }>
     <>
       <Typography variant="subtitle1" gutterBottom>Subscription Filters</Typography>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset">
-          <FormLabel component="legend">Search for subscriptions</FormLabel>
+        <FormControl>
+          <FormLabel htmlFor="subscription-search-input">Search for subscriptions</FormLabel>
           <TextField
             value={params.search}
             id="subscription-search-input"
@@ -127,8 +127,8 @@ const SubscriptionFilters: React.FC<{ close: () => void, onChange: () => void }>
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Subscription Start Due</FormLabel>
+        <FormControl>
+          <FormLabel htmlFor="start-date-filter">Filter by Subscription Start Due</FormLabel>
           <TextField
               value={toDatePicker(params.startDate)}
               name="start-date-filter"
@@ -139,8 +139,8 @@ const SubscriptionFilters: React.FC<{ close: () => void, onChange: () => void }>
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Subscription End Due</FormLabel>
+        <FormControl>
+          <FormLabel htmlFor="end-date-filter">Filter by Subscription End Due</FormLabel>
           <TextField
               value={toDatePicker(params.endDate)}
               name="end-date-filter"

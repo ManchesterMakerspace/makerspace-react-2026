@@ -53,7 +53,7 @@ const nameColumn: Column<MemberSummary> = {
   id: 'lastname',
   label: 'Name',
   cell: (row: MemberSummary) => (
-    <span style={(row as any).mergedAt ? { color: '#888' } : undefined}>
+    <span style={(row as any).mergedAt ? { color: 'var(--color-text-secondary)' } : undefined}>
       <Link to={`/members/${row.id}`}>{row.firstname} {row.lastname}</Link>
       {(row as any).mergedAt && (
         <span
@@ -61,8 +61,8 @@ const nameColumn: Column<MemberSummary> = {
             marginLeft: 6,
             fontSize: '0.7rem',
             fontWeight: 700,
-            color: '#555',
-            border: '1px solid #999',
+            color: 'var(--color-text-secondary)',
+            border: '1px solid var(--color-text-secondary)',
             borderRadius: 4,
             padding: '1px 4px',
           }}
@@ -118,7 +118,7 @@ const slackStatusColumn: Column<MemberSummary> = {
           ? <SlackProvisioningIcon provisioning={provisioning} fallbackLinkedName={slack?.name} />
           : <SlackStatusIcon slack={slack} />
         }
-        {slack && <span style={{ fontSize: '0.8rem', color: '#555' }}>{slack.name}</span>}
+        {slack && <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{slack.name}</span>}
       </>
     );
 
@@ -183,11 +183,12 @@ const notesColumn: Column<MemberSummary> = {
           >
             <span
               aria-label={`${householdName} household ${householdRole} member`}
+              tabIndex={0}
               style={{
                 alignItems: 'center',
-                backgroundColor: '#fdd835',
+                backgroundColor: 'var(--color-warning)',
                 borderRadius: '50%',
-                color: '#3e2723',
+                color: 'var(--color-warning-contrast)',
                 display: 'inline-flex',
                 fontSize: 12,
                 fontWeight: 700,

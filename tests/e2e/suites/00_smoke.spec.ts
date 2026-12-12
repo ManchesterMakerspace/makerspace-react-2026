@@ -18,4 +18,28 @@ test('Public landing page loads the seeded signup catalog', { tag: '@backup-sign
     }
     await expect(page.getByText(/something went wrong|cannot read propert/i)).not.toBeVisible();
   });
+
+  await test.step('Match the server hue and persist the appearance override', async () => {
+    const config = await page.request.get('/api/config');
+    expect(config.ok()).toBeTruthy();
+    const { background_hue: hue } = await config.json();
+    const meta = page.locator('meta[name="background-hue"]');
+    if (hue === undefined) await expect(meta).toHaveCount(0);
+    else {
+      expect(Number.isInteger(hue) && hue >= 0 && hue < 360).toBe(true);
+      await expect(meta).toHaveAttribute('content', String(hue));
+    }
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content',
+      hue === undefined ? '#121212' : `hsl(${hue}, 22%, 9%)`);
+    const appearance = page.getByRole('button', { name: 'Appearance' });
+    await appearance.press('Enter');
+    await expect(page.getByRole('menuitemradio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('menuitemradio', { name: 'Light' }).press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+    await page.reload();
+    await expect(appearance).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+  });
 });

@@ -3,7 +3,32 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#791100">
+    <meta name="theme-color" content="#202124">
+    <script>
+      // Use the last verified hue until native config arrives.
+      (function () {
+        var choice, hue;
+        try {
+          choice = localStorage.getItem("makerspace.appearance");
+          hue = localStorage.getItem("makerspace.backgroundHue");
+        } catch (_) {}
+        var dark = choice === "dark" || (choice !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var mode = dark ? "dark" : "light";
+        var background = dark ? "#121212" : "#ffffff";
+        if (hue && /^\d{1,3}$/.test(hue) && Number(hue) < 360) {
+          background = "hsl(" + Number(hue) + (dark ? ", 22%, 9%)" : ", 55%, 97%)");
+        }
+        var root = document.documentElement;
+        root.dataset.appearance = mode;
+        root.style.colorScheme = mode;
+        root.style.backgroundColor = background;
+        document.querySelector('meta[name="theme-color"]').content = background;
+      })();
+    </script>
+    <style>
+      body { font-family: system-ui, sans-serif; }
+      body > button { display: block; padding: 12px 20px; margin-top: 16px; font: inherit; }
+    </style>
     <title>Manchester Makerspace</title>
     <link rel="icon" type="image/png" href="favicon.png">
 </head>

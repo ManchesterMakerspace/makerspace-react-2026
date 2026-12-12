@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   Alert, Box, Button, CircularProgress, Divider, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography,
 } from "@mui/material";
+import CheckIcon from "@mui/icons-material/Check";
 import { getTour, Tour, TourFloor, TourShop, TourTool } from "api/tour";
 import FloorMap, { MapMarker, MapShape } from "ui/toolCheckouts/FloorMap";
 import { centroid, floorLabel, FULL_FLOOR_BOX, paddedBox, Point, withMinSpan } from "ui/toolCheckouts/floorMapGeometry";
@@ -115,10 +116,11 @@ function TourMap({ tour: catalog }: { tour: Tour }) {
       <Typography component="h2" variant="h6">Shops</Typography>
       <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 1, mt: 1 }}>
         {tour.shops.map(entry => <Button key={entry.id} variant="outlined" aria-pressed={entry.id === shop?.id}
+          endIcon={entry.id === shop?.id ? <CheckIcon /> : undefined}
           sx={{ ...buttonSx, borderColor: entry.id === shop?.id ? "primary.main" : "divider" }}
           onClick={() => zoom(entry)}>
           <Box component="span" aria-hidden="true" sx={{ width: 16, height: 16, flexShrink: 0, mr: 1,
-            bgcolor: entry.color, borderRadius: 0.75, border: 1, borderColor: "divider" }} />
+            bgcolor: entry.color, borderRadius: 1, border: 1, borderColor: "text.secondary" }} />
           {entry.name}
         </Button>)}
       </Stack>
@@ -129,9 +131,9 @@ function TourMap({ tour: catalog }: { tour: Tour }) {
 
 export default function TourPage() {
   const { data, failed, retry } = useTourRead(getTour);
-  return <Paper component="main" sx={{ maxWidth: 720, mx: "auto", my: 3, p: { xs: 1.5, sm: 3 }, overflowWrap: "anywhere" }}>
+  return <Paper component="section" aria-labelledby="tour-heading" sx={{ maxWidth: 720, mx: "auto", my: 3, p: { xs: 1.5, sm: 3 }, overflowWrap: "anywhere" }}>
     <Stack spacing={2}>
-      <Typography component="h1" variant="h4">Virtual makerspace tour</Typography>
+      <Typography id="tour-heading" component="h1" variant="h4">Virtual makerspace tour</Typography>
       {failed ? <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>
         The tour could not be loaded.
       </Alert> : !data ? <CircularProgress aria-label="Loading tour" /> :

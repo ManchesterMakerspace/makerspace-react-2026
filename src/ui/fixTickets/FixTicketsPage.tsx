@@ -162,7 +162,7 @@ export default function FixTicketsPage() {
   return <Box sx={{ py: 3, maxWidth: 1400, mx: 'auto', overflowWrap: 'anywhere' }}>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: "space-between", mb: 2 }}>
       <Typography variant="h4" component="h1">{id ? 'Fix ticket' : 'Fix tickets'}</Typography>
-      <Stack direction="row" spacing={1}>
+      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
         {id && <Button component={RouterLink as React.ElementType} to={`/fix-tickets?${query}`}>All tickets</Button>}
         <Button variant="contained" disabled={catalogLoading || !catalog?.canCreate || busy} onClick={() => setCreate(true)}>Report a problem</Button>
       </Stack>
@@ -174,7 +174,7 @@ export default function FixTicketsPage() {
     {catalogError && <Alert severity="error" sx={{ mb: 2 }} action={<Button onClick={() => setCatalogRetry(n => n + 1)}>Retry ticket options</Button>}>Ticket options could not be loaded: {catalogError}</Alert>}
     {message && <Alert severity="success" sx={{ mb: 2 }}>{message}</Alert>}
     {outageReview && outageReview.ticketId === id && !!outageReview.reservations.length && <Box sx={{ mb: 2 }}>
-      <Typography variant="h6">Affected reservations</Typography>
+      <Typography variant="h6" component="h2">Affected reservations</Typography>
       <AffectedReservations reservations={outageReview.reservations} />
     </Box>}
     {loading ? <CircularProgress aria-label="Loading tickets" /> : loadFailed ? <Button onClick={() => setRefresh(n => n + 1)}>Retry loading tickets</Button> : !id ? <>
@@ -191,7 +191,7 @@ export default function FixTicketsPage() {
         <SelectField label="Tool" value={query.get('tool_id') || ''} all="All tools" onChange={v => changeQuery('tool_id', v)} options={filterTools} />
         <SelectField label="Assignee" value={query.get('assignee_id') || ''} all="All assignees" onChange={v => changeQuery('assignee_id', v)} options={catalog?.assignees || []} />
       </Box></Paper>
-      <TableContainer component={Paper}><Table size="small" aria-label="Fix tickets" sx={{ minWidth: 850, overflowWrap: 'normal' }}>
+      <TableContainer component={Paper} role="region" aria-label="Fix tickets list" tabIndex={0}><Table size="small" aria-label="Fix tickets" sx={{ minWidth: 850, overflowWrap: 'normal' }}>
         <TableHead><TableRow>{[['Ticket', ''], ['Priority', 'priority'], ['Status', ''], ['Shop / tool', ''], ['Created', 'created_at'], ['Last update', 'updated_at']].map(([label, field]) =>
           <TableCell key={label} sortDirection={field === sort ? direction : false}>{field ? <TableSortLabel active={field === sort} direction={field === sort ? direction : 'asc'} onClick={() => changeSort(field)}>{label}</TableSortLabel> : label}</TableCell>)}</TableRow></TableHead>
         <TableBody>{rows.map(t => <TableRow key={t.id}><TableCell><Link component={RouterLink as React.ElementType} to={`/fix-tickets/${t.id}?${query}`}>{t.title}</Link></TableCell>
@@ -282,7 +282,7 @@ export default function FixTicketsPage() {
         {action === 'withdraw' && <Typography>Withdraw this ticket? Its history is retained and any unclaimed bounty is cancelled.</Typography>}
         {action === 'unassign' && <Typography>Remove yourself? You may lose access to this ticket.</Typography>}
         {action === 'outage' && <Typography>{ticket?.outOfService ? 'Restore this tool to service? Verify that all outstanding issues are addressed.' : 'Mark this tool out of service? Existing bookings remain and require staff review.'} The Hidden flag is unchanged.</Typography>}
-      </Stack></DialogContent><DialogActions><Button disabled={busy} onClick={() => setAction('')}>Cancel</Button><Button variant="contained" disabled={busy || actionInvalid} onClick={submitAction}>{busy ? 'Saving…' : 'Confirm'}</Button></DialogActions>
+      </Stack></DialogContent><DialogActions><Button variant="contained" disabled={busy || actionInvalid} onClick={submitAction}>{busy ? 'Saving…' : 'Confirm'}</Button><Button disabled={busy} onClick={() => setAction('')}>Cancel</Button></DialogActions>
     </Dialog>
     <NewTicket open={create} catalog={catalog} catalogLoading={catalogLoading}
       initialCategory={query.get('category') || ''}
@@ -338,7 +338,7 @@ function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop
     <Alert severity="info">{form.show_identity ? 'Your identity will be shown to people who can read this ticket and its notifications.' : 'Your identity is hidden except from admins after a privacy acknowledgment.'} Text you write may identify you.{catalog?.centralSlackEnabled && ' Full notes will also be shared in the central tickets Slack channel.'}</Alert>
     <TextField required label="Title" error={invalidFixName(form.title)} helperText={fixNameHint} value={form.title || ''} onChange={e => set('title', e.target.value)} slotProps={{ htmlInput: { maxLength: 150 } }} />
     <TextField required label="Description" multiline minRows={4} value={form.description || ''} onChange={e => set('description', e.target.value)} />
-    <FormControl><FormLabel>Issue type</FormLabel><RadioGroup row value={form.category || 'broken'} onChange={e => setForm(f => ({ ...f, category: e.target.value, show_identity: e.target.value === 'donation_offer' }))}>{categories.map(c => <FormControlLabel key={c} value={c} control={<Radio />} label={fixLabel(c)} />)}</RadioGroup></FormControl>
+    <FormControl><FormLabel id="report-issue-type">Issue type</FormLabel><RadioGroup aria-labelledby="report-issue-type" row value={form.category || 'broken'} onChange={e => setForm(f => ({ ...f, category: e.target.value, show_identity: e.target.value === 'donation_offer' }))}>{categories.map(c => <FormControlLabel key={c} value={c} control={<Radio />} label={fixLabel(c)} />)}</RadioGroup></FormControl>
     <FormControlLabel label="Show my identity" control={<Checkbox checked={!!form.show_identity} onChange={e => set('show_identity', e.target.checked)} />} />
     <SelectField label="Shop (optional)" value={form.shop_id || ''} all="No shop" options={catalog?.shops || []} onChange={v => { setSelectionWarning(''); set('shop_id', v); set('tool_id', ''); }} />
     <SelectField label="Tool (optional)" value={form.tool_id || ''} all="No catalog tool" options={catalog?.tools.filter(t => t.shopId === form.shop_id) || []} onChange={v => { setSelectionWarning(''); set('tool_id', v); if (v) set('uncatalogued_tool', ''); }} />
@@ -346,5 +346,5 @@ function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop
     <SelectField label="Priority (1 highest, 10 lowest)" value={String(form.priority || '')} all="Unprioritized" options={Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), name: String(i + 1) }))} onChange={v => set('priority', v)} />
     <Typography variant="caption">Cannot be manually changed later. Existing tickets at this priority shift down; beyond 10 becomes unprioritized.</Typography>
     {(['i_broke_it', 'i_can_fix_it', 'public_read_only'] as const).map((key, i) => <FormControlLabel key={key} label={['I broke it', 'I can fix it!', 'Public (read-only): current members can read the full ticket and notes'][i]} control={<Checkbox checked={!!form[key]} onChange={e => set(key, e.target.checked)} />} />)}
-  </Stack></DialogContent><DialogActions><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant="contained" disabled={busy || !catalog?.canCreate || !form.title?.trim() || !form.description?.trim() || invalidFixName(form.title) || invalidFixName(form.uncatalogued_tool)} onClick={submit}>{busy ? 'Submitting…' : 'Submit report'}</Button></DialogActions></Dialog>;
+  </Stack></DialogContent><DialogActions><Button variant="contained" disabled={busy || !catalog?.canCreate || !form.title?.trim() || !form.description?.trim() || invalidFixName(form.title) || invalidFixName(form.uncatalogued_tool)} onClick={submit}>{busy ? 'Submitting…' : 'Submit report'}</Button><Button disabled={busy} onClick={onClose}>Cancel</Button></DialogActions></Dialog>;
 }

@@ -45,7 +45,7 @@ const HomePage: React.FC = () => {
   const { data, isRequesting, error, refresh } = useReadTransaction(getHome, {}, false, "member-home", true, true);
   const slack = !isRequesting && !error ? data?.slack : undefined;
 
-  return <Stack component="main" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
+  return <Stack component="section" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
     {!welcome && !isRequesting && !error && data?.member.subscriptionId &&
       <PayNowPanel variant="banner" subscriptionId={data.member.subscriptionId} onPaid={() => { setPaidNotice(true); refresh(); }} />}
     {paidNotice && <Alert severity="success" role="status" onClose={() => setPaidNotice(false)}>Payment received, your access is restored.</Alert>}

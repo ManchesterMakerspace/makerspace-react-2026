@@ -2,6 +2,7 @@
 import * as React from "react";
 import { connect } from "react-redux";
 
+import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Grid from "@mui/material/Grid";
@@ -294,6 +295,7 @@ class LoginForm extends React.Component<Props, State> {
               <TextField
                 fullWidth
                 required
+                sx={{ mt: 2 }}
                 autoComplete="current-password"
                 label={LoginFields.password.label}
                 name={LoginFields.password.name}
@@ -314,7 +316,7 @@ class LoginForm extends React.Component<Props, State> {
               />
             </Grid>}
             <Grid size={{ xs: 12 }} style={{textAlign: "center"}}>
-              <a id="forgot-password" href="#" onClick={this.openPasswordReset}>Forgot your password?</a>
+              <Button sx={{ textTransform: "none" }} type="button" id="forgot-password" onClick={this.openPasswordReset}>Forgot your password?</Button>
             </Grid>
           </Grid>
           {error && <ErrorMessage id={`${loginPrefix}-error`} error={error}/>}

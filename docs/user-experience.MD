@@ -90,8 +90,8 @@ dialogs, and actions use familiar Material buttons and icons.
 
 The persistent visual elements are:
 
-- a light, static MUI `AppBar` with the Manchester Makerspace logo, contextual
-  help, account identity, and a compact menu;
+- a static MUI `AppBar` with the Manchester Makerspace logo, Appearance, Help,
+  account identity, and a compact menu;
 - content with 12 px horizontal page padding;
 - a centered footer containing icon links to the public site, wiki, calendar,
   Slack, and email;
@@ -110,6 +110,9 @@ icon-only control has an `aria-label` and tooltip/title.
 
 Editor save actions use MUI's `medium` icon-button and icon sizes on desktop so
 the primary commit control remains prominent and has a comfortable target.
+
+See the [appearance audit](appearance-audit.md) for the affected screens, exceptions,
+regression checks and deployment order.
 
 ## Typography and fonts
 
@@ -143,28 +146,53 @@ use semantic headings in order.
 
 ## Color choices
 
-The application uses MUI's default light theme. The only theme override is the
-Manchester Makerspace red-brown `secondary` palette:
+Use `portalTheme(mode, hue)` in [theme.ts](../src/app/theme.ts) for the portal.
+The Appearance icon beside Help opens a keyboard-accessible menu on public,
+sign-in, verification, enrollment and signed-in pages. **System** follows
+`prefers-color-scheme: dark` on startup and when it changes. **Light** and
+**Dark** override the system until the person picks System again. Keep the
+selection through navigation and sign-out. Store it in `makerspace.appearance`
+on this device, scoped to the browser origin or app WebView. Tabs sharing
+storage follow each other. An unreadable or invalid choice uses System.
+Without media queries the system fallback is light. If storage is blocked,
+a change still applies to the current page.
 
-| Role | Color | Current use |
+| Role | Light | Dark |
 | --- | --- | --- |
-| Primary main | `#1976d2` | MUI default primary actions, links, focus, and selection |
-| Secondary light | `#9E3321` | Light secondary emphasis |
-| Secondary main | `#791100` | Brand/action emphasis |
-| Secondary dark | `#510B00` | Dark secondary emphasis |
-| Secondary contrast | `#FFFFFF` | Text/icons on secondary surfaces |
-| Text primary | `rgba(0, 0, 0, 0.87)` | Main copy and hosted input text |
-| Text secondary | `rgba(0, 0, 0, 0.54)` | Supporting and filled-field labels |
-| Divider/input border | `rgba(0, 0, 0, 0.26)` | Legacy input rules |
-| Surface | `#FFFFFF` | Papers, cards, forms, and notifications |
-| Error main | `#d32f2f` | MUI `error.main`; invalid fields, failures, and destructive states |
-| Warning main | `#ed6c02` | MUI `warning.main`; warnings and attention states |
-| Info main | `#0288d1` | MUI `info.main`; neutral informational states |
-| Success main | `#2e7d32` | MUI `success.main`; successful and active states |
+| Primary action, link, selection | `#1976d2` on neutral, `#1565c0` on tinted surfaces | `#90caf9` |
+| Brand emphasis | `#791100` | `#ffb4a5` |
+| Text | MUI primary black at 87%, secondary at 65% | `#f5f5f5`, `#bdbdbd` |
+| Untinted page / paper / dialog | `#ffffff` | `#121212` / `#1e1e1e` / `#272727` |
+| Error | `#c62828` | `#ff9992` |
+| Warning | `#a44800` | `#ffb74d` |
+| Information | `#01649b` | `#81d4fa` |
+| Success | `#2e7d32` | `#81c784` |
 
-Neutral surfaces also use MUI's default grey scale. Existing overlays use
-translucent black or grey, such as `rgba(0, 0, 0, 0.35)` for a modal backdrop
-and `rgba(200, 200, 200, 0.5)` for loading.
+### Deployment tint and launch
+
+Rails converts the optional `BGCOLOR` into a hue. CSS color names, `#RGB`,
+`#RRGGBB` and six unprefixed hex digits are accepted. Quote leading hashes in
+environment files, for example `BGCOLOR="#336699"`. Missing, invalid, or
+achromatic settings leave neutral surfaces. The server sends an integer from
+0 through 359 in `meta[name="background-hue"]` and `GET /api/config` as
+`background_hue`. Red (0) is a valid hue. No raw CSS enters the client.
+
+| Surface | Light saturation / lightness | Dark saturation / lightness |
+| --- | --- | --- |
+| Page | 55% / 97% | 22% / 9% |
+| Paper, cards and forms | 45% / 99% | 9% / 13% |
+| Dialogs and popovers | 45% / 99% | 6% / 16% |
+
+The server HTML, the static webpack shell and the cached offline page resolve
+the choice before React starts. Keep their page calculations in sync with
+`surfaces()`. React sets the document color scheme, background, and browser
+theme color for the effective mode. A successful public configuration read
+updates or clears the optional cached `makerspace.backgroundHue`. On failure
+keep the initial hue. Capacitor reuses its CSRF bootstrap response. The
+platform's initial launch screen appears before browser storage or remote
+configuration can be read. See [mobile startup](nfc-mobile.md#appearance-at-startup).
+
+### Applying the palette
 
 Status colors are read from the theme (`src/app/theme.ts`) everywhere; do not
 write a status color as a hex literal. Use a MUI `color` prop, a theme path such
@@ -223,6 +251,20 @@ Reuse these assets rather than redrawing the logo. Always give meaningful
 images alternative text; decorative images should use empty alternative text.
 Do not use emoji as application icons. Keep icon size aligned with MUI's
 `small`, `medium`, or `large` sizing and the adjacent typography.
+
+Use the original burgundy SVG in light mode. The `makerspace-logo` class
+renders the same opaque shapes in white in dark mode. Apply it to the header,
+landing, login, maintenance and loading artwork only. The loading mark overlays
+its two images and stops rotating when reduced motion is requested. Favicons
+and launcher icons use a white mark on an opaque burgundy tile.
+
+| Area | Appearance and accessibility rules |
+| --- | --- |
+| Shared components | Theme menus, form fields, search suggestions, tooltips, tables, notifications and loading overlays. Give fields names, preserve visible focus and expose status in words. Use the shared confirmation dialog for destructive prompts. Cancel on dismissal, page change or owner unmount. |
+| Member and administrative pages | Wrap account actions, let long tabs scroll, and confine wide data to its table. Theme settings, audit detail, role badges and status icons. Analytics charts have matching text tables under **View data** and error recovery. |
+| Signup, billing and checkout | Keep form state when switching. Turnstile starts in the resolved mode and keeps a live challenge until its next render. Hosted card fields use light input wells with dark text, themed outer labels, validation and focus. Keep branded wallet buttons and card marks legible and provide payment text without the image. |
+| Maps, workshops, reservations and tour | Theme surrounding panels, controls, legends, popups and agenda entries. Preserve the light floor plan, calendar colors, marker meanings, and original tool photos. Never invert arbitrary uploaded content. |
+| Print, QR, signatures and documents | Keep QR backgrounds and margins white and the signature pad on white with dark ink. Resize the pad without discarding strokes. Treat document frames, labels, Checkout Required sheets and exported graphics as independent light content. Preserve their colors and geometry. |
 
 ## Responsive design
 
@@ -386,6 +428,9 @@ photo IDs and enforces both capabilities again for each write. The portal
 uses authenticated API requests for photo bytes on web and native clients.
 
 ## Checklist for UI changes
+
+Check both modes, a tinted deployment, keyboard navigation, reduced motion,
+blocked device storage and the [appearance browser check](../tests/browser/README.md#appearance-and-responsive-layout).
 
 Before considering a UI change complete, confirm that it:
 

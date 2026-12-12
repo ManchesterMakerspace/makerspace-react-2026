@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
@@ -35,6 +36,7 @@ const emptyForm = (shopId = ""): ReservationBlackoutInput => ({
 });
 
 const ReservationBlackouts: React.FC = () => {
+  const confirm = useConfirmation();
   const [shops, setShops] = React.useState<Shop[]>([]);
   const [blackouts, setBlackouts] = React.useState<ReservationBlackout[]>([]);
   const [shopFilter, setShopFilter] = React.useState("");
@@ -118,7 +120,8 @@ const ReservationBlackouts: React.FC = () => {
   };
 
   const remove = async (blackout: ReservationBlackout) => {
-    if (!window.confirm(`Delete blackout "${blackout.title}"?`)) return;
+    if (saving || !(await confirm(`Delete blackout "${blackout.title}"?`, "Delete blackout", "Delete"))) return;
+    setSaving(true);
     setError("");
     const result = await deleteReservationBlackout({ id: blackout.id });
     if (result.error) setError(result.error.message);
@@ -126,6 +129,7 @@ const ReservationBlackouts: React.FC = () => {
       if (editingId === blackout.id) reset();
       await load(shopFilter);
     }
+    setSaving(false);
   };
 
   const setEntireDayValue = (checked: boolean) => {
@@ -145,7 +149,7 @@ const ReservationBlackouts: React.FC = () => {
 
   return (
     <Paper style={{ padding: 16 }}>
-      <Typography variant="h6">Reservation Blackouts</Typography>
+      <Typography variant="h6" component="h2">Reservation Blackouts</Typography>
       <Typography color="textSecondary" variant="body2">
         Recurring periods make overlapping member reservations require approval.
       </Typography>
@@ -154,8 +158,8 @@ const ReservationBlackouts: React.FC = () => {
       <Grid container spacing={2} style={{ marginTop: 4 }}>
         <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl fullWidth size="small">
-            <InputLabel>Filter shop</InputLabel>
-            <Select value={shopFilter} label="Filter shop"
+            <InputLabel id="blackout-filter-shop-label">Filter shop</InputLabel>
+            <Select labelId="blackout-filter-shop-label" value={shopFilter} label="Filter shop"
               onChange={event => setShopFilter(event.target.value)}>
               <MenuItem value="">All managed shops</MenuItem>
               {shops.map(shop => <MenuItem key={shop.id} value={shop.id}>{shop.name}</MenuItem>)}
@@ -171,8 +175,8 @@ const ReservationBlackouts: React.FC = () => {
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl fullWidth size="small">
-            <InputLabel>Shop</InputLabel>
-            <Select required value={form.shopId} label="Shop"
+            <InputLabel id="blackout-shop-label">Shop</InputLabel>
+            <Select labelId="blackout-shop-label" required value={form.shopId} label="Shop"
               onChange={event => setField("shopId", event.target.value)}>
               {shops.map(shop => <MenuItem key={shop.id} value={shop.id}>{shop.name}</MenuItem>)}
             </Select>
@@ -180,8 +184,8 @@ const ReservationBlackouts: React.FC = () => {
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl fullWidth size="small">
-            <InputLabel>Repeats</InputLabel>
-            <Select value={form.recurrence} label="Repeats"
+            <InputLabel id="blackout-repeats-label">Repeats</InputLabel>
+            <Select labelId="blackout-repeats-label" value={form.recurrence} label="Repeats"
               onChange={event => setField("recurrence", event.target.value as "daily" | "weekly")}>
               <MenuItem value="daily">Every day</MenuItem>
               <MenuItem value="weekly">Every week</MenuItem>
@@ -190,8 +194,8 @@ const ReservationBlackouts: React.FC = () => {
         </Grid>
         {form.recurrence === "weekly" && <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl fullWidth size="small">
-            <InputLabel>Weekday</InputLabel>
-            <Select value={form.weekday ?? 1} label="Weekday"
+            <InputLabel id="blackout-weekday-label">Weekday</InputLabel>
+            <Select labelId="blackout-weekday-label" value={form.weekday ?? 1} label="Weekday"
               onChange={event => setField("weekday", Number(event.target.value))}>
               {WEEKDAYS.map((day, index) => <MenuItem key={day} value={index}>{day}</MenuItem>)}
             </Select>
@@ -234,7 +238,7 @@ const ReservationBlackouts: React.FC = () => {
             This period ends on the following day{form.endTime === form.startTime ? " (24 hours)" : ""}.
           </Typography>}
         </Grid>
-        <Grid size={{ xs: 12 }} style={{ display: "flex", gap: 8 }}>
+        <Grid size={{ xs: 12 }} sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           <Button variant="contained" disabled={saving || !form.title.trim() || !form.shopId}
             onClick={submit}>{editingId ? "Save Blackout" : "Add Blackout"}</Button>
           {editingId && <Button onClick={reset}>Cancel Edit</Button>}
@@ -244,7 +248,7 @@ const ReservationBlackouts: React.FC = () => {
       <div style={{ marginTop: 16 }}>
         {blackouts.length === 0 && <Typography color="textSecondary">No blackouts configured.</Typography>}
         {blackouts.map(blackout => (
-          <Paper key={blackout.id} variant="outlined" style={{ padding: 10, marginTop: 8 }}>
+          <Paper key={blackout.id} variant="outlined" sx={{ p: 1.5, mt: 1 }}>
             <Grid container alignItems="center">
               <Grid size={{ xs: 12, sm: 8 }}>
                 <strong>{blackout.title}</strong> — {blackout.shopName}
@@ -258,7 +262,7 @@ const ReservationBlackouts: React.FC = () => {
               </Grid>
               <Grid size={{ xs: 12, sm: 4 }} style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                 <Button size="small" onClick={() => edit(blackout)}>Edit</Button>
-                <Button size="small" color="secondary" onClick={() => remove(blackout)}>Delete</Button>
+                <Button size="small" color="error" disabled={saving} onClick={() => remove(blackout)}>Delete</Button>
               </Grid>
             </Grid>
           </Paper>

@@ -30,6 +30,13 @@ import { useTotal } from "./constant";
 
 interface Props {}
 
+const ReviewHeading = ({ title, onEdit }: { title: string; onEdit?: () => void }) => (
+  <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, px: 2, py: 1, mb: 2, bgcolor: "action.hover" }}>
+    <Typography sx={{ flexGrow: 1, minWidth: 0 }} component="h2" variant="h5">{title}</Typography>
+    {onEdit && <Button aria-label={`Edit ${title}`} onClick={onEdit}>Edit</Button>}
+  </Box>
+);
+
 const checkboxField = {
   id: "authorization-agreement-checkbox",
   name: "authorization-agreement-checkbox",
@@ -57,6 +64,7 @@ export const ReviewStep: React.FC<Props & { children?: React.ReactNode }> = ({ c
           <Typography component="span" variant="body1">Payment Successful!</Typography>
           {!!invoiceId && (
             <Link
+              color="inherit"
               style={{ marginLeft: "1em" }}
               href={Routing.Receipt.replace(Routing.PathPlaceholder.InvoiceId, invoiceId)}
               target="_blank"
@@ -124,17 +132,7 @@ export const ReviewStep: React.FC<Props & { children?: React.ReactNode }> = ({ c
           <Grid container spacing={5} justifyContent="center">
             <Grid size={{ xs: 12 }}>
               <Paper>
-                <Grid size={{ xs: 12 }} style={{ backgroundColor: "#F6F6F6", marginBottom: "1rem" }}>
-                  <Grid container spacing={2} justifyContent="center">
-                    <Grid size={{ xs: 11 }}>
-                      <Box display="flex">
-                        <Typography style={{ flexGrow: 1 }} variant="h4">
-                          Member Info
-                        </Typography>
-                      </Box>
-                    </Grid>
-                  </Grid>
-                </Grid>
+                <ReviewHeading title="Member Info" />
 
                 <Grid container spacing={2} justifyContent="center">
                   <Grid size={{ xs: 11 }}>
@@ -172,20 +170,7 @@ export const ReviewStep: React.FC<Props & { children?: React.ReactNode }> = ({ c
 
             <Grid size={{ xs: 12 }}>
               <Paper>
-                <Grid size={{ xs: 12 }} style={{ backgroundColor: "#F6F6F6", marginBottom: "1rem" }}>
-                  <Grid container spacing={2} justifyContent="center">
-                    <Grid size={{ xs: 11 }}>
-                      <Box display="flex">
-                        <Typography style={{ flexGrow: 1 }} variant="h4">
-                          Selected Membership
-                        </Typography>
-                        <Button variant="text" onClick={() => setActiveStep(2)}>
-                          Edit
-                        </Button>
-                      </Box>
-                    </Grid>
-                  </Grid>
-                </Grid>
+                <ReviewHeading title="Selected Membership" onEdit={() => setActiveStep(2)} />
                 <Grid container spacing={2} justifyContent="center">
                   <Grid size={{ xs: 11 }}>
                     <Grid container spacing={2} justifyContent="center">
@@ -198,20 +183,7 @@ export const ReviewStep: React.FC<Props & { children?: React.ReactNode }> = ({ c
 
             <Grid size={{ xs: 12 }}>
               <Paper>
-                <Grid size={{ xs: 12 }} style={{ backgroundColor: "#F6F6F6", marginBottom: "1rem" }}>
-                  <Grid container spacing={2} justifyContent="center">
-                    <Grid size={{ xs: 11 }}>
-                      <Box display="flex">
-                        <Typography style={{ flexGrow: 1 }} variant="h4">
-                          Payment Method
-                        </Typography>
-                        <Button variant="text" onClick={() => setActiveStep(3)}>
-                          Edit
-                        </Button>
-                      </Box>
-                    </Grid>
-                  </Grid>
-                </Grid>
+                <ReviewHeading title="Payment Method" onEdit={() => setActiveStep(3)} />
 
                 <Grid container spacing={2} justifyContent="center">
                   <Grid size={{ xs: 11 }} style={{ marginBottom: "1rem" }}>

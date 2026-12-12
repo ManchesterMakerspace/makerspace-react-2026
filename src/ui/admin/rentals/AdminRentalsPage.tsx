@@ -33,10 +33,10 @@ const AdminRentalsPage: React.FC = () => {
   return (
     <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant="h6" gutterBottom>Rental Management</Typography>
+        <Typography component="h1" variant="h5" gutterBottom>Rental Management</Typography>
       </Grid>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Tabs
+        <Tabs aria-label="Rental management"
           value={activeTab}
           onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor="primary"
@@ -44,10 +44,10 @@ const AdminRentalsPage: React.FC = () => {
           variant="scrollable"
           scrollButtons="auto"
         >
-          {TABS.map(t => <Tab key={t.key} id={"admin-rentals-tab-" + t.key} value={t.key} label={t.label} />)}
+          {TABS.map(t => <Tab key={t.key} aria-controls="admin-rentals-panel" id={"admin-rentals-tab-" + t.key} value={t.key} label={t.label} />)}
         </Tabs>
       </Grid>
-      <Grid size={{ xs: 12, md: 10 }}>
+      <Grid size={{ xs: 12, md: 10 }} role="tabpanel" id="admin-rentals-panel" aria-labelledby={`admin-rentals-tab-${activeTab}`}>
         {renderTab()}
       </Grid>
     </Grid>

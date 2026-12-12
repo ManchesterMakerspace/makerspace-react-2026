@@ -1,6 +1,7 @@
 import * as React from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
+import { ConfirmationProvider } from "ui/common/ConfirmDialog";
 import MemberDeleteToggle from "ui/member/MemberDeleteToggle";
 
 const member: any = { id: "m1", firstname: "Pat", lastname: "Dupe" };
@@ -13,7 +14,7 @@ describe("MemberDeleteToggle", () => {
 
   const reply = (status: number, body: any) => ({ ok: status < 400, status, json: async () => body });
   const render = async (props: any = {}) => {
-    await act(async () => root.render(<MemberDeleteToggle member={{ ...member, ...props }} onUpdated={onUpdated} />));
+    await act(async () => root.render(<ConfirmationProvider><MemberDeleteToggle member={{ ...member, ...props }} onUpdated={onUpdated} /></ConfirmationProvider>));
   };
   const click = async (selector: string) => {
     await act(async () => (document.querySelector(selector) as HTMLElement).click());
@@ -24,7 +25,6 @@ describe("MemberDeleteToggle", () => {
     jest.clearAllMocks();
     fetchMock = jest.fn();
     (globalThis as any).fetch = fetchMock;
-    window.confirm = jest.fn(() => true);
     host = document.createElement("div");
     document.body.appendChild(host);
     root = createRoot(host);
@@ -35,11 +35,29 @@ describe("MemberDeleteToggle", () => {
     host.remove();
   });
 
+  it("dismisses a confirmation when the initiating page goes away", async () => {
+    await render();
+    await click("#member-detail-delete-toggle");
+    expect(document.getElementById("confirm-accept")).not.toBeNull();
+    await act(async () => root.render(<ConfirmationProvider />));
+    expect(document.getElementById("confirm-accept")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when the confirmation is cancelled", async () => {
+    await render();
+    await click("#member-detail-delete-toggle");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("Pat Dupe");
+    await click("#confirm-cancel");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("deletes straight away when nothing needs removing by hand", async () => {
     fetchMock.mockResolvedValue(reply(200, {}));
     await render();
 
     await click("#member-detail-delete-toggle");
+    await click("#confirm-accept");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/admin/members/m1/soft_delete", expect.objectContaining({ method: "POST" }));
     expect(onUpdated).toHaveBeenCalled();
@@ -54,6 +72,7 @@ describe("MemberDeleteToggle", () => {
     await render();
 
     await click("#member-detail-delete-toggle");
+    await click("#confirm-accept");
 
     expect(onUpdated).not.toHaveBeenCalled();
     expect(document.getElementById("manual-removal-problems")!.textContent).toContain("Slack: not_allowed_token_type");
@@ -77,6 +96,7 @@ describe("MemberDeleteToggle", () => {
     fetchMock.mockResolvedValueOnce(reply(422, { message: "x", manual_removal_required: true, problems: ["Slack: failed"] }));
     await render();
     await click("#member-detail-delete-toggle");
+    await click("#confirm-accept");
 
     await click("#manual-removal-cancel");
 
@@ -89,6 +109,7 @@ describe("MemberDeleteToggle", () => {
     await render();
 
     await click("#member-detail-delete-toggle");
+    await click("#confirm-accept");
 
     expect(document.body.textContent).toContain("Pat Dupe has 1 open invoice and cannot be deleted.");
     expect(document.getElementById("manual-removal-problems")).toBeNull();
@@ -99,6 +120,7 @@ describe("MemberDeleteToggle", () => {
     await render({ mergedAt: "2026-10-01T00:00:00Z" });
 
     await click("#member-detail-delete-toggle");
+    await click("#confirm-accept");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/admin/members/m1/restore", expect.objectContaining({ method: "POST" }));
     expect(onUpdated).toHaveBeenCalled();

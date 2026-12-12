@@ -20,8 +20,8 @@ const SnapshotSection: React.FC<{ title: string; data: Record<string, unknown> }
     <Box
       component='pre'
       style={{
-        background: '#f5f5f5',
-        border: '1px solid #e0e0e0',
+        background: 'var(--color-subtle)',
+        border: '1px solid var(--color-divider)',
         borderRadius: 4,
         padding: '0.75em',
         fontSize: '0.75rem',
@@ -58,7 +58,7 @@ const ChangesSection: React.FC<{ changes: Record<string, [unknown, unknown]> }> 
         <Typography variant='body2' color='error.main' sx={{ textDecoration: 'line-through' }}>
           {before === null || before === undefined ? '(none)' : String(before)}
         </Typography>
-        <Typography variant='body2' style={{ color: '#555' }}>→</Typography>
+        <Typography variant='body2' style={{ color: 'var(--color-text-secondary)' }}>→</Typography>
         <Typography variant='body2' color='success.main'>
           {after === null || after === undefined ? '(none)' : String(after)}
         </Typography>
@@ -69,7 +69,7 @@ const ChangesSection: React.FC<{ changes: Record<string, [unknown, unknown]> }> 
 
 const AuditLogDetail: React.FC<Props> = ({ log }) => {
   return (
-    <Box style={{ padding: '1em 1.5em', background: '#fafafa', borderTop: '1px solid #e0e0e0' }}>
+    <Box style={{ padding: '1em 1.5em', background: 'var(--color-subtle)', borderTop: '1px solid var(--color-divider)' }}>
       <Box style={{ display: 'flex', gap: '0.5em', flexWrap: 'wrap', marginBottom: '1em' }}>
         <Chip size='small' label={`Type: ${log.logType}`} />
         <Chip size='small' label={`Resource: ${log.resourceType}`} />
@@ -88,7 +88,7 @@ const AuditLogDetail: React.FC<Props> = ({ log }) => {
           <Typography variant='subtitle2' style={{ fontWeight: 600, marginBottom: '0.25em' }}>
             Audit Message
           </Typography>
-          <Typography variant='body2' style={{ fontStyle: 'italic', color: '#444' }}>
+          <Typography variant='body2' style={{ fontStyle: 'italic', color: 'var(--color-text-secondary)' }}>
             {log.slackMessage}
           </Typography>
         </Box>
@@ -102,12 +102,12 @@ const AuditLogDetail: React.FC<Props> = ({ log }) => {
 
       <Box style={{ display: 'flex', gap: '2em', flexWrap: 'wrap' }}>
         {log.beforeSnapshot && (
-          <Box style={{ flex: 1, minWidth: 280 }}>
+          <Box style={{ flex: "1 1 280px", minWidth: 0 }}>
             <SnapshotSection title='Before' data={log.beforeSnapshot} />
           </Box>
         )}
         {log.afterSnapshot && (
-          <Box style={{ flex: 1, minWidth: 280 }}>
+          <Box style={{ flex: "1 1 280px", minWidth: 0 }}>
             <SnapshotSection title='After' data={log.afterSnapshot} />
           </Box>
         )}

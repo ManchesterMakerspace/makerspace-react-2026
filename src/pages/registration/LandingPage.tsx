@@ -3,27 +3,25 @@
  * Show loading while fetching
  */
 
- import * as React from 'react';
+import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
-  
- import Grid from "@mui/material/Grid";
- import Paper from '@mui/material/Paper';
- import Button from "@mui/material/Button";
- import Typography from '@mui/material/Typography';
-import Box from "@mui/material/Box";
- 
- import { Routing } from "app/constants";
- import { MembershipOptions } from './MembershipOptions';
- import { useGoToSignUp } from "./useGoToSignUp";
+
+import Grid from "@mui/material/Grid";
+import Paper from '@mui/material/Paper';
+import Button from "@mui/material/Button";
+import Typography from '@mui/material/Typography';
+import BrandLogo from "ui/common/BrandLogo";
+
+import { Routing } from "app/constants";
+import { MembershipOptions } from './MembershipOptions';
+import { useGoToSignUp } from "./useGoToSignUp";
 import { useMembershipOptions } from 'hooks/useMembershipOptions';
 import { AppLoading } from 'components/AppLoading/AppLoading';
 
-const logoUrl = "/assets/FilledLaserableLogo.svg";
- 
- const LandingPage: React.FC = () => {
-   const navigate = useNavigate();
-   const goToSignIn = () => navigate({ pathname: Routing.Login });
-   const goToSignUp = useGoToSignUp();
+const LandingPage: React.FC = () => {
+  const navigate = useNavigate();
+  const goToSignIn = () => navigate({ pathname: Routing.Login });
+  const goToSignUp = useGoToSignUp();
 
   const { loading } = useMembershipOptions();
   const [mounted, setMounted] = React.useState(false);
@@ -33,22 +31,16 @@ const logoUrl = "/assets/FilledLaserableLogo.svg";
   if (loading || !mounted) {
     return <AppLoading isLoading={true} />;
   }
- 
+
   return (
     <>
       <Grid container spacing={3} justifyContent="center">
-        <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-          <Grid size={{ lg: 6 }}>
-            <img
-              src={logoUrl}
-              style={{ width: "100%", height: "200px", objectFit: "contain" }}
-              alt="Manchester Makerspace"
-            />
-          </Grid>
-        </Box>
+        <Grid size={{ xs: 12, md: 6 }} sx={{ display: { xs: "none", sm: "block" } }}>
+          <BrandLogo />
+        </Grid>
 
         <Grid size={{ xs: 12, md: 6 }}>
-          <Paper style={{ minWidth: 275, padding: "1rem" }}>
+          <Paper sx={{ minWidth: 0, p: 2 }}>
             <Grid container spacing={3} justifyContent="center">
               <Grid size={{ xs: 12 }}>
                 <Typography variant="subtitle1">
@@ -59,12 +51,9 @@ const logoUrl = "/assets/FilledLaserableLogo.svg";
                 </Typography>
               </Grid>
 
-              <Grid size={{ xs: 12 }}>
-                <Button color="primary" size="large" variant="contained" onClick={() => goToSignUp()}>Sign Up</Button>
-              </Grid> 
-
-              <Grid size={{ xs: 12 }}>
-                <Button color="primary" variant="outlined" onClick={goToSignIn}>Sign In</Button>
+              <Grid size={{ xs: 12 }} container spacing={1}>
+                <Button variant="contained" onClick={() => goToSignUp()}>Sign Up</Button>
+                <Button variant="outlined" onClick={goToSignIn}>Sign In</Button>
               </Grid>
             </Grid>
           </Paper>
@@ -73,7 +62,7 @@ const logoUrl = "/assets/FilledLaserableLogo.svg";
       {/** Below the fold */}
       <Grid container spacing={3} justifyContent="center">
         <Grid size={{ xs: 12 }} style={{ marginTop: "2rem" }}>
-          <Typography align="center" variant="h4">Our Membership Options</Typography>
+          <Typography align="center" variant="h4" component="h1">Our Membership Options</Typography>
         </Grid>
         <Grid size={{ xs: 12, md: 10 }}>
           <MembershipOptions onSelect={goToSignUp} shortForm={false} />

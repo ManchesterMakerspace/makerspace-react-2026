@@ -237,7 +237,7 @@ const MyClaimsInner: React.FC<MyClaimsProps> = ({ member, onRefresh, onActionSta
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant='h6'>My Active Claims</Typography>
+        <Typography variant='h6' component='h2'>My Active Claims</Typography>
         <Typography variant='body2' color='textSecondary'>
           Tasks you have claimed that are awaiting completion or verification. When you finish the work, select the claim and choose Mark Complete.
         </Typography>
@@ -355,7 +355,7 @@ const TasksTableInner: React.FC<TasksTableProps> = ({ member, onRefresh, onActio
           )}
           {row.status === 'recurring' && row.days != null && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
-              <RepeatIcon style={{ fontSize: 12, verticalAlign: 'middle', marginRight: 2 }} />
+              <RepeatIcon fontSize='small' sx={{ verticalAlign: 'middle', mr: 0.5 }} />
               Resets every {row.days} day{row.days !== 1 ? 's' : ''}
             </Typography>
           )}
@@ -585,29 +585,29 @@ const EventsTable = withQueryContext(EventsTableInner);
 // ── Summary Banner ────────────────────────────────────────────────────────────
 
 const SummaryBanner: React.FC<{ summary: VolunteerSummary }> = ({ summary }) => (
-  <Grid container spacing={2} style={{ marginBottom: 8, paddingLeft: 8 }}>
+  <Grid container spacing={2} sx={{ mb: 1 }}>
     <Grid size={{ xs: 12, sm: 3 }}>
-      <Typography variant='h6' color='primary'>{summary.lifetime_count}</Typography>
+      <Typography variant='h6' component='div' color='primary'>{summary.lifetime_count}</Typography>
       <Typography variant='body2' color='textSecondary'>Lifetime credits</Typography>
     </Grid>
     <Grid size={{ xs: 12, sm: 3 }}>
-      <Typography variant='h6' color='primary'>{summary.rolling_count}</Typography>
+      <Typography variant='h6' component='div' color='primary'>{summary.rolling_count}</Typography>
       <Typography variant='body2' color='textSecondary'>Last {summary.rolling_days} days</Typography>
     </Grid>
     <Grid size={{ xs: 12, sm: 3 }}>
-      <Typography variant='h6' color='primary'>{summary.year_count}</Typography>
+      <Typography variant='h6' component='div' color='primary'>{summary.year_count}</Typography>
       <Typography variant='body2' color='textSecondary'>Credits this year</Typography>
       {summary.message && (
         <Typography variant='body2' color='primary' style={{ marginTop: 4 }}>{summary.message}</Typography>
       )}
     </Grid>
     <Grid size={{ xs: 12, sm: 3 }}>
-      <Typography variant='h6'>{summary.discounts_used} / {summary.max_discounts}</Typography>
+      <Typography variant='h6' component='div'>{summary.discounts_used} / {summary.max_discounts}</Typography>
       <Typography variant='body2' color='textSecondary'>Discounts applied</Typography>
     </Grid>
     {summary.pending_count > 0 && (
       <Grid size={{ xs: 12 }}>
-        <Typography variant='h6'>{summary.pending_count}</Typography>
+        <Typography variant='h6' component='div'>{summary.pending_count}</Typography>
         <Typography variant='body2' color='textSecondary'>Pending approval</Typography>
       </Grid>
     )}
