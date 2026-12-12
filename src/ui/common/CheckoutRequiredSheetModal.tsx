@@ -68,15 +68,15 @@ const CheckoutRequiredSheetModal: React.FC<{
         This shop has no Slack channel configured. The sheet has a blank footer.
       </Alert>}
       {result && <Box component="img" src={result.url} alt={`${copies === 1 ? 'One Checkout Required sign' : 'Two Checkout Required signs'} for ${resource.name}`}
-        sx={{ display: "block", width: "100%", height: "auto", border: 1, borderColor: "divider" }} />}
+        sx={{ display: "block", width: "100%", height: "auto", bgcolor: "common.white", colorScheme: "light", boxSizing: "border-box", border: 1, borderColor: "divider" }} />}
       <Typography variant="body2" sx={{ mt: 2 }}>
         Print on US Letter, landscape, at 100% / actual size.
       </Typography>
     </DialogContent>
     <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
-      <Button onClick={onClose}>Close</Button>
       {result && !error && <Button variant="contained" component="a" href={result.url}
         download={`checkout-required-${kind}-${resource.id}.svg`}>Download SVG</Button>}
+      <Button onClick={onClose}>Close</Button>
     </DialogActions>
   </Dialog>;
 };

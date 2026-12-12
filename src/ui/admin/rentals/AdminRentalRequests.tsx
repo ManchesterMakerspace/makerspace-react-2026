@@ -78,8 +78,8 @@ const AdminRentalRequests: React.FC = () => {
     <Grid container spacing={3}>
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }} style={{ marginBottom: 8 }}>
-          <Typography variant="h6">Pending Rental Requests</Typography>
-          <div style={{ display: "flex", gap: 8 }}>
+          <Typography variant="h6" component="h2">Pending Rental Requests</Typography>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {selectedRental && (
               <>
                 <Button
@@ -153,17 +153,17 @@ const AdminRentalRequests: React.FC = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setActionTarget(null)} disabled={isActing}>Cancel</Button>
           {actionTarget?.action === "approve" && (
             <Button color="primary" variant="contained" disabled={isActing}
               onClick={() => doApprove({ id: actionTarget.rental.id })}
             >{approving ? "Approving..." : "Approve"}</Button>
           )}
           {actionTarget?.action === "deny" && (
-            <Button color="secondary" variant="contained" disabled={isActing}
+            <Button color="error" variant="contained" disabled={isActing}
               onClick={() => doDeny({ id: actionTarget.rental.id, body: { reason: denyReason } })}
             >{denying ? "Denying..." : "Deny"}</Button>
           )}
+          <Button onClick={() => setActionTarget(null)} disabled={isActing}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Grid>

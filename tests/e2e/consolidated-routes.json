@@ -2,9 +2,9 @@
   "signup-catalog": {
     "role": "Public visitor",
     "portalPaths": ["/"],
-    "apiRoutes": ["GET /api/invoice_options/signup"],
+    "apiRoutes": ["GET /api/invoice_options/signup", "GET /api/config"],
     "activeSpec": "tests/e2e/suites/00_smoke.spec.ts",
-    "steps": ["Fetch the signup catalog", "Render the seeded membership options"]
+    "steps": ["Fetch the signup catalog", "Render the seeded membership options", "Match the server hue and persist the appearance override"]
   },
   "member-payment-history": {
     "role": "Member",

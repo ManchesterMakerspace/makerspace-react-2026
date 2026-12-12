@@ -57,7 +57,9 @@ const FirebaseAuthButtons: React.FC<Props> = ({
     width: 52,
     height: 52,
     padding: 0,
-    borderRadius: 8,
+    borderRadius: 2,
+    color: 'text.primary',
+    borderColor: 'text.secondary',
   };
 
   return (
@@ -72,14 +74,15 @@ const FirebaseAuthButtons: React.FC<Props> = ({
       </Typography>
 
       {/* Icon buttons — centered row, sized for up to 4 providers */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
         {/* Google — always enabled */}
         <Button
           id='google-sign-in'
           variant='outlined'
           disabled={loading}
           onClick={onGoogleSignIn}
-          style={{ ...buttonStyle, borderColor: '#dadce0', color: '#3c4043' }}
+          sx={buttonStyle}
+          aria-label='Continue with Google'
           title='Continue with Google'
         >
           {loading ? <CircularProgress size={18} /> : <GoogleLogo />}
@@ -92,7 +95,8 @@ const FirebaseAuthButtons: React.FC<Props> = ({
             variant='outlined'
             disabled={loading}
             onClick={onAppleSignIn}
-            style={{ ...buttonStyle, borderColor: '#000', color: '#000' }}
+            sx={buttonStyle}
+            aria-label='Continue with Apple'
             title='Continue with Apple'
           >
             <AppleLogo />
@@ -106,7 +110,8 @@ const FirebaseAuthButtons: React.FC<Props> = ({
             variant='outlined'
             disabled={loading}
             onClick={onGitHubSignIn}
-            style={{ ...buttonStyle, borderColor: '#24292e', color: '#24292e' }}
+            sx={buttonStyle}
+            aria-label='Continue with GitHub'
             title='Continue with GitHub'
           >
             <GitHubLogo />
@@ -120,7 +125,8 @@ const FirebaseAuthButtons: React.FC<Props> = ({
             variant='outlined'
             disabled={loading}
             onClick={onMicrosoftSignIn}
-            style={{ ...buttonStyle, borderColor: '#00a4ef', color: '#00a4ef' }}
+            sx={buttonStyle}
+            aria-label='Continue with Microsoft'
             title='Continue with Microsoft'
           >
             <MicrosoftLogo />

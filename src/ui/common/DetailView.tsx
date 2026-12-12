@@ -26,7 +26,7 @@ interface State {
   activeResource: Resource;
 }
 
-const sectionBorderStyle = { border: "1px solid black", borderRadius: "3px" }
+const sectionStyle = { border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", minWidth: 0 };
 
 const DetailView: React.FC<OwnProps> = ({
   activeResourceName,
@@ -67,27 +67,28 @@ const DetailView: React.FC<OwnProps> = ({
   return (
     <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography id="detail-view-title" gutterBottom variant="h6">{title}</Typography>
-        {actionButtons}
+        <Typography id="detail-view-title" component="h1" gutterBottom variant="h6">{title}</Typography>
+        <Grid container spacing={1}>{actionButtons}</Grid>
       </Grid>
-      <Grid size={{ xs: 12, md: 10 }} style={sectionBorderStyle}>
+      <Grid size={{ xs: 12, md: 10 }} sx={{ ...sectionStyle, p: { xs: 1.5, sm: 2 } }}>
         {information}
       </Grid>
       {resourcesExist && (
-        <Grid size={{ xs: 12, md: 10 }} style={{ ...sectionBorderStyle, marginTop: "0.5em"}}>
+        <Grid size={{ xs: 12, md: 10 }} sx={{ ...sectionStyle, mt: 1 }}>
         {activeResource && (
           <>
-            {resources.length > 1 && (<Tabs
+            {resources.length > 1 && (<Tabs variant="scrollable" scrollButtons="auto" aria-label="Details"
               value={activeResource.name}
               indicatorColor="primary"
               textColor="primary"
-              style={{marginBottom: "1em"}}
+              sx={{ borderBottom: 1, borderColor: "divider" }}
               onChange={onTabChange}
             >
               {resources.map(resource => {
                 return (
                   <Tab
                     id={`${resource.name}-tab`}
+                    aria-controls={resource.name === activeResource.name ? resource.name + "-panel" : undefined}
                     label={resource.displayName || capitalize(resource.name)}
                     value={resource.name}
                     key={resource.name}
@@ -95,7 +96,8 @@ const DetailView: React.FC<OwnProps> = ({
                 );
               })}
             </Tabs>)}
-            <div style={{...resources.length > 1 && { marginTop: "0.5em" }}}>
+            <div style={{ padding: 12 }} id={activeResource.name + "-panel"} role={resources.length > 1 ? "tabpanel" : undefined}
+              aria-labelledby={resources.length > 1 ? activeResource.name + "-tab" : undefined}>
               {activeResource.content}
             </div>
           </>

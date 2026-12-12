@@ -8,11 +8,9 @@ import { applyMiddleware, compose, createStore, Store } from 'redux';
 import { thunk as reduxThunk } from 'redux-thunk';
 import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
 
 import App from 'app/App';
-import BaseStyles from 'app/BaseStyles';
-import { theme } from 'app/theme';
+import { AppearanceProvider } from './Appearance';
 import { registerPwa } from './pwa';
 import { State as ReduxState, getRootReducer } from 'ui/reducer';
 import { ToastContextProvider } from 'components/Toast/Toast';
@@ -35,12 +33,11 @@ const root = createRoot(container);
 root.render(
   <Provider store={store}>
     <BrowserRouter>
-      <ThemeProvider theme={theme}>
-        <BaseStyles />
+      <AppearanceProvider>
         <ToastContextProvider>
           <App />
         </ToastContextProvider>
-      </ThemeProvider>
+      </AppearanceProvider>
     </BrowserRouter>
   </Provider>
 );

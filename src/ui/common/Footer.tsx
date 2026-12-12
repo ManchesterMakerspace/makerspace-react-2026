@@ -21,7 +21,8 @@ const footerStyle: React.CSSProperties = {
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
-  gap: "24px",
+  gap: "12px",
+  flexWrap: "wrap",
   padding: "20px 12px",
   marginTop: "24px",
 };
@@ -35,6 +36,8 @@ const linkStyle: React.CSSProperties = {
   color: "inherit",
   textDecoration: "none",
   display: "inline-flex",
+  minWidth: 44,
+  minHeight: 44,
   alignItems: "center",
   justifyContent: "center",
 };

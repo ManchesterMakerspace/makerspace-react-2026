@@ -2,6 +2,7 @@ import * as React from "react";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
+import Alert from "@mui/material/Alert";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
@@ -10,7 +11,6 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
 import Chip from "@mui/material/Chip";
-import Select from "@mui/material/Select";
 import FormLabel from "@mui/material/FormLabel";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -205,7 +205,7 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
   return (
     <Grid container spacing={3}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant="h6">Send Shop Charge</Typography>
+        <Typography variant="h6" component="h2">Send Shop Charge</Typography>
         <Typography variant="body2" color="textSecondary" style={{ marginTop: 4 }}>
           Build a one-off invoice from catalog items or custom charges. The member
           will be emailed and can pay from their Invoices tab.
@@ -214,12 +214,12 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
 
       {successMessage && (
         <Grid size={{ xs: 12 }}>
-          <Paper sx={[toneNotice('success'), { p: 2 }]}>
-            <Typography color="success.dark">{successMessage}</Typography>
+          <Alert severity="success" role="status">
+            <Typography>{successMessage}</Typography>
             <Button size="small" style={{ marginTop: 8 }} onClick={() => setSuccessMessage("")}>
               Send Another
             </Button>
-          </Paper>
+          </Alert>
         </Grid>
       )}
 
@@ -227,7 +227,7 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
         <>
           {/* Member selection */}
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormLabel component="legend" style={{ marginBottom: 6 }}>
+            <FormLabel component="div" sx={{ mb: 1 }}>
               Member *
             </FormLabel>
             {preselectedMember ? (
@@ -245,6 +245,7 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
             ) : (
               <MemberSearchInput
                 name="charge-member-search"
+                ariaLabel="Member"
                 placeholder="Search by name or email"
                 onChange={onMemberChange}
                 initialSelection={selectedMember}
@@ -255,33 +256,20 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
           {/* Invoice label — only shown when multiple line items */}
           {isMultiLine && (
             <Grid size={{ xs: 12, md: 6 }}>
-              <FormLabel component="legend" style={{ marginBottom: 6 }}>
-                Invoice Label *
-              </FormLabel>
               {/* Native datalist — browser autocomplete from previously used labels */}
-              <input
-                list="invoice-label-list"
+              <TextField
+                fullWidth required size="small" label="Invoice Label"
+                slotProps={{ htmlInput: { list: "invoice-label-list" } }}
                 value={invoiceLabel}
                 onChange={e => setInvoiceLabel(e.target.value)}
                 placeholder="e.g. Metal Shop Fees, Wood Shop Tools"
-                style={{
-                  width: "100%",
-                  padding: "10px 12px",
-                  fontSize: 14,
-                  border: "1px solid rgba(0,0,0,0.23)",
-                  borderRadius: 4,
-                  boxSizing: "border-box",
-                  fontFamily: "inherit",
-                }}
+                helperText="Shown as the invoice name since multiple items are included"
               />
               <datalist id="invoice-label-list">
                 {labelSuggestions.map(label => (
                   <option key={label} value={label} />
                 ))}
               </datalist>
-              <Typography variant="caption" color="textSecondary">
-                Shown as the invoice name since multiple items are included
-              </Typography>
             </Grid>
           )}
 
@@ -305,14 +293,11 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
 
                     {/* Catalog picker */}
                     <Grid size={{ xs: 12, sm: 5 }}>
-                      <FormLabel component="legend" style={{ marginBottom: 6, fontSize: 12 }}>
-                        Select from catalog
-                      </FormLabel>
-                      <Select
-                        native
-                        fullWidth
+                      <TextField
+                        select fullWidth size="small" label="Select from catalog"
+                        slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
                         value={line.catalogId || ""}
-                        onChange={e => selectFromCatalog(index, (e.target as HTMLSelectElement).value)}
+                        onChange={e => selectFromCatalog(index, e.target.value)}
                       >
                         <option value="">— custom item —</option>
                         {catalog.map(c => (
@@ -320,7 +305,7 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
                             {c.name} ({numberAsCurrency(c.amount)})
                           </option>
                         ))}
-                      </Select>
+                      </TextField>
                     </Grid>
 
                     {/* Item name */}
@@ -341,10 +326,10 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
                     </Grid>
 
                     {/* Remove button */}
-                    <Grid size={{ xs: 2 }} style={{ textAlign: "right", paddingTop: 24 }}>
+                    <Grid size={{ xs: 2 }} sx={{ display: "flex", justifyContent: "flex-end" }}>
                       {lineItems.length > 1 && (
                         <Tooltip title="Remove line">
-                          <IconButton size="small" onClick={() => removeLine(index)}>
+                          <IconButton aria-label={`Remove line ${index + 1}`} color="error" onClick={() => removeLine(index)}>
                             <DeleteIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -554,18 +539,18 @@ const SendChargeForm: React.FC<Props> = ({ preselectedMember }) => {
             </Grid>
             {lineItems.some(l => l.updateCatalogPrice) && (
               <Grid size={{ xs: 12 }}>
-                <Typography variant="caption" color="warning.dark">
-                  ⚠ Catalog prices will be updated for:{" "}
+                <Alert severity="warning">
+                  Catalog prices will be updated for{" "}
                   {lineItems.filter(l => l.updateCatalogPrice).map(l => l.name).join(", ")}
-                </Typography>
+                </Alert>
               </Grid>
             )}
             {lineItems.some(l => l.saveToCatalog) && (
               <Grid size={{ xs: 12 }}>
-                <Typography variant="caption" color="info.dark">
-                  ✓ New catalog items will be saved:{" "}
+                <Alert severity="info">
+                  New catalog items will be saved for{" "}
                   {lineItems.filter(l => l.saveToCatalog).map(l => l.name).join(", ")}
-                </Typography>
+                </Alert>
               </Grid>
             )}
           </Grid>

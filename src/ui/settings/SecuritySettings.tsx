@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { checkoutDestination } from "ui/auth/checkoutDestination";
 import { clearLoginDestination, defaultLoginDestination, loginDestination } from "ui/auth/loginDestination";
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Typography from '@mui/material/Typography';
@@ -40,10 +41,23 @@ const apiCall = async (method: string, path: string, body?: object) => {
   });
 };
 
+// The Rails generator emits fixed-size SVGs. Preserve the coordinate space
+// when the available width is smaller than the generated code.
+function qrImage(svg: string) {
+  const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+  const width = parseFloat(root.getAttribute("width") || "");
+  const height = parseFloat(root.getAttribute("height") || "");
+  if (!root.hasAttribute("viewBox") && width > 0 && height > 0) {
+    root.setAttribute("viewBox", "0 0 " + width + " " + height);
+  }
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(root));
+}
+
 const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrollmentComplete?: () => void }> = ({ memberId, initialEnabled, onEnrollmentComplete }) => {
+  const confirm = useConfirmation();
   const [enabled, setEnabled]     = React.useState(initialEnabled);
   const [step, setStep]           = React.useState<EnrollStep>('idle');
-  const [qrSvg, setQrSvg]         = React.useState('');
+  const [qrUrl, setQrUrl]         = React.useState('');
   const [secret, setSecret]       = React.useState('');
   const [code, setCode]           = React.useState('');
   const [loading, setLoading]     = React.useState(false);
@@ -56,7 +70,7 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
       const res = await apiCall('POST', '/api/members/totp/setup');
       if (res.ok) {
         const data = await res.json();
-        setQrSvg(data.qr_code);
+        setQrUrl(qrImage(data.qr_code));
         setSecret(data.secret);
         setStep('qr');
       } else {
@@ -91,7 +105,7 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
   };
 
   const disableTotp = async () => {
-    if (!window.confirm('Are you sure you want to disable two-factor authentication? This will make your account less secure.')) return;
+    if (!await confirm('Are you sure you want to disable two-factor authentication? This will make your account less secure.', 'Disable two-factor authentication', 'Disable')) return;
     setLoading(true);
     setError('');
     try {
@@ -110,7 +124,7 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
   return (
     <Grid container spacing={3}>
       <Grid size={{ xs: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
           <LockIcon color='primary' />
           <Typography variant='h6'>Two-Factor Authentication (TOTP)</Typography>
           {enabled && (
@@ -157,9 +171,9 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
             <Typography variant='body1' gutterBottom>
               <strong>Step 1:</strong> Scan this QR code with your authenticator app.
             </Typography>
-            <div
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-              style={{ display: 'inline-block', border: '1px solid #ddd', padding: 8, borderRadius: 4 }}
+            <Box component="img" alt="Authenticator setup QR code" src={qrUrl}
+              sx={{ display: "block", boxSizing: "border-box", maxWidth: "100%", height: "auto",
+                bgcolor: "common.white", colorScheme: "light", p: 2, borderRadius: 1 }}
             />
           </Grid>
           <Grid size={{ xs: 12 }}>
@@ -168,7 +182,7 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
             </Typography>
             <Typography
               variant='body2'
-              style={{ fontFamily: 'monospace', backgroundColor: '#f5f5f5', padding: '4px 8px', borderRadius: 4, display: 'inline-block', letterSpacing: '0.15em' }}
+              style={{ fontFamily: 'monospace', maxWidth: '100%', boxSizing: 'border-box', overflowWrap: 'anywhere', backgroundColor: 'var(--color-subtle)', padding: '4px 8px', borderRadius: 4, display: 'inline-block', letterSpacing: '0.15em' }}
             >
               {secret}
             </Typography>
@@ -177,7 +191,7 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
             <Typography variant='body1' gutterBottom>
               <strong>Step 2:</strong> Enter the 6-digit code shown in your app to confirm.
             </Typography>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
               <TextField
                 id='totp-verify-code'
                 label='Authentication Code'
@@ -210,7 +224,7 @@ const TotpSection: React.FC<{ memberId: string; initialEnabled: boolean; onEnrol
       {step === 'done' && (
         <Grid size={{ xs: 12 }}>
           <Typography variant='body1' color='success.main'>
-            ✓ Two-factor authentication has been enabled on your account.
+            Two-factor authentication has been enabled on your account.
           </Typography>
         </Grid>
       )}

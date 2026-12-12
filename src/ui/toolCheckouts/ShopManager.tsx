@@ -396,7 +396,7 @@ const ShopManager: React.FC = () => {
     {
       id: "slackChannel", label: "Slack Channel",
       cell: (row: Shop) => (
-        <span style={{ color: row.slackChannel ? "inherit" : "#aaa" }}>
+        <span style={{ color: row.slackChannel ? "inherit" : "var(--color-text-secondary)" }}>
           {row.slackChannel ? `#${row.slackChannel.replace(/^#+/, "")}` : "Not configured"}
         </span>
       ),
@@ -424,12 +424,16 @@ const ShopManager: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h6">Shops</Typography>
+            <Typography component="h2" variant="h6">Shops</Typography>
             <Typography variant="body2" color="textSecondary">
               Manage shop locations. Each shop can be linked to a Slack channel for slash command checkout sign-offs.
             </Typography>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {canManageCheckoutApprovers && <Button variant="contained" color="primary" startIcon={<AddIcon />}
+              onClick={() => setAddOpen(true)}>
+              Add Shop
+            </Button>}
             {selectedPublicShop && canViewShopQrCodes && <Button variant="outlined" startIcon={<QrCodeIcon />}
               onClick={() => setQrShop(selectedPublicShop)}>QR Code</Button>}
             {selectedPublicShop && !editingId && (
@@ -441,16 +445,12 @@ const ShopManager: React.FC = () => {
                   onClick={() => setEditingId(selectedManagedShop.id)}>
                   Edit
                 </Button>
-                {canManageCheckoutApprovers && <Button variant="outlined" color="secondary" startIcon={<DeleteIcon />}
+                {canManageCheckoutApprovers && <Button variant="outlined" color="error" startIcon={<DeleteIcon />}
                   onClick={() => setDeleteTarget(selectedManagedShop)}>
                   Delete
                 </Button>}
               </>
             )}
-            {canManageCheckoutApprovers && <Button variant="contained" color="primary" startIcon={<AddIcon />}
-              onClick={() => setAddOpen(true)}>
-              Add Shop
-            </Button>}
           </div>
         </Grid>
       </Grid>

@@ -222,7 +222,7 @@ class MemberForm extends React.Component<OwnProps, State> {
           placeholder={fields.unit.placeholder}
         />
       </Grid>
-      <Grid size={{ sm: 12, md: 5 }}>
+      <Grid size={{ xs: 12, sm: 12, md: 5 }}>
         <TextField
           fullWidth
           required={!isAdmin}
@@ -234,10 +234,10 @@ class MemberForm extends React.Component<OwnProps, State> {
         />
       </Grid>
 
-      <Grid size={{ sm: 6, md: 4 }}>
-      <FormLabel component="legend">{fields.state.label}</FormLabel>
+      <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+      <FormLabel htmlFor={fields.state.name}>{fields.state.label}</FormLabel>
         <Select
-          name={fields.state.name}
+          id={fields.state.name} name={fields.state.name}
           value={member.address && member.address.state}
           fullWidth
           native
@@ -249,7 +249,7 @@ class MemberForm extends React.Component<OwnProps, State> {
         </Select>
       </Grid>
 
-        <Grid size={{ sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
         <TextField
           fullWidth
           required={!isAdmin}
@@ -294,9 +294,9 @@ class MemberForm extends React.Component<OwnProps, State> {
             </Grid>
           )}
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.status.label}</FormLabel>
+            <FormLabel htmlFor={fields.status.name}>{fields.status.label}</FormLabel>
             <Select
-              name={fields.status.name}
+              id={fields.status.name} name={fields.status.name}
               value={member.status || Object.keys(memberStatusLabelMap)[0]}
               fullWidth
               native
@@ -309,9 +309,9 @@ class MemberForm extends React.Component<OwnProps, State> {
             <ActiveRentalsStatusNote member={member} />
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.role.label}</FormLabel>
+            <FormLabel htmlFor={fields.role.name}>{fields.role.label}</FormLabel>
             <Select
-              name={fields.role.name}
+              id={fields.role.name} name={fields.role.name}
               value={this.state.role}
               onChange={event => this.setState({ role: event.target.value as string })}
               fullWidth
@@ -351,9 +351,9 @@ class MemberForm extends React.Component<OwnProps, State> {
             </Grid>
           )}
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.notes.label}</FormLabel>
+            <FormLabel htmlFor={fields.notes.name}>{fields.notes.label}</FormLabel>
             <TextField
-              name={fields.notes.name}
+              id={fields.notes.name} name={fields.notes.name}
               value={member.notes}
               fullWidth
               multiline

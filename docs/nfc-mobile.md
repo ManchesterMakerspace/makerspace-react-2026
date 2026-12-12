@@ -61,7 +61,7 @@ Shop/tool public links route to the selected resource in Workshops; bounty links
 
 ## Deploying the web/PWA feature
 
-Deploy the companion Rails change first. It supplies lookup, conditional release and transactional assignment, plus `/manifest.webmanifest`, `/service-worker.js`, `/offline.html` and `/pwa-icon.png`. Serve those public files at the origin root (Rails static serving or the existing reverse proxy). The app registers the worker on secure web origins. No worker runs inside Capacitor.
+Deploy the companion Rails change first. It supplies lookup, conditional release and transactional assignment, plus `/manifest.webmanifest`, `/service-worker.js`, `/offline.html`, `/pwa-icon-192.png` and `/pwa-icon-512.png`. Serve those public files at the origin root (Rails static serving or the existing reverse proxy). The app registers the worker on secure web origins. No worker runs inside Capacitor.
 
 The service worker caches only the generic offline page and icon. It never stores authenticated pages, card/member responses, or offline mutations. Worker updates wait until existing clients close; users are not reloaded during fob operations. Use the browser's Install/Add to home screen action.
 
@@ -137,3 +137,27 @@ See [the original plan](nfc-capacitor-plan.md) for design rationale. The impleme
 - Mocked browser NFC/member/admin flows passed at 320, 600, 900 and 1280 px, including visual inspection of settled dialogs.
 - Web and native production assets, Android debug APK and unsigned release AAB built successfully. The native assets use `https://members.manchestermakerspace.org`.
 - iOS project configuration was checked for repeatable generation on Windows; compilation was not performed. No physical NFC or production authentication acceptance testing was performed, and nothing was deployed.
+
+## Appearance at startup
+
+The web portal and installed PWA use the Rails shell's early appearance script.
+The manifest uses a neutral `#202124` launch screen with an opaque icon. Browser
+chrome follows the effective page theme after startup where supported. The
+offline fallback reads the same local choice and last hue. The service worker
+caches only that fallback and the two sized icons. API and member data stay
+outside the cache. Keep the original `/pwa-icon.png` available to old installs.
+
+Capacitor runs the script in `src/assets/index.html` before contacting Rails.
+The first connection uses a neutral page, then the native transport supplies
+`background_hue` from its existing public config request. Subsequent launches
+can use the cached hue. The choice belongs to the local WebView. Android
+uses day/night launch resources. The iOS configuration script installs
+`native/ios/LaunchScreen.storyboard` and an image set with an opaque mark.
+Native launch resources follow the OS until the WebView can apply a saved
+override.
+
+After rebuilding and syncing, check cold launch, resume, offline retry, sign-in
+and TOTP on both platforms with a light and dark OS. Verify the three choices,
+changing the OS while System is selected, restarting with a saved override,
+and a tinted deployment followed by one with no hue. Check the status bar,
+safe areas, keyboard, menus, QR scanning and payment entry on real devices.

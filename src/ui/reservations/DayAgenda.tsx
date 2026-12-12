@@ -1,5 +1,7 @@
 import * as React from "react";
 import { reservationResourceLabel } from './resourceLabel';
+import { reservationStatusColor, reservationStatusLabel } from "./ReservationStatusNote";
+import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -9,8 +11,8 @@ import moment from "ui/utils/moment";
 const ZONE = "America/New_York";
 const ROW_HEIGHT = 38;
 
-interface PositionedReservation {
-  reservation: Reservation;
+interface PositionedReservation<T> {
+  reservation: T;
   startRow: number;
   endRow: number;
   lane: number;
@@ -34,10 +36,10 @@ const gridRows = (startAt: string, endAt: string, date: string) => {
   return { startRow, endRow: Math.max(startRow + 1, endRow) };
 };
 
-const positionReservations = (
-  reservations: Reservation[],
+const positionReservations = <T extends Pick<Reservation, "startAt" | "endAt">>(
+  reservations: T[],
   date: string
-): { items: PositionedReservation[]; lanes: number } => {
+): { items: PositionedReservation<T>[]; lanes: number } => {
   const slotCount = daySlotCount(date);
   const laneEnds: number[] = [];
   const items = reservations
@@ -58,17 +60,16 @@ const positionReservations = (
   return { items, lanes: Math.max(1, laneEnds.length) };
 };
 
-const statusColor = (status: string): "warning" | "success" | "default" =>
-  (status === "pending" || status === "unpaid") ? "warning" : status === "approved" ? "success" : "default";
-
 const DayAgenda: React.FC<{
   date: string;
   reservations: Reservation[];
   blackouts: ReservationBlackoutOccurrence[];
 }> = ({ date, reservations, blackouts }) => {
   const positioned = React.useMemo(
-    () => positionReservations(reservations, date),
-    [reservations, date]
+    // An approved booking can overlap a blackout. Give both their own
+    // lane so the booking never hides the closure or its explanation.
+    () => positionReservations([...reservations, ...blackouts], date),
+    [reservations, blackouts, date]
   );
   const slotCount = React.useMemo(() => daySlotCount(date), [date]);
   const slots = React.useMemo(
@@ -79,89 +80,57 @@ const DayAgenda: React.FC<{
   );
 
   return (
-    <Paper style={{ padding: 16, maxHeight: 720, overflowY: "auto" }}>
-      <Typography variant="h6">Day Agenda</Typography>
-      <div style={{ display: "grid", gridTemplateColumns: "68px minmax(0, 1fr)", marginTop: 8 }}>
-        <div>
-          {slots.map(slot => (
-            <div key={slot.toISOString()} style={{
-              height: ROW_HEIGHT,
-              borderTop: "1px solid #e4e4e4",
-              boxSizing: "border-box",
-              paddingTop: 4,
-            }}>
-              <Typography variant="caption">{slot.format("HH:mm")}</Typography>
-            </div>
-          ))}
-        </div>
-        <div style={{
-          display: "grid",
-          gridTemplateRows: `repeat(${slotCount}, ${ROW_HEIGHT}px)`,
-          gridTemplateColumns: `repeat(${positioned.lanes}, minmax(0, 1fr))`,
-          position: "relative",
-          backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${ROW_HEIGHT - 1}px, #e4e4e4 ${ROW_HEIGHT - 1}px, #e4e4e4 ${ROW_HEIGHT}px)`,
-        }}>
-          {blackouts.map(blackout => {
-            const rows = gridRows(blackout.startAt, blackout.endAt, date);
-            return (
-              <div key={`${blackout.blackoutId}-${blackout.startAt}`} style={{
-                gridRow: `${rows.startRow + 1} / ${rows.endRow + 1}`,
-                gridColumn: "1 / -1",
-                zIndex: 0,
-                background: "rgba(97, 97, 97, 0.20)",
-                borderLeft: "4px solid rgba(66, 66, 66, 0.7)",
-                padding: "4px 8px",
-                overflow: "hidden",
-              }}>
-                <Typography variant="caption">
-                  <strong>No Reservations Available: {blackout.title}</strong>
-                </Typography>
-              </div>
-            );
-          })}
-          {positioned.items.map(({ reservation, startRow, endRow, lane }) => (
-            <div key={reservation.id} style={{
-              gridRow: `${startRow + 1} / ${endRow + 1}`,
-              gridColumn: `${lane + 1}`,
-              zIndex: 1,
-              padding: 2,
-              minWidth: 0,
-            }}>
-              <Paper elevation={2}
-                sx={{
-                  borderLeft: "4px solid",
-                  borderLeftColor: reservation.status === "pending" ? "warning.main" : "success.main",
-                }}
-                style={{
-                  height: "100%",
-                  boxSizing: "border-box",
-                  padding: "6px 8px",
-                  overflow: "hidden",
-                }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                  <strong>
-                    {reservation.calendarHtmlLink
-                      ? <a href={reservation.calendarHtmlLink} target="_blank" rel="noopener noreferrer">
-                          {reservation.title}
-                        </a>
-                      : reservation.title}
-                  </strong>
-                  <Chip label={reservation.status} color={statusColor(reservation.status)} size="small" />
-                </div>
-                <Typography variant="caption" component="div">
-                  {reservation.memberName} ·{" "}
-                  {reservation.outOfServiceToolNames?.length ? `Out of service: ${reservation.outOfServiceToolNames.join(", ")}. ` : ""}
-                  {reservationResourceLabel(reservation)}
-                </Typography>
-                <Typography variant="caption" component="div">
-                  {moment(reservation.startAt).tz(ZONE).format("HH:mm")}–
-                  {moment(reservation.endAt).tz(ZONE).format("HH:mm")}
-                </Typography>
-              </Paper>
-            </div>
-          ))}
-        </div>
-      </div>
+    <Paper sx={{ p: 2 }}>
+      <Typography variant="h6" component="h2">Day Agenda</Typography>
+      {/* Times and events share the same grid. A short slot can grow to fit a
+          long title or zoomed text without shifting times out of alignment. */}
+      <Box role="region" aria-label="Day agenda times and bookings" tabIndex={0} sx={{
+        mt: 1, display: "grid", maxHeight: 720, overflow: "auto",
+        gridTemplateRows: `repeat(${slotCount}, minmax(${ROW_HEIGHT}px, auto))`,
+        gridTemplateColumns: `4rem repeat(${positioned.lanes}, minmax(10rem, 1fr))`,
+      }}>
+        {slots.map((slot, index) => (
+          <Box key={slot.toISOString()} sx={{
+            gridRow: index + 1, gridColumn: "1 / -1", borderTop: 1, borderColor: "divider", pt: 0.5,
+          }}>
+            <Typography variant="caption">{slot.format("HH:mm")}</Typography>
+          </Box>
+        ))}
+        {positioned.items.map(({ reservation, startRow, endRow, lane }) => {
+          const placement = {
+            gridRow: `${startRow + 1} / ${endRow + 1}`, gridColumn: lane + 2,
+            minWidth: 0, overflowWrap: "anywhere", p: 1, m: 0.25, borderLeft: "4px solid",
+          };
+          const times = `${moment(reservation.startAt).tz(ZONE).format("HH:mm")}–${moment(reservation.endAt).tz(ZONE).format("HH:mm")}`;
+          if ("blackoutId" in reservation) {
+            return <Box key={`${reservation.blackoutId}-${reservation.startAt}`}
+              sx={{ ...placement, bgcolor: "action.hover", borderLeftColor: "text.secondary" }}>
+              <Typography variant="body2" sx={{ fontWeight: "bold" }}>No Reservations Available: {reservation.title}</Typography>
+              <Typography variant="caption">{times}</Typography>
+            </Box>;
+          }
+          const tone = reservationStatusColor(reservation.status);
+          return <Paper key={reservation.id} elevation={2}
+            sx={{ ...placement, borderLeftColor: tone === "default" ? "text.secondary" : `${tone}.main` }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+              <strong>
+                {reservation.calendarHtmlLink
+                  ? <a href={reservation.calendarHtmlLink} target="_blank" rel="noopener noreferrer">
+                      {reservation.title}
+                    </a>
+                  : reservation.title}
+              </strong>
+              <Chip label={reservationStatusLabel(reservation.status)} color={tone} size="small" />
+            </Box>
+            <Typography variant="caption" component="div">
+              {reservation.memberName} ·{" "}
+              {reservation.outOfServiceToolNames?.length ? `Out of service: ${reservation.outOfServiceToolNames.join(", ")}. ` : ""}
+              {reservationResourceLabel(reservation)}
+            </Typography>
+            <Typography variant="caption" component="div">{times}</Typography>
+          </Paper>;
+        })}
+      </Box>
     </Paper>
   );
 };

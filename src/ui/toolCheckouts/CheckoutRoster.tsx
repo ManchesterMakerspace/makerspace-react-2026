@@ -42,7 +42,7 @@ import {
   listToolCheckouts, listMemberCheckouts, adminCreateToolCheckout, adminRevokeToolCheckout,
   adminReinstateToolCheckout,
 } from "api/toolCheckouts";
-import { toneNotice } from "ui/common/statusColors";
+import Alert from "@mui/material/Alert";
 import { RosterStatusFilter, statusFilterParams, rosterStatus, keepReinstatedPairsTogether } from "./checkoutRosterStatus";
 
 const rowId = (c: ToolCheckout) => c.id;
@@ -213,19 +213,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         </Grid>}
         {unmetPrerequisites && unmetPrerequisites.length > 0 && (
           <Grid size={{ xs: 12 }}>
-            <Typography variant="body2" sx={[toneNotice('warning'), { p: 1, color: 'warning.dark' }]}>
-              ⚠ Prerequisite not met: {unmetPrerequisites.join(", ")}. You may proceed but the member should complete prerequisites first.
-            </Typography>
+            <Alert severity="warning">
+              Prerequisite not met: {unmetPrerequisites.join(", ")}. You may proceed but the member should complete prerequisites first.
+            </Alert>
           </Grid>
         )}
         <Grid size={{ xs: 12 }}>
-          <FormLabel style={{ marginBottom: 6, display: "block" }}>Member *</FormLabel>
+          <FormLabel style={{ marginBottom: 8, display: "block" }}>Member *</FormLabel>
           {preselectedMember ? (
             <Typography><strong>{preselectedMember.name}</strong></Typography>
           ) : (
             <MemberSearchInput
               fullyActiveUnexpired
-              name="checkout-member-search"
+              name="checkout-member-search" ariaLabel="Member"
               placeholder="Search by name or email"
               onChange={(opt: SelectOption) => { setSelectedMember(opt || null); setFobPreview(null); }}
               initialSelection={selectedMember}
@@ -245,24 +245,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               }}
             />
             {fobPreview && !fobPreview.eligible && (
-              <Typography variant="body2" sx={[toneNotice('warning'), { p: 1, mt: 1, color: 'warning.dark' }]}>
+              <Alert severity="warning" sx={{ mt: 1 }}>
                 {fobPreview.name} cannot be checked out here: {fobPreview.error || "not eligible"}
                 {fobPreview.unmetPrerequisites?.length ? ` Missing: ${fobPreview.unmetPrerequisites.join(", ")}.` : ""}
-              </Typography>
+              </Alert>
             )}
           </Grid>
         )}
         <Grid size={{ xs: 12, sm: 6 }}>
-          <FormLabel style={{ fontSize: 12 }}>Shop *</FormLabel>
-          <Select native fullWidth value={shopId} inputProps={{ 'aria-label': 'Shop' }}
+          <FormLabel htmlFor="roster-shopId">Shop *</FormLabel>
+          <Select native fullWidth id="roster-shopId" value={shopId} inputProps={{ 'aria-label': 'Shop' }}
             onChange={e => { setShopId((e.target as HTMLSelectElement).value); setToolId(""); }}>
             <option value="">— select shop —</option>
             {selectableShops.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <FormLabel style={{ fontSize: 12 }}>Tool *</FormLabel>
-          <Select native fullWidth value={toolId} disabled={!shopId} inputProps={{ 'aria-label': 'Tool' }}
+          <FormLabel htmlFor="roster-toolId">Tool *</FormLabel>
+          <Select native fullWidth id="roster-toolId" value={toolId} disabled={!shopId} inputProps={{ 'aria-label': 'Tool' }}
             onChange={e => { setToolId((e.target as HTMLSelectElement).value); setFobPreview(null); }}>
             <option value="">— select tool —</option>
             {shopTools.map(t => <option key={t.id} value={t.id}>{toolAvailabilityLabel(t)}</option>)}
@@ -493,7 +493,7 @@ const CheckoutRoster: React.FC<Props> = ({
         <Grid size={{ xs: 12 }}>
           <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
             <div>
-              <Typography variant="h6">
+              <Typography component="h2" variant="h6">
                 {memberView ? "My Tool Checkouts" : "Tool Checkout Roster"}
               </Typography>
               <Typography variant="body2" color="textSecondary">
@@ -502,7 +502,13 @@ const CheckoutRoster: React.FC<Props> = ({
                   : "All member tool checkouts across all shops."}
               </Typography>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {canManage && (
+                <Button variant="contained" color="primary" startIcon={<AddIcon />}
+                  onClick={() => { setUnmetPrerequisites([]); setCheckoutOpen(true); }}>
+                  Check Out Member
+                </Button>
+              )}
               {canReinstate && selectedCheckout && selectedCheckout.revokedAt && !selectedCheckout.reinstated && (
                 <Button variant="outlined" color="primary" startIcon={<RestoreIcon />}
                   onClick={() => setReinstateTarget(selectedCheckout)}>
@@ -510,15 +516,9 @@ const CheckoutRoster: React.FC<Props> = ({
                 </Button>
               )}
               {canManage && selectedCheckout && !selectedCheckout.revokedAt && !selectedCheckout.supersededById && (
-                <Button variant="outlined" color="secondary" startIcon={<BlockIcon />}
+                <Button variant="outlined" color="error" startIcon={<BlockIcon />}
                   onClick={() => setRevokeTarget(selectedCheckout)}>
                   Revoke Checkout
-                </Button>
-              )}
-              {canManage && (
-                <Button variant="contained" color="primary" startIcon={<AddIcon />}
-                  onClick={() => { setUnmetPrerequisites([]); setCheckoutOpen(true); }}>
-                  Check Out Member
                 </Button>
               )}
             </div>
@@ -530,7 +530,11 @@ const CheckoutRoster: React.FC<Props> = ({
         <Grid size={{ xs: 12 }}>
           <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
             <div />
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <Button variant="contained" color="primary" startIcon={<AddIcon />}
+                onClick={() => { setUnmetPrerequisites([]); setCheckoutOpen(true); }}>
+                Add Checkout
+              </Button>
               {canReinstate && selectedCheckout && selectedCheckout.revokedAt && !selectedCheckout.reinstated && (
                 <Button variant="outlined" color="primary" startIcon={<RestoreIcon />}
                   onClick={() => setReinstateTarget(selectedCheckout)}>
@@ -538,15 +542,11 @@ const CheckoutRoster: React.FC<Props> = ({
                 </Button>
               )}
               {selectedCheckout && !selectedCheckout.revokedAt && !selectedCheckout.supersededById && (
-                <Button variant="outlined" color="secondary" startIcon={<BlockIcon />}
+                <Button variant="outlined" color="error" startIcon={<BlockIcon />}
                   onClick={() => setRevokeTarget(selectedCheckout)}>
                   Revoke Checkout
                 </Button>
               )}
-              <Button variant="outlined" color="primary" startIcon={<AddIcon />}
-                onClick={() => { setUnmetPrerequisites([]); setCheckoutOpen(true); }}>
-                Add Checkout
-              </Button>
             </div>
           </Grid>
         </Grid>
@@ -554,24 +554,24 @@ const CheckoutRoster: React.FC<Props> = ({
 
       {/* Filters */}
       <Grid size={{ xs: 12, sm: 4 }}>
-        <FormLabel style={{ fontSize: 12 }}>Filter by Shop</FormLabel>
-        <Select native fullWidth value={shopFilter}
+        <FormLabel htmlFor="roster-shopFilter">Filter by Shop</FormLabel>
+        <Select native fullWidth id="roster-shopFilter" value={shopFilter}
           onChange={e => { setShopFilter((e.target as HTMLSelectElement).value); setToolFilter(""); }}>
           <option value="">All Shops</option>
           {(shops as Shop[]).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
       </Grid>
       {canManage && <Grid size={{ xs: 12, sm: 4 }}>
-        <FormLabel style={{ fontSize: 12 }}>Filter by Tool</FormLabel>
-        <Select native fullWidth value={toolFilter} disabled={!shopFilter}
+        <FormLabel htmlFor="roster-toolFilter">Filter by Tool</FormLabel>
+        <Select native fullWidth id="roster-toolFilter" value={toolFilter} disabled={!shopFilter}
           onChange={e => setToolFilter((e.target as HTMLSelectElement).value)}>
           <option value="">{shopFilter ? "All Tools in Shop" : "Select a shop first"}</option>
           {filterTools.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </Select>
       </Grid>}
       {<Grid size={{ xs: 6, sm: 2 }}>
-        <FormLabel style={{ fontSize: 12 }}>Status</FormLabel>
-        <Select native fullWidth value={statusFilter}
+        <FormLabel htmlFor="roster-statusFilter">Status</FormLabel>
+        <Select native fullWidth id="roster-statusFilter" value={statusFilter}
           onChange={e => setActiveFilter((e.target as HTMLSelectElement).value as any)}>
           <option value="active">Active only</option>
           <option value="expired">Expired only</option>

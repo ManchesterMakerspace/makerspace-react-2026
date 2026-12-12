@@ -13,5 +13,5 @@ export const RentalNotesCell: React.FC<{ rental?: unknown }> = ({ rental }) => {
   const note = rentalNote(rental);
   if (!note) return <>—</>;
   const short = note.length > NOTE_LIMIT ? `${note.slice(0, NOTE_LIMIT - 1)}…` : note;
-  return <Tooltip title={note} placement="top"><span>{short}</span></Tooltip>;
+  return <Tooltip describeChild title={note} placement="top"><span tabIndex={0}>{short}</span></Tooltip>;
 };

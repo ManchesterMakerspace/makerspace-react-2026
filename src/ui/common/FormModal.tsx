@@ -1,6 +1,5 @@
 import * as React from "react";
 import Dialog from "@mui/material/Dialog";
-import { styled } from '@mui/material/styles';
 
 import Form from "ui/common/Form";
 
@@ -31,6 +30,7 @@ const FormModal = (props: FormModalProps) => {
 
   return (
     <Dialog
+      aria-label={title ? undefined : id.replace(/[-_]/g, " ")}
       aria-labelledby={title ? `${id}-title` : undefined}
       className={formDialogClass}
       sx={{ "& .MuiDialog-paperScrollPaper": { overflow: "visible" } }}

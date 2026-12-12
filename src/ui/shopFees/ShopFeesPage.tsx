@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import Grid from "@mui/material/Grid";
+import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 
 import SendChargeForm from "./SendChargeForm";
@@ -37,7 +38,7 @@ const ShopFeesPage: React.FC = () => {
   return (
     <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant="h5" gutterBottom>
+        <Typography variant="h5" component="h1" gutterBottom>
           Shop Fees
         </Typography>
         <Typography variant="body2" color="textSecondary">
@@ -48,6 +49,7 @@ const ShopFeesPage: React.FC = () => {
 
       <Grid size={{ xs: 12, md: 10 }}>
         <Tabs
+          aria-label="Shop fees"
           value={activeTab}
           onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor="primary"
@@ -59,6 +61,7 @@ const ShopFeesPage: React.FC = () => {
             <Tab
               key={t.key}
               id={`shop-fees-tab-${t.key}`}
+              aria-controls={`shop-fees-panel-${t.key}`}
               value={t.key}
               label={t.label}
             />
@@ -67,10 +70,13 @@ const ShopFeesPage: React.FC = () => {
       </Grid>
 
       <Grid size={{ xs: 12, md: 10 }}>
-        {activeTab === "send" && (
-          <SendChargeForm preselectedMember={preselectedMember} />
-        )}
-        {activeTab === "catalog" && <FeeCatalog />}
+        {TABS.map(({ key }) => (
+          <Paper key={key} role="tabpanel" hidden={activeTab !== key}
+            id={`shop-fees-panel-${key}`} aria-labelledby={`shop-fees-tab-${key}`}
+            sx={{ p: { xs: 1, sm: 2 } }}>
+            {activeTab === key && (key === "send" ? <SendChargeForm preselectedMember={preselectedMember} /> : <FeeCatalog />)}
+          </Paper>
+        ))}
       </Grid>
     </Grid>
   );

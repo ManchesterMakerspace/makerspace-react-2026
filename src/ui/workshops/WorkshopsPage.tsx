@@ -1,3 +1,5 @@
+import { useConfirmation } from "ui/common/ConfirmDialog";
+import { reservationStatusColor } from "ui/reservations/ReservationStatusNote";
 import AddToolModal from "./AddToolModal";
 import CheckoutRequiredSheetButton from "ui/common/CheckoutRequiredSheetButton";
 import ToolGroupList from 'ui/toolCheckouts/ToolGroupList';
@@ -76,7 +78,7 @@ const SlackChannel: React.FC<{
 
 const WorkshopDetails: React.FC<{ workshop: Workshop }> = ({ workshop }) => (
   <>
-    <Typography variant="h6">{workshop.name}</Typography>
+    <Typography variant="h6" component="h2">{workshop.name}</Typography>
     <Typography>
       Wiki: <a href={workshop.wikiUrl} target="_blank" rel="noopener noreferrer">
         {workshop.wikiUrl}
@@ -113,7 +115,7 @@ const WorkshopDetails: React.FC<{ workshop: Workshop }> = ({ workshop }) => (
     {workshop.upcomingVolunteerEvents.length === 0 &&
       <Typography color="textSecondary">No upcoming volunteer events.</Typography>}
     {workshop.upcomingVolunteerEvents.map(event => (
-      <Paper key={event.id} variant="outlined" style={{ padding: 10, marginTop: 8 }}>
+      <Paper key={event.id} variant="outlined" sx={{ p: 1.5, mt: 1 }}>
         <strong>{event.title}</strong>{" "}
         <Chip size="small" label={`${event.creditValue} credits`} />
         <Typography variant="body2">
@@ -164,13 +166,13 @@ export const WorkshopTools: React.FC<{
   React.useEffect(() => {
     if (!highlightToolId) return;
     document.getElementById(`tool-${highlightToolId}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      ?.scrollIntoView({ block: "center" });
   }, [highlightToolId]);
 
   return (
     <>
       <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
-        <Typography variant="h6">Tools</Typography>
+        <Typography variant="h6" component="h2">Tools</Typography>
         {workshop.canAddTool && managedShop &&
           <Button variant="contained" startIcon={<AddIcon />}
             onClick={() => setAddOpen(true)}>Add Tool</Button>}
@@ -179,10 +181,10 @@ export const WorkshopTools: React.FC<{
       {workshop.tools.length === 0 &&
         <Typography color="textSecondary">No visible tools in this workshop.</Typography>}
       {workshop.tools.map(tool => (
-        <Paper key={tool.id} id={`tool-${tool.id}`} variant="outlined" sx={{ borderColor: selectedToolId === tool.id ? 'primary.main' : 'divider' }} style={{
-          padding: 12,
-          marginTop: 10,
-          opacity: tool.disabled ? 0.65 : 1,
+        <Paper key={tool.id} id={`tool-${tool.id}`} variant="outlined" sx={{
+          p: 1.5, mt: 1.5, overflowWrap: "anywhere",
+          borderColor: selectedToolId === tool.id ? 'primary.main' : 'divider',
+          bgcolor: tool.disabled ? "action.hover" : "background.paper",
           outline: tool.id === highlightToolId ? "2px solid var(--color-primary)" : undefined
         }}>
           <Grid container spacing={1} justifyContent="space-between">
@@ -216,7 +218,7 @@ export const WorkshopTools: React.FC<{
                 </Typography>}
 
               {tool.checkout && <>
-                <Typography variant="body2" style={{ marginTop: 5 }}>
+                <Typography variant="body2" style={{ marginTop: 4 }}>
                   Checkout: {tool.checkout.expirationStatus === "expired" ? "Expired" : tool.checkout.active ? "Active" : "Revoked"}
                   {tool.checkout.expiresOn ? ` — expiration ${tool.checkout.expiresOn}` : " — Never expires"}
                   {tool.checkout.checkedOutAt
@@ -230,7 +232,7 @@ export const WorkshopTools: React.FC<{
 
               <CheckoutTrainingPlanLink url={tool.checkout?.checkoutTrainingPlanUrl || tool.checkoutTrainingPlanUrl} />
               {tool.checkoutRequest &&
-                <Typography variant="body2" style={{ marginTop: 5 }}>
+                <Typography variant="body2" style={{ marginTop: 4 }}>
                   Checkout request pending
                   {tool.checkoutRequest.requestDate
                     ? ` since ${moment(tool.checkoutRequest.requestDate).format("MMM D, YYYY")}`
@@ -247,7 +249,7 @@ export const WorkshopTools: React.FC<{
             </Grid>
             <Grid size={{ xs: 12, md: 4 }} style={{
               display: "flex",
-              gap: 7,
+              gap: 8,
               justifyContent: "flex-end",
               alignItems: "flex-start",
               flexWrap: "wrap"
@@ -331,11 +333,15 @@ const WorkshopReservations: React.FC<{ workshop: Workshop }> = ({ workshop }) =>
 
   React.useEffect(() => { load(); }, [load]);
 
+  const confirm = useConfirmation();
+  const [cancelling, setCancelling] = React.useState(false);
   const cancel = async (reservation: Reservation) => {
-    if (!window.confirm(`Cancel "${reservation.title}"?`)) return;
+    if (cancelling || !(await confirm(`Cancel "${reservation.title}"?`, "Cancel reservation", "Cancel reservation"))) return;
+    setCancelling(true);
     const result = await cancelReservation({ id: reservation.id });
     if (result.error) setError(result.error.message);
-    else load();
+    else await load();
+    setCancelling(false);
   };
 
   const rows = workshopReservationRows(reservations, blackouts);
@@ -358,11 +364,7 @@ const WorkshopReservations: React.FC<{ workshop: Workshop }> = ({ workshop }) =>
           <Typography color="textSecondary">No reservations or blackouts for this day.</Typography>}
         {rows.map(row => row.kind === "blackout" ? (
           <Paper key={`${row.blackout.blackoutId}-${row.blackout.startAt}`}
-            variant="outlined" style={{
-              padding: 10,
-              marginTop: 8,
-              background: "rgba(97, 97, 97, 0.18)"
-            }}>
+            variant="outlined" sx={{ p: 1.5, mt: 1, bgcolor: "action.hover" }}>
             <strong>No Reservations Available: {row.blackout.title}</strong>
             <Typography variant="body2">
               {moment(row.blackout.startAt).tz(ZONE).format("HH:mm")}–
@@ -371,11 +373,11 @@ const WorkshopReservations: React.FC<{ workshop: Workshop }> = ({ workshop }) =>
           </Paper>
         ) : (
           <Paper key={row.reservation.id} variant="outlined"
-            style={{ padding: 10, marginTop: 8 }}>
+            sx={{ p: 1.5, mt: 1 }}>
             <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
               <Grid>
                 <strong>{row.reservation.title}</strong>{" "}
-                <Chip size="small" label={row.reservation.status} /><ToolAvailability outOfService={!!row.reservation.outOfServiceToolNames?.length} />
+                <Chip size="small" color={reservationStatusColor(row.reservation.status)} label={row.reservation.status} /><ToolAvailability outOfService={!!row.reservation.outOfServiceToolNames?.length} />
                 <Typography variant="body2">
                   {moment(row.reservation.startAt).tz(ZONE).format("HH:mm")}–
                   {moment(row.reservation.endAt).tz(ZONE).format("HH:mm")} ·{" "}
@@ -384,12 +386,12 @@ const WorkshopReservations: React.FC<{ workshop: Workshop }> = ({ workshop }) =>
                 </Typography>
               </Grid>
               {row.reservation.memberId === currentUser.id &&
-                <Grid style={{ display: "flex", gap: 6 }}>
+                <Grid sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                   <Button size="small" startIcon={<EditIcon />} component={Link as React.ElementType}
                     to={`${Routing.Reservations}?edit=${row.reservation.id}`}>
                     Edit
                   </Button>
-                  <Button size="small" color="secondary" startIcon={<CancelIcon />}
+                  <Button size="small" color="error" disabled={cancelling} startIcon={<CancelIcon />}
                     onClick={() => cancel(row.reservation)}>
                     Cancel
                   </Button>
@@ -429,7 +431,7 @@ const WorkshopVolunteer: React.FC<{
   return (
     <>
       <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
-        <Typography variant="h6">Available Bounty Tasks</Typography>
+        <Typography variant="h6" component="h2">Available Bounty Tasks</Typography>
         {workshop.canCreateVolunteerTask &&
           <Button component={Link as React.ElementType}
             to={`${Routing.Volunteer}?shop=${workshop.id}&createTask=true`}
@@ -462,11 +464,8 @@ const WorkshopVolunteer: React.FC<{
         </Typography>}
 
       {workshop.volunteerTasks.map(task => (
-        <Paper key={task.id} variant="outlined" style={{
-          padding: 12,
-          marginTop: 10,
-          opacity: task.eligible ? 1 : 0.45,
-          background: task.eligible ? undefined : "rgba(0, 0, 0, 0.04)"
+        <Paper key={task.id} variant="outlined" sx={{
+          p: 1.5, mt: 1.5, bgcolor: task.eligible ? "background.paper" : "action.hover"
         }}>
           <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
             <Grid size={{ xs: 12, md: 9 }}>
@@ -633,7 +632,7 @@ const WorkshopsPage: React.FC = () => {
       <Grid size={{ xs: 12, md: 10 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h5">Workshops</Typography>
+            <Typography variant="h5" component="h1">Workshops</Typography>
             <Typography color="textSecondary">
               Workshop information, tools, reservations, documentation, and volunteer work.
             </Typography>
@@ -654,8 +653,8 @@ const WorkshopsPage: React.FC = () => {
       </Grid>}
       <Grid size={{ xs: 12, md: 10 }}>
         <FormControl fullWidth>
-          <InputLabel>Workshop</InputLabel>
-          <Select value={selectedId} label="Workshop"
+          <InputLabel id="workshop-choice">Workshop</InputLabel>
+          <Select labelId="workshop-choice" value={selectedId} label="Workshop"
             onChange={event => { setSearchParams({}); setHighlightToolId(undefined); setError(""); setSelectedId(event.target.value); setTab("details"); }}>
             {data.workshops.map(shop => (
               <MenuItem key={shop.id} value={shop.id}>
@@ -667,28 +666,28 @@ const WorkshopsPage: React.FC = () => {
       </Grid>
 
       {workshop && <Grid size={{ xs: 12, md: 10 }}>
-        <Paper style={{ padding: 18, position: "relative" }}>
+        <Paper sx={{ p: { xs: 1.5, sm: 2 }, position: "relative", overflowWrap: "anywhere" }}>
           {workshop.isShopManager && !workshop.outOfService && <Chip label="Shop in service" variant="outlined" sx={{ mb: 2 }} />}
           {workshop.outOfService && <Alert severity="warning" sx={{ mb: 2, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
             Shop out of service. New shop and tool reservations are blocked. {workshop.outOfServiceNote}
           </Alert>}
           {loading && <CircularProgress size={20}
-            style={{ position: "absolute", right: 18, top: 18 }} />}
-          <Tabs value={tab} onChange={(_, value) => setTab(value)}
+            aria-label="Loading workshop" sx={{ position: "absolute", right: 1, top: 1 }} />}
+          <Tabs aria-label="Workshop sections" value={tab} onChange={(_, value) => setTab(value)}
             variant="scrollable" scrollButtons="auto">
-            <Tab value="details" label="Details" />
-            <Tab value="tools" label="Tools" />
+            <Tab value="details" id="workshop-tab-details" aria-controls="workshop-panel" label="Details" />
+            <Tab value="tools" id="workshop-tab-tools" aria-controls="workshop-panel" label="Tools" />
             {workshop.reservationsAvailable &&
-              <Tab value="reservations" label="Reservations" />}
+              <Tab value="reservations" id="workshop-tab-reservations" aria-controls="workshop-panel" label="Reservations" />}
             {workshop.gdriveId &&
-              <Tab value="documentation" label="Documentation" />}
-            <Tab value="volunteer" label="Volunteer" />
+              <Tab value="documentation" id="workshop-tab-documentation" aria-controls="workshop-panel" label="Documentation" />}
+            <Tab value="volunteer" id="workshop-tab-volunteer" aria-controls="workshop-panel" label="Volunteer" />
           </Tabs>
 
-          <div style={{ marginTop: 18 }}>
+          <div role="tabpanel" id="workshop-panel" aria-labelledby={`workshop-tab-${tab}`} style={{ marginTop: 16 }}>
             {tab === "details" && <Grid container spacing={3}>
               <Grid size={{ xs: 12, md: 7 }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                 {workshop.isShopManager && <ShopOutageAction key={workshop.id} shop={workshop} onSaved={load} />}
                 {data.canAddShop && managedShop && <Button startIcon={<EditIcon />} variant="outlined"
                   disabled={!editorCatalogsReady}
@@ -735,7 +734,7 @@ const WorkshopsPage: React.FC = () => {
               <iframe
                 title={`${workshop.name} documentation`}
                 src={googleDriveEmbeddedFolderUrl(workshop.gdriveId)}
-                style={{ width: "100%", height: "70vh", border: 0 }}
+                style={{ width: "100%", height: "70vh", boxSizing: "border-box", border: "1px solid var(--color-divider)" }}
               />}
             {tab === "volunteer" &&
               <WorkshopVolunteer workshop={workshop} onRefresh={load} />}

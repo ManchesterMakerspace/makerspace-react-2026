@@ -109,8 +109,9 @@ class RentalForm extends React.Component<OwnProps, { contractOnFile: boolean }> 
             />
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{rentalFields.notes.label}</FormLabel>
             <TextField
+              id={rentalFields.notes.name}
+              label={rentalFields.notes.label}
               name={rentalFields.notes.name}
               value={rental && rental.notes}
               fullWidth
