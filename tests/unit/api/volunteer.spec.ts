@@ -20,6 +20,19 @@ describe('volunteer API validation and weekdays', () => {
     expect(mockPut.mock.calls[1][1]).not.toHaveProperty('day_of_week');
   });
 
+  it('sends affected tools independently, distinguishes clearing from omission, and leaves events alone', async () => {
+    const body = { title: 'Inspect', shopId: 's', prerequisiteToolIds: ['a'], affectedToolIds: ['a', 'b'] };
+    await adminCreateVolunteerTask({ body });
+    expect(mockPost.mock.calls[0][1]).toMatchObject({ prerequisite_tool_ids: ['a'], affected_tool_ids: ['a', 'b'] });
+    await adminUpdateVolunteerTask({ id: 'task', body: { affectedToolIds: [] } });
+    expect(mockPut.mock.calls[0][1]).toHaveProperty('affected_tool_ids', []);
+    expect(mockPut.mock.calls[0][1]).not.toHaveProperty('prerequisite_tool_ids');
+    await adminUpdateVolunteerTask({ id: 'task', body: { title: 'Rename' } });
+    expect(mockPut.mock.calls[1][1]).not.toHaveProperty('affected_tool_ids');
+    await adminCreateVolunteerEvent({ body });
+    expect(mockPost.mock.calls[1][1]).not.toHaveProperty('affected_tool_ids');
+  });
+
   it.each([
     ['task creation', () => adminCreateVolunteerTask({ body: { creditValue: 5 } }), mockPost],
     ['task editing', () => adminUpdateVolunteerTask({ id: 'task', body: { creditValue: 5 } }), mockPut],

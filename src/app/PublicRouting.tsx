@@ -14,6 +14,8 @@ import MaintenancePage from 'ui/common/MaintenancePage';
 import { getSignupStatus } from 'api/signupStatus';
 import { AppLoading } from 'components/AppLoading/AppLoading';
 
+const TourPage = React.lazy(() => import(/* webpackChunkName: "virtual-tour" */ 'ui/tour/TourPage'));
+
 /**
  * Gates the public (unauthenticated) /signup route behind the
  * "Lock Out New Signups" flag. Only used here — PrivateRouting's /signup
@@ -44,6 +46,9 @@ const PublicRouting: React.FC<{}> = () => {
       <Route path={Routing.Login} element={<LoginPage />} />
       <Route path={Routing.SignUp} element={<PublicSignUpRoute />} />
       <Route path={Routing.Root} element={<LandingPage />} />
+      <Route path={Routing.Tour} element={
+        <React.Suspense fallback={<AppLoading isLoading={true} />}><TourPage /></React.Suspense>
+      } />
       <Route path={Routing.Unsubscribe} element={<UnsubscribeEmails />} />
       <Route path={Routing.HouseholdJoin} element={<JoinHouseholdPublic />} />
       <Route path={Routing.RentalSpotDeepLink} element={<RentalSpotPublicInfo />} />

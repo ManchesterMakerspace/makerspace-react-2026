@@ -203,6 +203,9 @@ const MyClaimsInner: React.FC<MyClaimsProps> = ({ member, onRefresh, onActionSta
           {row.shopName && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>{row.shopName}</Typography>
           )}
+          {row.affectedToolNames?.length > 0 && <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
+            Affected tools: {row.affectedToolNames.join(', ')}
+          </Typography>}
           {row.prerequisiteToolNames?.length > 0 && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
               Required checkouts: {row.prerequisiteToolNames.join(', ')}
@@ -342,6 +345,9 @@ const TasksTableInner: React.FC<TasksTableProps> = ({ member, onRefresh, onActio
           {row.shopName && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>{row.shopName}</Typography>
           )}
+          {row.affectedToolNames?.length > 0 && <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
+            Affected tools: {row.affectedToolNames.join(', ')}
+          </Typography>}
           {row.prerequisiteToolNames?.length > 0 && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
               Required checkouts: {row.prerequisiteToolNames.join(', ')}

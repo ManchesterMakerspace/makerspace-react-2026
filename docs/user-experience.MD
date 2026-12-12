@@ -296,6 +296,35 @@ for their shops and tools.
 
 ## Floor maps
 
+### Virtual makerspace tour
+
+The **Virtual makerspace tour** link on Home and Workshops opens `/tour`
+without requiring a login. Start on **1st floor** and offer **2nd floor**.
+Selecting a colored area or a shop button frames that shop. Keep the full
+color key below the map and tool list. Each named button refits its shop,
+even after panning, and switches floors when necessary. **Show entire floor**
+restores the overview.
+
+Use Workshops glyphs with text-only name tooltips and keyboard focus. A
+shared marker opens **Choose a tool**. Include unmapped tools in the named
+list. Selecting a tool opens a modal above the map. **Close** or Escape
+returns to the same shop. A failed photo must leave tool details usable.
+
+The tour always excludes hidden tools and shops, private Notes and outage
+notes. Show the public daily photo, description, requester annotation
+(shop default when blank), service and reservation status, and separate
+checkout and reservation prerequisites. Training plans, Wiki links and
+authorized Google Drive folders open in a new tab. Signed-in viewers see
+their checkout status and a link to request checkout when applicable.
+The request page rechecks eligibility. Only members whose Google Drive
+provisioning is complete receive a folder ID.
+
+See [Bounty Tasks](VolunteerCredit.MD#tour-bounties) for guest and member
+links. The tour uses local API wrappers for `/api/tour` and
+`/api/tour/tools/:id`. Deploy Rails before the full portal bundle.
+
+### Shop Map and Workshops
+
 Shop and tool locations are drawn on a [Leaflet](https://leafletjs.com/) map
 (`FloorMap`, used by `ShopLocationMap` and `ShopMapView`) over the floor-plan
 SVGs in `app/assets/images/shopFloorPlans` (`floor-B`, `floor-1`, `floor-2`).

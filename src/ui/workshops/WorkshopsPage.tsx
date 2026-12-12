@@ -473,6 +473,10 @@ const WorkshopVolunteer: React.FC<{
               <strong>#{task.taskNumber} — {task.title}</strong>{task.ticketId && <Button href={`/fix-tickets/${task.ticketId}`}>View source ticket</Button>}{" "}
               <Chip size="small" label={`${task.creditValue} credits`} />
               <Typography variant="body2">{task.description}</Typography>
+              {!!task.affectedToolNames?.length &&
+                <Typography variant="caption" component="div">
+                  Tools affected: {task.affectedToolNames.join(", ")}
+                </Typography>}
               {task.prerequisiteToolNames.length > 0 &&
                 <Typography variant="caption" style={{ display: "block" }}>
                   Prerequisites: {task.prerequisiteToolNames.join(", ")}
@@ -633,6 +637,7 @@ const WorkshopsPage: React.FC = () => {
             <Typography color="textSecondary">
               Workshop information, tools, reservations, documentation, and volunteer work.
             </Typography>
+            <Link to={Routing.Tour}>Virtual makerspace tour</Link>
           </div>
           {data.canAddShop &&
             <Button startIcon={<AddIcon />} variant="contained" disabled={!shopCatalogReady}

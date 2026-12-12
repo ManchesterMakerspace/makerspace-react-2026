@@ -6,6 +6,7 @@ import { Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Dia
   TablePagination, TableSortLabel, TextField, Typography } from '@mui/material';
 import { activeStatuses, categories, confirmations, FixCatalog, FixPerson, FixTicket, fixLabel, fixRequest, statuses, invalidFixName, fixNameHint, ToolOutageResult } from 'api/fixTickets';
 import AffectedReservations from './AffectedReservations';
+import AffectedToolsField, { affectedToolOptions } from 'ui/volunteer/AffectedToolsField';
 import ToolAvailability, { toolAvailabilityLabel } from 'ui/common/ToolAvailability';
 import generateUUID from 'ui/utils/generateUUID';
 
@@ -130,7 +131,10 @@ export default function FixTicketsPage() {
       shop_id: ticket.shopId || '', tool_id: ticket.toolId || '', uncatalogued_tool: ticket.uncataloguedTool || '',
       public_read_only: ticket.publicReadOnly, announce_to_slack: ticket.announceToSlack, announcement_note: ticket.announcementNote } :
       name === 'status' ? { status: ticket && activeStatuses.includes(ticket.status) ? ticket.status : 'open', confirmation: ticket?.confirmation, note: '', nominate_reward: false } :
-      name === 'bounty' ? { title: ticket?.title, description: '', credit_value: 1 } : { note: '' });
+      name === 'bounty' ? { title: ticket?.title, description: '', credit_value: 1,
+        affected_tool_ids: affectedToolOptions(catalog?.tools || [], ticket?.shopId)
+          .filter(tool => tool.id === ticket?.toolId && !ticket?.toolHidden).map(tool => tool.id),
+      } : { note: '' });
   };
   const set = (key: string, value: any) => setForm(f => ({ ...f, [key]: value }));
   const statusNoteRequired = action === 'status' && !!ticket && (
@@ -270,6 +274,8 @@ export default function FixTicketsPage() {
         {action === 'bounty' && <><Alert severity="warning">Saving publishes this ticket and all its notes to current members. Review the bounty text before publishing.</Alert>
           <TextField required label="Bounty title" value={form.title || ''} onChange={e => set('title', e.target.value)} />
           <TextField required label="Public bounty description" multiline minRows={4} value={form.description || ''} onChange={e => set('description', e.target.value)} />
+          <AffectedToolsField tools={catalog?.tools || []} shopId={ticket?.shopId}
+            value={form.affected_tool_ids || []} onChange={ids => set('affected_tool_ids', ids)} />
           <TextField required label="Volunteer points" type="number" slotProps={{ htmlInput: { min: 0.5, max: catalog?.bountyMaxCredit ?? 2, step: 0.5 } }} helperText={`0.5–${catalog?.bountyMaxCredit ?? 2} points, in increments of 0.5.`} value={form.credit_value ?? 1} onChange={e => set('credit_value', Number(e.target.value))} />
         </>}
         {action === 'reveal' && <Alert severity="warning">Reporter identity is private. Continue only for a legitimate administrative need. This access will be audited.</Alert>}
