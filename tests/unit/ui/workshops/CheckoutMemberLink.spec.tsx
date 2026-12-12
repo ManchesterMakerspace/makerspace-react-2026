@@ -75,6 +75,17 @@ describe("opening Check Out Member from the link", () => {
     Element.prototype.scrollIntoView = jest.fn();
   });
 
+  it("offers Find tool for an unmapped tool without checkout authority", async () => {
+    const find = jest.fn();
+    const { host, unmount } = await render(tools(false, { onFindTool: find }));
+    try {
+      const button = Array.from(host.querySelectorAll("button")).find(b => b.textContent === "Find tool");
+      await act(async () => button!.click());
+      expect(find).toHaveBeenCalledWith("t1");
+      expect(host.textContent).not.toContain("Place on map");
+    } finally { unmount(); }
+  });
+
   it("opens the dialog once for an approver and then marks the link handled", async () => {
     const handled = jest.fn();
     const { host, unmount } = await render(tools(true, { autoCheckoutMember: true, onAutoCheckoutHandled: handled }));

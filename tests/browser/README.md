@@ -1,5 +1,11 @@
 # Browser checks
 
+## Tool gallery
+
+After `yarn build`, run `node tests/browser/tool-photos.cjs`. Mocked API
+responses exercise **Find tool**, navigation, preview, upload and removal
+at mobile and desktop widths without contacting Slack.
+
 ## Volunteer weekdays and credit validation
 
 After `yarn build`, run `node tests/browser/volunteer-weekdays.cjs`. The production
