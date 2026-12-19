@@ -42,6 +42,7 @@ export interface ListMembersWithDeletedParams {
   pageNum?: number;
   orderBy?: string;
   order?: string;
+  fobExpiresOn?: string;
   currentMembers?: boolean;
   showDeleted?: boolean;
   search?: string;

@@ -1,4 +1,6 @@
 import * as React from "react";
+import { MemoryRouter } from 'react-router-dom';
+import { expirationPoints } from 'ui/admin/ActiveFobsTab';
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { ThemeProvider } from "@mui/material/styles";
@@ -7,6 +9,11 @@ import AdminAnalyticsPage from "ui/admin/AdminAnalyticsPage";
 import { getAnalyticsSummary, getMemberGrowth, getMemberLosses, getActiveMembers } from "api/analytics";
 
 jest.mock("api/analytics", () => ({
+  getActiveFobs: async () => ({ data: {
+    asOf: '2027-06-01T12:00:00Z', total: 3,
+    reasons: [{ reason: 'subscription', count: 3, estimated: 1 }],
+    dates: [{ date: '2027-07-01', activeMember: 1, nonMember: 0 }, { date: '2027-08-01', activeMember: 1, nonMember: 1 }],
+  } }),
   getAnalyticsSummary: jest.fn(), getMemberGrowth: jest.fn(), getMemberLosses: jest.fn(), getActiveMembers: jest.fn(),
   getVolunteerSummaryAnalytics: async () => ({ data: {
     credits_by_month: [{ month: "2026-04", count: 2, total_value: 5 }], tasks_by_month: [],
@@ -28,7 +35,7 @@ describe("Analytics", () => {
   let host: HTMLDivElement;
   let root: Root;
   const render = async (mode: "light" | "dark") => {
-    await act(async () => root.render(<ThemeProvider theme={portalTheme(mode)}><AdminAnalyticsPage /></ThemeProvider>));
+    await act(async () => root.render(<ThemeProvider theme={portalTheme(mode)}><MemoryRouter><AdminAnalyticsPage /></MemoryRouter></ThemeProvider>));
   };
   beforeEach(() => {
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,6 +51,20 @@ describe("Analytics", () => {
     act(() => root.unmount());
     host.remove();
     jest.clearAllMocks();
+  });
+
+  it('keeps 29 empty dates and breaks at 30', () => {
+    const day = (date: string) => ({ date, activeMember: 1, nonMember: 0 });
+    expect(expirationPoints([day('2027-07-01'), day('2027-07-31')])).toHaveLength(31);
+    expect(expirationPoints([day('2027-07-01'), day('2027-08-01')]).map(p => p.total)).toEqual([1, null, 1]);
+  });
+
+  it('shows estimated subtotals and date links for both types of fob', async () => {
+    await render('light');
+    await act(async () => host.querySelector<HTMLButtonElement>('#analytics-tab-fobs')!.click());
+    expect(host.textContent).toContain('3 (1 estimated)');
+    const link = host.querySelector('a[href="/members?fobExpiresOn=2027-08-01"]');
+    expect(Array.from(link.closest('tr').querySelectorAll('td'), c => c.textContent)).toEqual(['1', '1', '2']);
   });
 
   it("recovers the summary independently of the charts and keeps the selected tab on a mode change", async () => {

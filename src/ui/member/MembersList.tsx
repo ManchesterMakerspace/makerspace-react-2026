@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { Link, useNavigate} from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import Chip from '@mui/material/Chip';
 import Grid from "@mui/material/Grid";
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
@@ -228,7 +229,15 @@ const rowId = (member: MemberSummary) => member.id;
 const MembersList: React.FC = () => {
   const [selectedId, setSelectedId] = React.useState<string>();
   const navigate = useNavigate();
-  const { params, setParam } = useQueryContext();
+  const [query, setQuery] = useSearchParams();
+  const fobExpiresOn = query.get('fobExpiresOn');
+  const { params, setParam, changePage } = useQueryContext();
+  const clearDate = () => {
+    query.delete('fobExpiresOn');
+    setQuery(query);
+    changePage(0);
+    setSelectedId(undefined);
+  };
   useAuthState(); // required for auth context
   const caps = useCapabilities();
   const canViewAll = caps.canViewAllMembers;
@@ -251,7 +260,7 @@ const MembersList: React.FC = () => {
 
   const { isRequesting, data: members = [], response, refresh, error } = useReadTransaction(
     listMembersWithDeleted,
-    { ...params }
+    { ...params, ...(fobExpiresOn && { fobExpiresOn }) }
   );
 
   const onRenew = React.useCallback(() => { refresh(); }, [refresh]);
@@ -266,6 +275,7 @@ const MembersList: React.FC = () => {
           <Grid>
             <CreateMember onCreate={onCreate} />
             <RenewMember member={selectedMember} onRenew={onRenew} />
+            {fobExpiresOn ? <Chip sx={{ m: 1 }} label={`Fobs expiring ${fobExpiresOn}`} onDelete={clearDate} /> : <>
             <FormControlLabel
               control={<Checkbox color='primary' value='true' checked={!!params.currentMembers} onChange={updateFilter} />}
               label='View only current members'
@@ -274,6 +284,7 @@ const MembersList: React.FC = () => {
               control={<Checkbox color='primary' value='true' checked={!!params.showDeleted} onChange={updateShowDeleted} />}
               label='Show deleted accounts'
             />
+            </>}
           </Grid>
         )}
         {canViewAll && !caps.canCreateMembers && (

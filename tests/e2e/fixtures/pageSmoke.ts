@@ -65,6 +65,7 @@ export const adminScreens: AdminScreen[] = [
     title: 'Analytics',
     path: '/admin/analytics',
     tabs: [
+      { label: 'Active Fobs', ready: 'text=/Active fobs by reason|No active fobs/' },
       { label: 'Volunteer', ready: 'text="Credits Issued per Month"' },
       { label: 'Space Usage', ready: 'text="Membership and volunteer activity over a rolling 30 day window."' },
     ],
