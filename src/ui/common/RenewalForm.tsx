@@ -106,6 +106,7 @@ class RenewalForm extends React.Component<OwnProps, {}> {
         <KeyValueItem label="Renewal Term" align="left">
           <Select
             id="renewal-term"
+            inputProps={{ "aria-label": "Renewal Term" }}
             native
             required
             placeholder="Select an option"

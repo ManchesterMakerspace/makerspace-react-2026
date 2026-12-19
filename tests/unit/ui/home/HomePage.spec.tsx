@@ -213,7 +213,7 @@ describe("Home page", () => {
       (getPayNowSubscription as jest.Mock).mockResolvedValue({ data: pastDue });
       await render("/home");
       expect(container.querySelector("[data-testid='pay-now-banner']")?.textContent).toContain("didn't go through (insufficient funds)");
-      expect(container.querySelector("main")?.firstElementChild?.getAttribute("data-testid")).toBe("pay-now-banner");
+      expect(container.querySelector("section")?.firstElementChild?.getAttribute("data-testid")).toBe("pay-now-banner");
       expect(getPayNowSubscription).toHaveBeenCalledWith({ id: "sub1" });
     });
 

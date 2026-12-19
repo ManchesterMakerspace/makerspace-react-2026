@@ -59,8 +59,8 @@ const RefundTransactionModal: React.FC<OwnProps> = ({ transaction = {} as Transa
       <ActionButton
         label={label}
         id={"transactions-list-delete"}
-        variant={"contained"}
-        color={"secondary"}
+        variant="outlined"
+        color={isAdmin ? "error" : "primary"}
         disabled={disabled}
         onClick={() => { setAcknowledged(false); openModal(); }}
       />

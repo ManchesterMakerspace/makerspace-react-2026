@@ -1,4 +1,5 @@
 import * as React from 'react';
+import Button from "@mui/material/Button";
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -102,17 +103,14 @@ const AuditLogsTable: React.FC = () => {
       id: 'detail',
       label: '',
       cell: (row: AuditLog) => (
-        <Typography
-          variant='body2'
-          color='primary'
-          style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+        <Button aria-expanded={expandedId === row.id} sx={{ whiteSpace: "nowrap" }}
           onClick={(e: React.MouseEvent) => {
             e.stopPropagation();
             handleSelect(row.id);
           }}
         >
-          {expandedId === row.id ? 'Hide detail ▲' : 'Show detail ▼'}
-        </Typography>
+          {expandedId === row.id ? 'Hide detail' : 'Show detail'}
+        </Button>
       ),
     },
   ];

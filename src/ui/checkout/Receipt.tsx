@@ -2,6 +2,7 @@ import * as React from "react";
 import { useNavigate, useParams } from 'react-router-dom';
 
 import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { buildProfileRouting } from "ui/member/utils";
@@ -27,26 +28,26 @@ const Receipt: React.FC = () => {
     <>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Typography variant="h4">Thank you for your purchase!</Typography>
+          <Typography variant="h4" component="h1">Thank you for your purchase!</Typography>
           <Typography variant="subtitle1">Details regarding your purchase can be found below.</Typography>
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <ActionButton
-            id="return-to-profile"
-            variant="outlined"
-            style={{float: "right"}}
-            color="primary"
-            label="Return to profile"
-            onClick={goToProfile}
-          />
-          <ActionButton
-            label="Print Receipt"
-            disabled={!receiptReady}
-            style={{float: "right"}}
-            color="primary"
-            variant="contained"
-            onClick={printReceipt}
-          />
+          <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: 1, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <ActionButton
+              label="Print Receipt"
+              disabled={!receiptReady}
+              color="primary"
+              variant="contained"
+              onClick={printReceipt}
+            />
+            <ActionButton
+              id="return-to-profile"
+              variant="outlined"
+              color="primary"
+              label="Return to profile"
+              onClick={goToProfile}
+            />
+          </Stack>
         </Grid>
       </Grid>
       <DocumentFrame id={receiptContainerId} src={buildReceiptUrl(invoiceId, false)} fullHeight={true} onReadyChange={setReceiptReady}/>

@@ -1,5 +1,4 @@
 import * as React from "react";
-import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -23,7 +22,7 @@ export const PaymentStep: React.FC<{ children?: React.ReactNode }> = ({ children
           onSubmit={handleSubmit(setSearch, submitCC)}
         >
           <Grid container spacing={2} justifyContent="center">
-            <Grid size={{ xs: 11, md: 8 }}>
+            <Grid size={{ xs: 12, md: 8 }}>
               <Grid container spacing={2} justifyContent="center">
                 <Grid size={{ xs: 12 }}>
                   <Box>
@@ -40,10 +39,6 @@ export const PaymentStep: React.FC<{ children?: React.ReactNode }> = ({ children
                 <Grid size={{ xs: 12 }}>
                   <PaymentMethods />
                 </Grid>
-
-                <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                  {children}
-                </Box>
 
                 <Grid size={{ xs: 12 }}>
                   <div>
@@ -62,14 +57,11 @@ export const PaymentStep: React.FC<{ children?: React.ReactNode }> = ({ children
                 </Grid>
               </Grid>
             </Grid>
-            <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-              <Divider orientation="vertical" flexItem />
-              <Grid size={{ md: 3 }}>
-                <CartPreview readOnly={true} />
-                {children}
-              </Grid>
-            </Box>
+            <Grid size={{ xs: 12, md: 4 }} sx={{ display: { xs: 'none', sm: 'block' } }}>
+              <CartPreview readOnly={true} />
+            </Grid>
           </Grid>
+          {children}
         </FormContextProvider>
       )}
     </CreditCardConsumer>

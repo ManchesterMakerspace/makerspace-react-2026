@@ -210,7 +210,7 @@ const MemberCheckInActivity: React.FC = () => {
         <FormLabel style={{ display: "block", marginBottom: "8px" }}>
           Time Period (Weeks)
         </FormLabel>
-        <Select
+        <Select inputProps={{ "aria-label": "Time Period (Weeks)" }}
           value={weekRange}
           onChange={(e) => setWeekRange(e.target.value as number)}
           disabled={isLoading}
@@ -246,7 +246,7 @@ const MemberCheckInActivity: React.FC = () => {
           <Paper style={{ overflowX: "auto" }}>
             <Table>
               <TableHead>
-                <TableRow style={{ backgroundColor: "#f5f5f5" }}>
+                <TableRow style={{ backgroundColor: "var(--color-subtle)" }}>
                   <TableCell><strong>Timestamp</strong></TableCell>
                   {isAdmin && <TableCell><strong>Additional Details</strong></TableCell>}
                   {!isAdmin && (

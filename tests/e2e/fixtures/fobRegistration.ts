@@ -48,7 +48,7 @@ export async function registerMemberFromHome(page: Page, newMember: TestMember):
   await page.getByRole('button', { name: 'Next' }).click();
 
   // ── Step 4: Payment ──
-  await payment.openCreditCardAccordion();
+  await payment.selectCreditCard();
   await payment.waitForCreditCardForm();
   await payment.fillCreditCard(newVisa);
   await page.getByRole('button', { name: 'Next' }).click();

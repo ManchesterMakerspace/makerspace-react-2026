@@ -1,5 +1,33 @@
 # Browser checks
 
+## Appearance and responsive layout
+
+After `yarn build`, run `node tests/browser/appearance.cjs`. The test serves
+local assets to a disposable browser with intercepted API responses. It blocks
+other origins. It checks System, saved Light and Dark, cross-tab changes,
+tinted pages and dialogs, logo treatment, Help, in-progress TOTP entry,
+enrollment image sizing and route layouts at 320, 600, 899, 900 and 1280 px.
+Screenshots go to `tmp/appearance-browser`. Windows defaults to headless Edge.
+Use `BROWSER_CHANNEL` to select another installed channel.
+
+With the bundled portal running on a local Rails test server,
+`node tests/browser/appearance-pwa.cjs` checks the real service worker, its
+offline cache, stored preference, hue and reconnection. It uses `APP_URL`
+(default `http://localhost:3035`) and a disposable profile. See the
+[local Rails setup](../../docs/local-e2e.md) for prerequisites.
+
+After `yarn build:native` with a test HTTPS `NATIVE_API_ORIGIN`, run
+`node tests/browser/appearance-native.cjs`. It loads the packaged HTML and
+lazy chunks, simulates Android and iOS plugin calls, fails the first connection
+and checks Retry, cached tint, one config request and an override reset.
+No remote requests leave the test.
+
+`yarn test --runInBand tests/unit/app` also checks contrast for all 360 hues,
+storage and media fallbacks, and fixed colors in UI source. The fixed-color
+exceptions are described in the [design standard](../../docs/user-experience.MD#icons-and-imagery).
+These checks use synthetic data. Live payment and identity providers, installed
+PWA launches and physical-device checks require separate acceptance.
+
 ## Virtual makerspace tour
 
 After `yarn build`, run `node tests/browser/tour.cjs`. The production bundle

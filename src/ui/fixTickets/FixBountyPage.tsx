@@ -48,7 +48,7 @@ export default function FixBountyPage() {
     } finally { setBusy(false); }
   };
   const ticketId = task?.ticketId || task?.ticket_id;
-  return <Paper sx={{ p: 3, my: 3, maxWidth: 900, mx: 'auto' }}>
+  return <Paper sx={{ p: { xs: 1.5, sm: 3 }, my: 3, maxWidth: 900, mx: 'auto', overflowWrap: 'anywhere' }}>
     {(successNotice || task?.status === 'pending') && <Alert severity={successNotice ? 'success' : 'info'} role='status' sx={{ mb: 2 }}>
       {successNotice && <Typography>{successNotice}</Typography>}
       <Typography sx={{ mt: successNotice ? 1 : 0 }}>{VOLUNTEER_CREDIT_TIMING_MESSAGE}</Typography>
@@ -64,6 +64,6 @@ export default function FixBountyPage() {
       {ticketId && <Typography>Claiming adds you as a ticket assignee with permission to add notes and update its status.</Typography>}
       <Button disabled={busy} variant="contained" onClick={() => act('claim')}>Claim bounty</Button>
     </>}
-    {task.capabilities?.canSubmitCompletion && <Button disabled={busy} onClick={() => act('complete')}>Submit completion for verification</Button>}
+    {task.capabilities?.canSubmitCompletion && <Button disabled={busy} variant="contained" onClick={() => act('complete')}>Submit completion for verification</Button>}
   </Stack>}</Paper>;
 }

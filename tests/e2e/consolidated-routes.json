@@ -2,9 +2,9 @@
   "signup-catalog": {
     "role": "Public visitor",
     "portalPaths": ["/"],
-    "apiRoutes": ["GET /api/invoice_options/signup"],
+    "apiRoutes": ["GET /api/invoice_options/signup", "GET /api/config"],
     "activeSpec": "tests/e2e/suites/00_smoke.spec.ts",
-    "steps": ["Fetch the signup catalog", "Render the seeded membership options"]
+    "steps": ["Fetch the signup catalog", "Render the seeded membership options", "Match the server hue and persist the appearance override"]
   },
   "member-payment-history": {
     "role": "Member",
@@ -15,17 +15,17 @@
   },
   "audit-log": {
     "role": "Admin",
-    "portalPaths": ["/members/:id", "/admin/audit-log"],
-    "apiRoutes": ["PUT /api/admin/members/:id", "GET /api/admin/audit_logs", "GET /api/admin/audit_logs/filters"],
+    "portalPaths": ["/members", "/members/:id", "/admin/audit-log"],
+    "apiRoutes": ["GET /api/members", "GET /api/members/:id", "PUT /api/admin/members/:id", "GET /api/admin/audit_logs", "GET /api/admin/audit_logs/filters"],
     "activeSpec": "tests/e2e/suites/16_audit_log.spec.ts",
-    "steps": ["Save a change to member notes", "Open the audit log and verify the member update"]
+    "steps": ["Search the Members table and save a change to member notes", "Open the audit log and verify the member update"]
   },
   "household": {
     "role": "Admin",
     "portalPaths": ["/members", "/members/:id"],
     "apiRoutes": ["GET /api/members", "GET /api/members/:id", "GET /api/admin/groups/for_member"],
     "activeSpec": "tests/e2e/suites/10_household.spec.ts",
-    "steps": ["Find the primary and read their role and expiration", "Find the secondary and verify their role and matching expiration", "Open and close the household management dialog"]
+    "steps": ["Search the Members table for the primary and read their role and expiration", "Search for the secondary and verify their role and matching expiration", "Open and close the household management dialog"]
   },
   "expired-profile": {
     "role": "Expired member",
@@ -39,14 +39,14 @@
     "portalPaths": ["/", "/signup", "/home", "/members/:id"],
     "apiRoutes": ["GET /api/invoice_options/signup", "POST /api/members", "POST /api/billing/payment_methods", "POST /api/billing/transactions", "GET /api/members/:id", "GET /api/admin/cards/new", "POST /api/admin/cards"],
     "activeSpec": "tests/e2e/suites/02_registration.spec.ts",
-    "steps": ["Check the virtual tour link on welcome Home", "Verify the address in the fob preview", "Import and issue the fob"]
+    "steps": ["Wait for payment methods and select Debit or Credit Card", "Check the virtual tour link on welcome Home", "Verify the address in the fob preview", "Import and issue the fob"]
   },
   "complimentary-fob": {
     "role": "Admin",
     "portalPaths": ["/members", "/members/:id"],
     "apiRoutes": ["GET /api/members", "POST /api/admin/members", "PUT /api/admin/members/:id", "GET /api/members/:id", "GET /api/admin/cards/new", "POST /api/admin/cards"],
     "activeSpec": "tests/e2e/suites/02_registration.spec.ts",
-    "steps": ["Verify the address in the fob preview", "Import and issue the fob"]
+    "steps": ["Search the Members table for the new member", "Verify the address in the fob preview", "Import and issue the fob"]
   },
   "member-profile": {
     "role": "Member",

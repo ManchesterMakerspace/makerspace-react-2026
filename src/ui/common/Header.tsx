@@ -11,7 +11,9 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import ListItemButton from "@mui/material/ListItemButton";
+import { Box, Button } from "@mui/material";
+import AppearanceMenu from "./AppearanceMenu";
+import BrandLogo from "./BrandLogo";
 import Divider from "@mui/material/Divider";
 import Chip from "@mui/material/Chip";
 import { ROLE_BADGE_COLORS } from "ui/common/statusColors";
@@ -32,8 +34,6 @@ import NfcIcon from '@mui/icons-material/Nfc';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import ScanQr, { QrController } from 'ui/qr/ScanQr';
 import { computeCapabilities } from 'app/permissions';
-
-const logoUrl = "/assets/FilledLaserableLogo.svg";
 
 interface OwnProps extends RouteComponentProps<any> {}
 interface StateProps {
@@ -60,7 +60,7 @@ const roleBadge = (currentUser: AuthMember): JSX.Element | null => {
         size="small"
         sx={theme => ({
           marginLeft: 1, height: 20, fontSize: 10,
-          backgroundColor: ROLE_BADGE_COLORS.admin(theme), color: theme.palette.common.white,
+          backgroundColor: ROLE_BADGE_COLORS.admin(theme), color: theme.palette.getContrastText(ROLE_BADGE_COLORS.admin(theme)),
           fontWeight: 700, letterSpacing: "0.05em"
         })}
       />
@@ -73,7 +73,7 @@ const roleBadge = (currentUser: AuthMember): JSX.Element | null => {
         size="small"
         sx={theme => ({
           marginLeft: 1, height: 20, fontSize: 10,
-          backgroundColor: ROLE_BADGE_COLORS.board_member(theme), color: theme.palette.common.white,
+          backgroundColor: ROLE_BADGE_COLORS.board_member(theme), color: theme.palette.getContrastText(ROLE_BADGE_COLORS.board_member(theme)),
           fontWeight: 700, letterSpacing: "0.05em"
         })}
       />
@@ -86,7 +86,7 @@ const roleBadge = (currentUser: AuthMember): JSX.Element | null => {
         size="small"
         sx={theme => ({
           marginLeft: 1, height: 20, fontSize: 10,
-          backgroundColor: ROLE_BADGE_COLORS.resource_manager(theme), color: theme.palette.common.white,
+          backgroundColor: ROLE_BADGE_COLORS.resource_manager(theme), color: theme.palette.getContrastText(ROLE_BADGE_COLORS.resource_manager(theme)),
           fontWeight: 700, letterSpacing: "0.05em"
         })}
       />
@@ -129,11 +129,9 @@ class Header extends React.Component<Props, State> {
 
   private renderLoginLink = () => {
     return (
-      <Link to={Routing.Login} style={{ outline: "none", textDecoration: "none", color: "unset" }}>
-        <ListItemButton sx={{ py: 0.75, px: 2 }}>
-          Already a member? Login
-        </ListItemButton>
-      </Link>
+      <Button component={Link} to={Routing.Login} sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}>
+        Already a member? Login
+      </Button>
     );
   }
 
@@ -185,15 +183,16 @@ class Header extends React.Component<Props, State> {
 
     return (
       <>
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
+        <Box sx={{ display: "flex", alignItems: "center", order: { xs: 1, sm: 0 },
+          width: { xs: "100%", sm: "auto" }, minWidth: 0, maxWidth: { sm: "45%" }, pb: { xs: 1, sm: 0 } }}>
           <Typography variant="body1" color="secondary">
             {currentUser.firstname} {currentUser.lastname}
           </Typography>
           {roleBadge(currentUser)}
-        </span>
+        </Box>
         <IconButton
           id="menu-button"
-          className="menu-button"
+          title="Menu"
           color="inherit"
           aria-label="Menu"
           aria-haspopup="menu"
@@ -259,14 +258,13 @@ class Header extends React.Component<Props, State> {
     const { currentUser, authRequesting, totpEnrollmentRequired } = this.props;
     return (
       <AppBar color="default" style={{ marginBottom: "1em" }} position="static" title="Manchester Makerspace">
-        <Toolbar>
-          <Typography variant="h6" color="inherit" className="flex" sx={{ minWidth: 0, flexBasis: 0 }}>
-            <img src={logoUrl} alt="Manchester Makerspace" />
-          </Typography>
+        <Toolbar sx={{ flexWrap: "wrap" }}>
+          <Box sx={{ flex: 1, minWidth: 90 }}><BrandLogo header /></Box>
+          <AppearanceMenu />
           <Help />
           {currentUser.id
             ? (!totpEnrollmentRequired && this.renderHambMenu())
-            : (!authRequesting && this.renderLoginLink())
+            : (!authRequesting && this.props.location?.pathname !== Routing.Login && this.renderLoginLink())
           }
         </Toolbar>
       </AppBar>

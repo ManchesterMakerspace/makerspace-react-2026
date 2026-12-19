@@ -3,6 +3,8 @@ import CloseIcon from "@mui/icons-material/Close";
 import ErrorIcon from "@mui/icons-material/Error";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import IconButton from "@mui/material/IconButton";
+import Modal from "@mui/material/Modal";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
   FeedbackSeverity,
@@ -10,6 +12,7 @@ import {
 } from "components/Feedback/DisplayedFeedback";
 
 export const SIGNUP_FEEDBACK_AUTO_DISMISS_MS = 10_000;
+const backdrop = { className: "signup-feedback-backdrop", "data-testid": "signup-feedback-backdrop" };
 
 export const SignUpFeedbackNotification: React.FC = () => {
   const { messages } = useDisplayedFeedback();
@@ -47,30 +50,28 @@ export const SignUpFeedbackNotification: React.FC = () => {
   }
 
   return (
-    <div
-      className="signup-feedback-backdrop"
-      data-testid="signup-feedback-backdrop"
-      onClick={dismiss}
+    <Modal
+      open
+      onClose={dismiss}
+      slotProps={{ backdrop }}
     >
       <section
         aria-labelledby="signup-feedback-title"
         aria-modal="true"
         className="signup-feedback-notification"
         data-testid="signup-feedback-notification"
-        onClick={event => event.stopPropagation()}
+        tabIndex={-1}
         role="alertdialog"
       >
         <div className="signup-feedback-header">
-          <Typography id="signup-feedback-title" variant="h6">
+          <Typography id="signup-feedback-title" variant="h6" component="h2">
             Please review
           </Typography>
-          <IconButton
-            aria-label="Close signup messages"
-            onClick={dismiss}
-            size="small"
-          >
-            <CloseIcon fontSize="small" />
-          </IconButton>
+          <Tooltip title="Close signup messages">
+            <IconButton aria-label="Close signup messages" onClick={dismiss}>
+              <CloseIcon />
+            </IconButton>
+          </Tooltip>
         </div>
         <ul className="signup-feedback-list">
           {messages.map(({ severity, message }) => (
@@ -88,6 +89,6 @@ export const SignUpFeedbackNotification: React.FC = () => {
           ))}
         </ul>
       </section>
-    </div>
+    </Modal>
   );
 };
