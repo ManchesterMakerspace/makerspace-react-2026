@@ -112,12 +112,15 @@ export class FixTicketsPage {
     await this.confirmDialog();
   }
 
-  async makeBounty(opts: { title: string; description: string; creditValue?: number }): Promise<void> {
+  async makeBounty(opts: { title: string; description: string; creditValue?: number; affectedTool?: string }): Promise<void> {
     await this.page.getByRole('button', { name: 'Make this a bounty' }).click();
     const dialog = this.page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: 10_000 });
     await this.page.getByRole('textbox', { name: 'Bounty title' }).fill(opts.title);
     await this.page.getByRole('textbox', { name: 'Public bounty description' }).fill(opts.description);
+    if (opts.affectedTool) {
+      await expect(dialog.getByRole('combobox', { name: /Tool affected/ })).toHaveText(opts.affectedTool);
+    }
     if (opts.creditValue !== undefined) {
       await this.page.getByRole('spinbutton', { name: 'Volunteer points' }).fill(String(opts.creditValue));
     }

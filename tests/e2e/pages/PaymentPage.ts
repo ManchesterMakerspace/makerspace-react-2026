@@ -14,31 +14,22 @@ export class PaymentPage {
 
   // ── Subscription creation flow ────────────────────────────────────────────
 
-  async openCreditCardAccordion(): Promise<void> {
-    // Wait for the payment methods list to finish loading before interacting.
-    await this.page.waitForSelector('#payment-method-form', { state: 'hidden', timeout: 30_000 })
-      .catch(() => {});
-    await this.page.waitForSelector('#get-payment-methods', { state: 'hidden', timeout: 30_000 })
-      .catch(() => {});
-    // Click the radio directly — clicking the accordion button triggers MUI's
-    // accordion toggle but doesn't reliably fire the RadioGroup onChange.
-    // Clicking the radio fires RadioGroup onChange → paymentType = CreditCard
-    // → accordion expands → Braintree hosted fields initialize.
-    await this.page.getByRole('radio', { name: 'Debit or Credit Card' }).click();
-    await this.page.waitForTimeout(3000);
+  async selectCreditCard(): Promise<void> {
+    const card = this.page.getByRole('radio', { name: 'Debit or Credit Card', exact: true });
+    // Wait for the step to mount before checking its overlay. Loading saved
+    // methods can set the initial selection while the hosted fields mount.
+    await expect(card).toBeVisible();
+    await expect(this.page.locator('#payment-method-form-loading')).toBeHidden({ timeout: 90_000 });
+    await card.check();
+    await expect(card).toBeChecked();
   }
 
   async openAddNewPaymentMethod(): Promise<void> {
-    await this.page.waitForSelector('#get-payment-methods', { state: 'hidden', timeout: 30_000 })
-      .catch(() => {});
+    await expect(this.page.locator('#get-payment-methods-loading')).toBeHidden();
     await this.page.getByRole('button', { name: 'Add New Payment Method' }).click();
-    await this.page.waitForTimeout(3000);
   }
 
   async waitForCreditCardForm(): Promise<void> {
-    // Wait for the 'get-payment-methods' overlay to clear (checkout flow only).
-    await this.page.waitForSelector('#get-payment-methods', { state: 'hidden', timeout: 30_000 })
-      .catch(() => {}); // not present in all flows (e.g. signup)
     // Braintree hosted field iframes initialize asynchronously — 90s for sandbox.
     await this.page.waitForSelector(
       `iframe[name="${FRAMES.number}"]`,

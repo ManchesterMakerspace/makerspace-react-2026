@@ -1,3 +1,4 @@
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import * as React from "react";
 import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
@@ -42,6 +43,7 @@ const getCsrfToken = (): string => {
 // email from being reused for a new signup -- the opposite of what this
 // does. This button is only for cleaning up a duplicate/abandoned account.
 const MemberDeleteToggle: React.FC<Props> = (props) => {
+  const confirm = useConfirmation();
   const { member, onUpdated } = props;
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -79,19 +81,20 @@ const MemberDeleteToggle: React.FC<Props> = (props) => {
     }
   };
 
-  const handleDelete = () => {
-    if (!window.confirm(
+  const handleDelete = async () => {
+    if (!await confirm(
       `Delete ${member.firstname} ${member.lastname}'s account? This removes them from Slack and the Google Drive ` +
       "folders, sets their status to inactive, hides them from member lists/search and frees their email for reuse, " +
       "but keeps its history (invoices, audit log, etc.) intact. It can be restored later. The member will not be notified.\n\n" +
       "This is not how you revoke a member's access -- use the Status field for that instead, which also " +
-      "blocks their email from being reused."
+      "blocks their email from being reused.",
+      "Delete account", "Delete"
     )) return;
     call("soft_delete");
   };
 
-  const handleRestore = () => {
-    if (!window.confirm(`Restore ${member.firstname} ${member.lastname}'s account? They stay inactive until you reactivate them.`)) return;
+  const handleRestore = async () => {
+    if (!await confirm(`Restore ${member.firstname} ${member.lastname}'s account? They stay inactive until you reactivate them.`, "Restore account", "Restore")) return;
     call("restore");
   };
 

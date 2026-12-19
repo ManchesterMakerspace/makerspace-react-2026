@@ -72,6 +72,22 @@ export interface VolunteerSummaryAnalytics {
   pending_credits:    number;
 }
 
+export interface FobDay {
+  date: string;
+  activeMember: number;
+  nonMember: number;
+}
+
+export interface FobSnapshot {
+  asOf: string;
+  total: number;
+  reasons: { reason: string; count: number; estimated: number }[];
+  dates: FobDay[];
+}
+
+export const getActiveFobs = () =>
+  buildResponse<FobSnapshot>(api.get('/api/admin/analytics/active_fobs'));
+
 export const getAnalyticsSummary = () =>
   buildResponse<AnalyticsSummary>(api.get('/api/admin/analytics'));
 

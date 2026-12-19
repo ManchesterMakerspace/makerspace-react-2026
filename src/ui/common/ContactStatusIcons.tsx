@@ -69,7 +69,7 @@ export const EmailStatusIcon: React.FC<{ mailtrap?: MailtrapData }> = ({ mailtra
   if (!mailtrap || mailtrap.status === 'unknown') {
     return (
       <Tooltip title='No email has been sent to this address yet'>
-        <EmailOutlinedIcon fontSize='small' sx={{ color: 'text.disabled', verticalAlign: 'middle' }} />
+        <EmailOutlinedIcon role="img" tabIndex={0} aria-hidden={false} fontSize="small" sx={{ color: "text.secondary", verticalAlign: 'middle' }} />
       </Tooltip>
     );
   }
@@ -85,7 +85,7 @@ export const EmailStatusIcon: React.FC<{ mailtrap?: MailtrapData }> = ({ mailtra
 
   return (
     <Tooltip title={tooltipText}>
-      <ToneIcon fontSize='small' color={tone} sx={{ verticalAlign: 'middle' }} />
+      <ToneIcon role="img" tabIndex={0} aria-hidden={false} fontSize='small' color={tone} sx={{ verticalAlign: 'middle' }} />
     </Tooltip>
   );
 };
@@ -94,14 +94,14 @@ export const SlackStatusIcon: React.FC<{ slack?: SlackData }> = ({ slack }) => {
   if (!slack) {
     return (
       <Tooltip title='No Slack account linked — member will not receive Slack notifications'>
-        <ErrorIcon fontSize='small' color='warning' sx={{ verticalAlign: 'middle' }} />
+        <ErrorIcon role="img" tabIndex={0} aria-hidden={false} fontSize='small' color='warning' sx={{ verticalAlign: 'middle' }} />
       </Tooltip>
     );
   }
 
   return (
     <Tooltip title={`Slack linked: ${slack.name}`}>
-      <CheckCircleIcon fontSize='small' color='success' sx={{ verticalAlign: 'middle' }} />
+      <CheckCircleIcon role="img" tabIndex={0} aria-hidden={false} fontSize='small' color='success' sx={{ verticalAlign: 'middle' }} />
     </Tooltip>
   );
 };
@@ -110,13 +110,13 @@ export const TotpStatusIcon: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   if (enabled) {
     return (
       <Tooltip title='Two-factor authentication enabled'>
-        <SecurityIcon fontSize='small' color='success' sx={{ verticalAlign: 'middle' }} />
+        <SecurityIcon role="img" tabIndex={0} aria-hidden={false} fontSize='small' color='success' sx={{ verticalAlign: 'middle' }} />
       </Tooltip>
     );
   }
   return (
     <Tooltip title='Two-factor authentication not enabled'>
-      <SecurityIcon fontSize='small' sx={{ color: 'action.disabled', verticalAlign: 'middle' }} />
+      <SecurityIcon role="img" tabIndex={0} aria-hidden={false} fontSize='small' sx={{ color: 'text.secondary', verticalAlign: 'middle' }} />
     </Tooltip>
   );
 };
@@ -140,7 +140,7 @@ export const RoleBadge: React.FC<{ role?: string }> = ({ role }) => {
       fontSize: '0.7rem',
       fontWeight: 600,
       backgroundColor: badgeColor(theme),
-      color: theme.palette.common.white,
+      color: theme.palette.getContrastText(badgeColor(theme)),
       letterSpacing: '0.04em',
       textTransform: 'uppercase',
       whiteSpace: 'nowrap',

@@ -61,7 +61,7 @@ const SubscriptionAuthorizationModal: React.FC<{ onConfirm(): void, item: CartIt
           <br />
           <br />
 
-          <Typography variant="body1" style={{ padding: "1rem", border: "1px solid black", borderRadius: "3px" }}>
+          <Typography variant="body1" sx={{ p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}>
             I, {currentUser.firstname} {currentUser.lastname}, authorize Manchester Makerspace to charge ${item.amount}{" "}
             to the payment method I have selected every {item.quantity} month(s). I understand that this authorization
             will remain in effect until I notify Manchester Makerspace of cancellation in writing or electronically

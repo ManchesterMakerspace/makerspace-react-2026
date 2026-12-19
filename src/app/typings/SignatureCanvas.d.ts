@@ -19,8 +19,13 @@ declare module 'react-signature-canvas' {
     clearOnResize?: boolean;
   }
 
+  interface SignaturePoint { x: number; y: number; time: number; color: string }
+
   export default class SignatureCanvas extends React.Component<SignatureCanvasProps> {
     clear(): void;
+    getCanvas(): HTMLCanvasElement;
+    toData(): SignaturePoint[][];
+    fromData(strokes: SignaturePoint[][]): void;
     isEmpty(): boolean;
     toDataURL(): string;
   }

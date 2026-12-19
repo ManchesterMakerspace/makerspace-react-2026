@@ -54,6 +54,8 @@ export interface VolunteerTask {
   shopName: string | null;
   prerequisiteToolIds: string[];
   prerequisiteToolNames: string[];
+  affectedToolIds?: string[];
+  affectedToolNames?: string[];
   status: VolunteerTaskStatus;
   // Multi-use / recurrence fields
   days: number | null;          // Recurring tasks only — recurrence interval in days

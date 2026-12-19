@@ -55,9 +55,10 @@ import {
   ExternalTemplateStatus,
 } from 'api/systemConfig';
 import { useCapabilities } from 'app/permissions';
+import WelcomePiStations from './WelcomePiStations';
 import { softTone } from 'ui/common/statusColors';
 
-type TabKey = 'slack' | 'volunteer' | 'reservations' | 'jobs' | 'security' | 'templates';
+type TabKey = 'slack' | 'volunteer' | 'reservations' | 'jobs' | 'security' | 'templates' | 'stations';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'slack',     label: 'Slack' },
@@ -65,6 +66,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'reservations', label: 'Reservations' },
   { key: 'jobs',      label: 'Jobs' },
   { key: 'security',  label: 'Security' },
+  { key: 'stations', label: 'WelcomePi Stations' },
   { key: 'templates', label: 'Templates' },
 ];
 
@@ -208,10 +210,10 @@ export const SettingRow: React.FC<SettingRowProps> = ({ label, description, sett
               input: {
                 endAdornment: (
                   <InputAdornment position='end'>
-                    <IconButton aria-label={`Save ${label}`} size='small' onClick={handleSave} disabled={busy || !!validationError}>
-                      {busy ? <CircularProgress size={16} /> : <SaveIcon fontSize='small' />}
+                    <IconButton aria-label={`Save ${label}`} title={`Save ${label}`} size='medium' onClick={handleSave} disabled={busy || !!validationError}>
+                      {busy ? <CircularProgress size={16} /> : <SaveIcon />}
                     </IconButton>
-                    <IconButton aria-label={`Cancel editing ${label}`} size='small' onClick={handleCancel} disabled={busy}>
+                    <IconButton aria-label={`Cancel editing ${label}`} title={`Cancel editing ${label}`} size='medium' onClick={handleCancel} disabled={busy}>
                       <CancelIcon fontSize='small' />
                     </IconButton>
                   </InputAdornment>
@@ -223,11 +225,11 @@ export const SettingRow: React.FC<SettingRowProps> = ({ label, description, sett
           <Grid container alignItems='center' spacing={1}>
             <Grid>
               <Typography variant='body2' style={{ fontFamily: 'monospace' }}>
-                {value || <span style={{ color: '#999' }}>not set</span>}
+                {value || <span style={{ color: 'var(--color-text-secondary)' }}>not set</span>}
               </Typography>
             </Grid>
             <Grid>
-              <IconButton aria-label={`Edit ${label}`} size='small' onClick={() => { setSaveError(''); setEditing(true); }}>
+              <IconButton aria-label={`Edit ${label}`} title={`Edit ${label}`} size='medium' onClick={() => { setSaveError(''); setEditing(true); }}>
                 <EditIcon fontSize='small' />
               </IconButton>
             </Grid>
@@ -300,6 +302,7 @@ const DiscountSelectRow: React.FC<DiscountSelectRowProps> = ({
         ) : (
           <FormControl fullWidth size='small'>
             <Select
+              inputProps={{ "aria-label": label }}
               value={currentId || ''}
               onChange={e => handleChange(e.target.value as string)}
               disabled={saving}
@@ -503,7 +506,7 @@ export const SlackTab: React.FC<SlackTabProps> = ({
           <CardHeader title='Slack User Sync' subheader='Sync Slack workspace users to member records.' />
           <Divider />
           <CardContent>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
               <FormControlLabel
                 control={
                   <Switch
@@ -522,7 +525,7 @@ export const SlackTab: React.FC<SlackTabProps> = ({
                   </span>
                 }
               />
-              <Button variant='outlined' size='small' onClick={onNavigateToConflicts} style={{ marginTop: 8, whiteSpace: 'nowrap' }}>
+              <Button variant='outlined' size='small' onClick={onNavigateToConflicts} style={{ marginTop: 8, whiteSpace: 'normal' }}>
                 Resolve Slack Conflicts
               </Button>
             </div>
@@ -1454,16 +1457,16 @@ const MemberPortalSettings: React.FC = () => {
   }
 
   return (
-    <Grid container spacing={3} style={{ padding: 24, maxWidth: 900, margin: '0 auto' }}>
+    <Grid container spacing={3} style={{ paddingBlock: 24, maxWidth: 900, margin: '0 auto' }}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant='h5' gutterBottom>Member Portal Settings</Typography>
+        <Typography component="h1" variant='h5' gutterBottom>Member Portal Settings</Typography>
         <Typography variant='body2' color='textSecondary'>
           Manage portal configuration. Changes take effect immediately.
         </Typography>
       </Grid>
 
       <Grid size={{ xs: 12 }}>
-        <Tabs
+        <Tabs aria-label="Portal settings"
           value={activeTab}
           onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor='primary'
@@ -1477,7 +1480,7 @@ const MemberPortalSettings: React.FC = () => {
         </Tabs>
       </Grid>
 
-      <Grid size={{ xs: 12 }}>
+      <Grid size={{ xs: 12 }} role="tabpanel" aria-labelledby={"settings-tab-" + activeTab}>
         {activeTab === 'slack' && (
           <SlackTab
             config={config}
@@ -1508,6 +1511,7 @@ const MemberPortalSettings: React.FC = () => {
           />
         )}
         {activeTab === 'security' && <><TicketLimitSetting /><SecurityTab /></>}
+        {activeTab === 'stations' && canViewPortalSettings && <WelcomePiStations />}
         {activeTab === 'templates' && canViewPortalSettings && <TemplatesTab />}
         {activeTab === 'jobs' && (
           <JobsTab

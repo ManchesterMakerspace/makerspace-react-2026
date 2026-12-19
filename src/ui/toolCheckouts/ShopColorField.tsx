@@ -107,11 +107,11 @@ const ShopColorField: React.FC<{
               return color
                 ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                     <span aria-hidden style={{
-                      width: 18, height: 18, borderRadius: 3,
+                      width: 18, height: 18, borderRadius: 4,
                       backgroundColor: color.backgroundColor,
-                      border: "1px solid rgba(0,0,0,.2)"
+                      border: "1px solid var(--color-text-secondary)"
                     }} />
-                    <strong style={{ color: color.backgroundColor }}>{color.name}</strong>
+                    <strong>{color.name}</strong>
                   </span>
                 : String(selected || "Choose a color");
             }
@@ -125,14 +125,14 @@ const ShopColorField: React.FC<{
               display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap"
             }}>
               <span aria-hidden style={{
-                width: 22, height: 22, borderRadius: 3,
+                width: 22, height: 22, borderRadius: 4,
                 backgroundColor: color.backgroundColor,
-                border: "1px solid rgba(0,0,0,.2)"
+                border: "1px solid var(--color-text-secondary)"
               }} />
-              <strong style={{ color: color.backgroundColor }}>{color.name}</strong>
+              <strong>{color.name}</strong>
               <span>({color.backgroundColor})</span>
               {usedBy[color.id] &&
-                <em style={{ opacity: 0.7 }}>— also used by {joinNames(usedBy[color.id])}</em>}
+                <em style={{ color: "var(--color-text-secondary)" }}>— also used by {joinNames(usedBy[color.id])}</em>}
             </span>
           </MenuItem>
         ))}

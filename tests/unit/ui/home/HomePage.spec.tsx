@@ -60,6 +60,7 @@ describe("Home page", () => {
     expect(container.textContent).toContain("Thank you for joining the Makerspace, you will receive several email messages");
     expect(container.textContent).toContain("in-person orientation and receive your access card.");
     expect(container.textContent).toContain("Please accept your Slack Invite (check your email)");
+    expect(container.querySelector('a[href="/tour"]')?.textContent).toBe("Virtual makerspace tour");
     expect(container.textContent).toContain("Annotation for requestorsBring ID");
     expect(container.querySelector('a[href="/tools/orientation/request-checkout"]')?.textContent).toBe("Request Safety Checkout");
     expect(Array.from(container.querySelectorAll("h2")).map(node => node.textContent)).toEqual(["Available safety checkouts", "Open unpaid invoices"]);
@@ -75,6 +76,7 @@ describe("Home page", () => {
     expect(container.textContent).toContain("Awaiting activation");
     expect(container.textContent).not.toContain("Thank you for joining");
     expect(container.querySelector('a[href^="https://slack.com/"]')?.textContent).toBe("Get started with Slack");
+    expect(container.querySelector('a[href^="https://slack.com/"] + a[href="/tour"]')?.textContent).toBe("Virtual makerspace tour");
     expect(container.textContent).not.toContain("Please accept your Slack Invite");
   });
 
@@ -96,6 +98,7 @@ describe("Home page", () => {
     expect(container.textContent).toContain("Not set");
     expect(container.textContent).toContain("No safety checkouts are currently available");
     expect(container.textContent).toContain("Slack channel link is temporarily unavailable");
+    expect(container.querySelector('a[href="/tour"]')?.textContent).toBe("Virtual makerspace tour");
   });
 
   it("keeps invoices visible when Home fails and supports independent retries", async () => {
@@ -210,7 +213,7 @@ describe("Home page", () => {
       (getPayNowSubscription as jest.Mock).mockResolvedValue({ data: pastDue });
       await render("/home");
       expect(container.querySelector("[data-testid='pay-now-banner']")?.textContent).toContain("didn't go through (insufficient funds)");
-      expect(container.querySelector("main")?.firstElementChild?.getAttribute("data-testid")).toBe("pay-now-banner");
+      expect(container.querySelector("section")?.firstElementChild?.getAttribute("data-testid")).toBe("pay-now-banner");
       expect(getPayNowSubscription).toHaveBeenCalledWith({ id: "sub1" });
     });
 

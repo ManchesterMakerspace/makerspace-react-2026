@@ -28,3 +28,23 @@ test('Membership options table loads on home page before registration', async ({
   await page.goto('/');
   await expect(page.getByRole('cell', { name: 'One Month' })).toBeVisible();
 });
+
+test('Landing page follows System and remembers the selected appearance', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const config = await page.request.get('/api/config');
+  expect(config.ok()).toBeTruthy();
+  const { background_hue: hue } = await config.json();
+  const meta = page.locator('meta[name="background-hue"]');
+  if (hue === undefined) await expect(meta).toHaveCount(0);
+  else await expect(meta).toHaveAttribute('content', String(hue));
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+  const appearance = page.getByRole('button', { name: 'Appearance' });
+  await appearance.click();
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await page.reload();
+  await expect(appearance).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content',
+    hue === undefined ? '#121212' : `hsl(${hue}, 22%, 9%)`);
+});

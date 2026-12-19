@@ -14,17 +14,22 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-h6 > svg,
-h6 > img {
-  height: 60px;
-  width: 100%;
-  object-fit: contain;
-  object-position: left center;
+:root[data-appearance='dark'] .makerspace-logo {
+  filter: brightness(0) invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .error-message {
   color: var(--color-error);
-  height: 8px;
+  min-height: 8px;
   font-size: 0.8em;
   line-height: 1em;
   margin-top: 0.2em;
@@ -44,7 +49,7 @@ h6 > img {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  background-color: rgba(200, 200, 200, 0.5);
+  background-color: var(--color-overlay);
   .spinner-container {
     position: relative;
     transform: translateY(calc(50% - 20px));
@@ -57,58 +62,6 @@ h6 > img {
 }
 .flex {
   @include flex;
-}
-.menu-button {
-  margin-left: -12;
-  margin-right: 20;
-}
-
-#landing-page-graphic {
-  background: url("/assets/FilledLaserableLogo.svg") no-repeat center;
-  background-size: contain;
-  height: 100%;
-}
-
-.hosted-field {
-  height: 32px;
-  margin-bottom: 1em;
-  display: block;
-  background-color: transparent;
-  color: rgba(0, 0, 0, .87);
-  border: none;
-  border-bottom: 1px solid rgba(0, 0, 0, .26);
-  outline: 0;
-  width: 100%;
-  font-size: 16px;
-  padding: 0;
-  box-shadow: none;
-  border-radius: 0;
-  position: relative;
-}
-
-.hosted-field--label {
-  transform: translateY(0.4em);
-  font-size: 1.125em;
-  line-height: 32px;
-  transition: all .15s ease-out;
-  display: block;
-  width: 100%;
-  font-weight: 400;
-  overflow: hidden;
-  margin-bottom: 0.5em;
-  &.label-float {
-    text-overflow: ellipsis;
-    color: var(--color-primary);
-    transition: all .15s ease-out
-  }
-  &.filled {
-    @extend .label-float;
-    color: rgba(0, 0, 0, .54);
-  }
-  &.invalid {
-    @extend .label-float;
-    color: var(--color-error);
-  }
 }
 
 .instruction-list li, .instruction-list div {

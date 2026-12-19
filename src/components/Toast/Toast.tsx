@@ -36,7 +36,7 @@ export const ToastContextProvider: React.FC = ({ children }) => {
 
   const onClose = React.useCallback(() => {
     setToastProps(undefined);
-    toastProps?.onClose();
+    toastProps?.onClose?.();
   }, [toastProps?.onClose, setToastProps])
 
   return (
@@ -50,10 +50,13 @@ export const ToastContextProvider: React.FC = ({ children }) => {
           horizontal: 'left',
         }}
       >
-        <Box sx={{ padding: "1em", backgroundColor: toastProps?.status && `${toastProps.status}.main`, color: toastProps?.status && `${toastProps.status}.contrastText` }}>
+        <Box role={toastProps?.status === "error" ? "alert" : "status"} sx={{ p: 2, borderRadius: 1, boxShadow: 3,
+          backgroundColor: toastProps?.status ? toastProps.status + ".main" : "background.paper",
+          color: toastProps?.status ? toastProps.status + ".contrastText" : "text.primary",
+          overflowWrap: "anywhere", "& a": { color: "inherit", textDecoration: "underline" } }}>
           {toastProps?.message}
           <Box textAlign="right" component="span">
-            <IconButton size="small" aria-label="close" color="inherit" onClick={onClose}>
+            <IconButton size="small" aria-label="close" title="Close" color="inherit" onClick={onClose}>
               <CloseIcon fontSize="small" />
             </IconButton>
           </Box>
