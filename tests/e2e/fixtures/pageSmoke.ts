@@ -65,6 +65,7 @@ export const adminScreens: AdminScreen[] = [
     title: 'Analytics',
     path: '/admin/analytics',
     tabs: [
+      { label: 'Active Fobs', ready: 'text=/Active fobs by reason|No active fobs/' },
       { label: 'Volunteer', ready: 'text="Credits Issued per Month"' },
       { label: 'Space Usage', ready: 'text="Membership and volunteer activity over a rolling 30 day window."' },
     ],
@@ -89,6 +90,7 @@ export const adminScreens: AdminScreen[] = [
       { label: 'Volunteer', ready: 'text="Credit Thresholds"' },
       { label: 'Jobs', ready: 'text="Monthly Job Schedule"', alsoReady: 'text="Sync Google Calendar"' },
       { label: 'Security', ready: 'text="Lock Out New Signups"' },
+      { label: 'WelcomePi Stations', ready: 'button:has-text("Add station")' },
     ],
   },
 ];
@@ -108,6 +110,9 @@ export async function expectNoCrash(page: Page): Promise<void> {
 
 export async function gotoSmokePage(page: Page, path: string, text: string | RegExp): Promise<void> {
   await page.goto(path);
+  if (path.endsWith('/settings/profile')) {
+    await expect(page.locator('#member-form-firstname')).toHaveValue(/\S/);
+  }
   await expect(page).toHaveURL(url => url.pathname === path || url.pathname.startsWith(`${path}/`));
   await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   await expectNoCrash(page);
@@ -119,6 +124,20 @@ export async function checkSmokeTab(page: Page, tab: SmokeTab): Promise<void> {
   await expect(control).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(tab.ready)).toBeVisible();
   if (tab.alsoReady) await expect(page.locator(tab.alsoReady)).toBeVisible();
+  if (tab.label === 'Active Fobs' && await page.getByText('Active fobs by reason').isVisible()) {
+    const bar = page.locator('a[href*="fobReason="]').first();
+    await expect(bar).toBeVisible();
+    const reason = new URL(await bar.getAttribute('href'), page.url()).searchParams.get('fobReason');
+    const response = page.waitForResponse(r => {
+      const url = new URL(r.url());
+      return url.pathname === '/api/members' && url.searchParams.get('fobReason') === reason;
+    });
+    await bar.click();
+    expect((await response).ok()).toBeTruthy();
+    await expect(page.getByText(/^Active fobs · /)).toBeVisible();
+    await page.goBack();
+    await expect(bar).toBeVisible();
+  }
   await expectNoCrash(page);
 }
 

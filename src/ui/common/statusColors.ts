@@ -39,7 +39,7 @@ export const toneColor = (tone: Tone) => `${tone}.main`;
 // lives here once instead of being repeated in each place that draws a badge.
 export const ROLE_BADGE_COLORS = {
   admin: (theme: Theme) => theme.palette.error.main,
-  resource_manager: (theme: Theme) => theme.palette.primary.dark,
+  resource_manager: (theme: Theme) => theme.palette.mode === 'dark' ? theme.palette.primary.main : theme.palette.primary.dark,
   board_member: () => '#7b1fa2',
-  other: (theme: Theme) => theme.palette.grey[500],
+  other: (theme: Theme) => theme.palette.mode === 'dark' ? theme.palette.grey[300] : theme.palette.grey[700],
 } as const;

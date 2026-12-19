@@ -204,3 +204,28 @@ export const getBraintreeDiscounts = () =>
   buildResponse<BraintreeDiscount[]>(
     api.get('/api/billing/discounts', { params: { types: ['volunteer'] } })
   );
+
+export interface StationGrant {
+  shop_id: string;
+  whole_shop: boolean;
+  tool_ids: string[];
+}
+export interface WelcomePiStation {
+  id: string;
+  name: string;
+  revision: number;
+  grants: StationGrant[];
+  created_at: string;
+  modified_at: string;
+}
+
+const stationsUrl = '/api/admin/welcomepi_stations';
+export const stationApi = {
+  list: async () => (await api.get<WelcomePiStation[]>(stationsUrl)).data,
+  create: (name: string, token: string, grants: StationGrant[]) => api.post(stationsUrl, { name, token, grants }),
+  update: (s: WelcomePiStation, name: string, grants: StationGrant[]) =>
+    api.patch(`${stationsUrl}/${s.id}`, { revision: s.revision, name, grants }),
+  rotate: (s: WelcomePiStation, token: string) =>
+    api.post(`${stationsUrl}/${s.id}/replace_token`, { revision: s.revision, token }),
+  remove: (s: WelcomePiStation) => api.delete(`${stationsUrl}/${s.id}`, { data: { revision: s.revision } }),
+};

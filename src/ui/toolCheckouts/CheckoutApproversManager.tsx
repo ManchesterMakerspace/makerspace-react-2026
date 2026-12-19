@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from "react";
+import CheckIcon from "@mui/icons-material/Check";
 import useToolGroups from './useToolGroups';
 import ToolGroupLoadStatus from './ToolGroupLoadStatus';
 import Grid from "@mui/material/Grid";
@@ -97,9 +98,9 @@ export const ApproverModal: React.FC<ApproverModalProps> = ({ shops, tools, exis
         </Grid>}
         {!isEditing && (
           <Grid size={{ xs: 12 }}>
-            <FormLabel style={{ marginBottom: 6, display: "block" }}>Member *</FormLabel>
+            <FormLabel style={{ marginBottom: 8, display: "block" }}>Member *</FormLabel>
             <MemberSearchInput
-              name="approver-member-search"
+              name="approver-member-search" ariaLabel="Member"
               placeholder="Search by name or email"
               onChange={(opt: SelectOption) => setSelectedMember(opt || null)}
               initialSelection={selectedMember}
@@ -107,18 +108,19 @@ export const ApproverModal: React.FC<ApproverModalProps> = ({ shops, tools, exis
           </Grid>
         )}
         <Grid size={{ xs: 12 }}>
-          <FormLabel style={{ fontSize: 12, display: "block", marginBottom: 6 }}>
+          <FormLabel style={{ display: "block", marginBottom: 8 }}>
             Checkout approval scope *
           </FormLabel>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {shops.map(s => (
               <Chip
                 key={s.id}
                 label={s.name}
                 size="small"
                 onClick={() => toggleShop(s.id)}
+                aria-pressed={shopIds.includes(s.id)} icon={shopIds.includes(s.id) ? <CheckIcon /> : undefined}
                 color={shopIds.includes(s.id) ? "primary" : "default"}
-                variant={shopIds.includes(s.id) ? "default" : "outlined"}
+                variant={shopIds.includes(s.id) ? "filled" : "outlined"}
                 clickable
               />
             ))}
@@ -129,7 +131,7 @@ export const ApproverModal: React.FC<ApproverModalProps> = ({ shops, tools, exis
           {shops.map(shop => (
             <div key={shop.id} style={{ marginTop: 12 }}>
               <Typography variant="body2"><strong>{shop.name}</strong></Typography>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
                 {tools.filter(tool => tool.shopId === shop.id).map(tool => (
                   <Chip
                     key={tool.id}
@@ -137,6 +139,7 @@ export const ApproverModal: React.FC<ApproverModalProps> = ({ shops, tools, exis
                     size="small"
                     disabled={shopIds.includes(shop.id)}
                     onClick={() => toggleTool(tool.id)}
+                    aria-pressed={toolIds.includes(tool.id)} icon={toolIds.includes(tool.id) ? <CheckIcon /> : undefined}
                     color={toolIds.includes(tool.id) ? "primary" : "default"}
                     variant={toolIds.includes(tool.id) ? "filled" : "outlined"}
                     clickable
@@ -144,6 +147,7 @@ export const ApproverModal: React.FC<ApproverModalProps> = ({ shops, tools, exis
                 ))}
                 {groups.filter(group => group.shopId === shop.id).map(group => <Chip key={group.id}
                   label={`${group.name} · Group`} clickable disabled={shopIds.includes(shop.id)}
+                  aria-pressed={toolGroupIds.includes(group.id)} icon={toolGroupIds.includes(group.id) ? <CheckIcon /> : undefined}
                   color={toolGroupIds.includes(group.id) ? 'primary' : 'default'}
                   onClick={() => setToolGroupIds(ids => ids.includes(group.id) ? ids.filter(id => id !== group.id) : [...ids, group.id])} />)}
               </div>
@@ -264,13 +268,16 @@ const CheckoutApproversManager: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h6">Checkout Approvers</Typography>
+            <Typography component="h2" variant="h6">Checkout Approvers</Typography>
             <Typography variant="body2" color="textSecondary">
               Members who can sign off tool checkouts via the portal or Slack slash command,
               scoped to whole shops, individual tools, or groups. RM authority remains separate.
             </Typography>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={() => setModalMode("add")}>
+              Add Approver
+            </Button>
             {selectedId && (
               <>
                 <Button
@@ -283,7 +290,7 @@ const CheckoutApproversManager: React.FC = () => {
                 </Button>
                 <Button
                   variant="outlined"
-                  color="secondary"
+                  color="error"
                   startIcon={<DeleteIcon />}
                   onClick={() => setDeleteTarget(selectedApprover)}
                 >
@@ -291,9 +298,6 @@ const CheckoutApproversManager: React.FC = () => {
                 </Button>
               </>
             )}
-            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={() => setModalMode("add")}>
-              Add Approver
-            </Button>
           </div>
         </Grid>
       </Grid>

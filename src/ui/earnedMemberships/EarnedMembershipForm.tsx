@@ -167,7 +167,7 @@ export class EarnedMembershipForm extends React.Component<OwnProps, State> {
           <Grid container spacing={3}>
             <Grid size={{ xs: 12 }}>
               <FormLabel>{requirementFields.name.label}</FormLabel>
-              <Select
+              <Select inputProps={{ "aria-label": requirementFields.name.label }}
                 fullWidth
                 required
                 value={displayOther ? RequirementNames.Other : requirementName}
@@ -205,8 +205,8 @@ export class EarnedMembershipForm extends React.Component<OwnProps, State> {
               />
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <FormLabel component="legend">{requirementFields.termLength.label}</FormLabel>
-              <Select
+              <FormLabel>{requirementFields.termLength.label}</FormLabel>
+              <Select inputProps={{ "aria-label": requirementFields.termLength.label }}
                 name={`${fieldName}-${requirementFields.termLength.name}`}
                 id={`${fieldName}-${requirementFields.termLength.name}`}
                 value={requirement ? requirement.termLength : "1"}
@@ -227,8 +227,8 @@ export class EarnedMembershipForm extends React.Component<OwnProps, State> {
               </Select>
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <FormLabel component="legend">{requirementFields.targetCount.label}</FormLabel>
-              <Select
+              <FormLabel>{requirementFields.targetCount.label}</FormLabel>
+              <Select inputProps={{ "aria-label": requirementFields.targetCount.label }}
                 name={`${fieldName}-${requirementFields.targetCount.name}`}
                 id={`${fieldName}-${requirementFields.targetCount.name}`}
                 value={requirement ? requirement.targetCount : "1"}
@@ -282,7 +282,7 @@ export class EarnedMembershipForm extends React.Component<OwnProps, State> {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12 }}>
           <FormLabel component="legend">{earnedMembershipFields.memberId.label}</FormLabel>
-          <MemberSearchInput
+          <MemberSearchInput ariaLabel={earnedMembershipFields.memberId.label}
             name={earnedMembershipFields.memberId.name}
             placeholder={earnedMembershipFields.memberId.placeholder}
             initialSelection={membership && { value: membership.memberId, label: membership.memberName, id: membership.memberId }}
@@ -303,7 +303,7 @@ export class EarnedMembershipForm extends React.Component<OwnProps, State> {
           <ButtonRow
             actionButtons={[
               {
-                color: "default",
+                color: "primary",
                 id: "add-requirement",
                 variant: "outlined",
                 onClick: this.addRequirement,

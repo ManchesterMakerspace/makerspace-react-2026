@@ -192,9 +192,10 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset" fullWidth>
-          <FormLabel component="legend">Maximum Transactions Returned</FormLabel>
+        <FormControl fullWidth>
+          <FormLabel htmlFor="transaction-limit-filter">Maximum Transactions Returned</FormLabel>
           <TextField
+            id="transaction-limit-filter"
             name="transaction-limit-filter"
             type="number"
             slotProps={{ htmlInput: { min: 1, step: 1 } }}
@@ -206,8 +207,8 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Transaction Type</FormLabel>
-          <RadioGroup name="settled" value={params.type} onChange={setType}>
+          <FormLabel component="legend" id="transaction-type-label">Filter by Transaction Type</FormLabel>
+          <RadioGroup aria-labelledby="transaction-type-label" name="transactionType" value={params.type} onChange={setType}>
             <FormControlLabel value="Sale" control={<Radio />} label="Sale" />
             <FormControlLabel value="Credit" control={<Radio />} label="Credit" />
             <FormControlLabel control={<Radio />} label="Both" />
@@ -216,8 +217,8 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Refunded</FormLabel>
-          <RadioGroup name="settled" value={paramToVal(params.refund)} onChange={toggleRefunded}>
+          <FormLabel component="legend" id="transaction-refund-label">Filter by Refunded</FormLabel>
+          <RadioGroup aria-labelledby="transaction-refund-label" name="transactionRefund" value={paramToVal(params.refund)} onChange={toggleRefunded}>
             <FormControlLabel value="true" control={<Radio />} label="Refunded" />
             <FormControlLabel value="false" control={<Radio />} label="Not Refunded" />
             <FormControlLabel value="both" control={<Radio />} label="Both" />
@@ -225,8 +226,8 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Transaction Start Due</FormLabel>
+        <FormControl>
+          <FormLabel htmlFor="start-date-filter">Filter by Transaction Start Due</FormLabel>
           <TextField
               value={dateDrafts.startDate}
               name="start-date-filter"
@@ -239,8 +240,8 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Transaction End Due</FormLabel>
+        <FormControl>
+          <FormLabel htmlFor="end-date-filter">Filter by Transaction End Due</FormLabel>
           <TextField
               value={dateDrafts.endDate}
               name="end-date-filter"

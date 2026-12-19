@@ -58,7 +58,7 @@ export async function createRentalFixture(request: APIRequestContext) {
     address: { street: '12 Test Street', city: 'Manchester', state: 'NH', postalCode: '03101' },
   });
   const activated = await request.put(`/api/admin/members/${member.id}`, {
-    headers: await headers(), data: { expirationTime: Date.now() + 30 * 86400_000 },
+    headers: await headers(), data: { renewalReason: 'complimentary', expirationTime: Date.now() + 30 * 86400_000 },
   });
   expect(activated.status(), 'Set fixture membership expiration').toBe(200);
   await post(`/api/admin/members/${member.id}/update_password`, { password }, 204);

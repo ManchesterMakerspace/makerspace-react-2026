@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Alert, Button, Container, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, CircularProgress, Container, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 import { listVolunteerReviews, decideVolunteerReview } from 'api/volunteer';
 import { VolunteerClaimReview } from 'app/entities/volunteer';
@@ -43,18 +43,18 @@ export default function VolunteerReviewsPage() {
     }
   };
 
-  return <Container maxWidth="sm"><Stack spacing={2} sx={{ my: 3 }}>
+  return <Container maxWidth="sm" disableGutters><Paper sx={{ my: 3, p: { xs: 1.5, sm: 3 }, overflowWrap: "anywhere" }}><Stack spacing={2}>
     <Typography variant="h5" component="h1">Volunteer claim review</Typography>
     {error && <Alert severity="error" action={<Button onClick={() => { setError(''); setRevision(n => n + 1); }}>Refresh</Button>}>{error}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}
-    {loading ? <Typography>Loading claims…</Typography> : <>
+    {loading ? <Stack direction="row" spacing={1} role="status"><CircularProgress size={20} /><Typography>Loading claims…</Typography></Stack> : <>
       {id && !claim && <Alert severity="info">This claim is no longer available for you to review.</Alert>}
       {claims.length ? <TextField select label="Pending claim" value={claim?.id || ''} disabled={busy}
         onChange={event => { setNotice(''); setQuery({ task: event.target.value }); }}>
         {claims.map(row => <MenuItem value={row.id} key={row.id}>#{row.number} {row.title} — {row.claimant}</MenuItem>)}
       </TextField> : <Typography>No pending claims to review.</Typography>}
       {claim && <>
-        <Typography variant="h6">{claim.title} (#{claim.number})</Typography>
+        <Typography variant="h6" component="h2">{claim.title} (#{claim.number})</Typography>
         <Typography>{claim.description}</Typography>
         <Typography>{claim.claimant || 'Unknown member'} · {claim.credits} volunteer credit(s)</Typography>
         <Typography>Claimed {claim.claimedAt ? new Date(claim.claimedAt).toLocaleString() : 'time unavailable'} · Submitted {claim.submittedAt ? new Date(claim.submittedAt).toLocaleString() : 'time unavailable'}</Typography>
@@ -62,12 +62,12 @@ export default function VolunteerReviewsPage() {
         {!!claim.tools.length && <Typography>Prerequisite tools: {claim.tools.join(', ')}</Typography>}
         <TextField label="Reason for release or rejection" value={reason} multiline disabled={busy}
           onChange={event => setReason(event.target.value)} />
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
           <Button variant="contained" disabled={busy} onClick={() => decide('verify')}>Verify</Button>
           <Button disabled={busy || !reason.trim()} onClick={() => decide('release')}>Release</Button>
-          <Button disabled={busy || !reason.trim()} onClick={() => decide('reject')}>Reject</Button>
+          <Button color="error" disabled={busy || !reason.trim()} onClick={() => decide('reject')}>Reject</Button>
         </Stack>
       </>}
     </>}
-  </Stack></Container>;
+  </Stack></Paper></Container>;
 }

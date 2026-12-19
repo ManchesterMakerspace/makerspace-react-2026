@@ -35,8 +35,8 @@ const DeleteInvoiceModal: React.FC<Props> = ({ invoice, onSuccess }) => {
     <>
       <ActionButton
         id="invoices-list-delete"
-        variant="contained"
-        color="secondary"
+        variant="outlined"
+        color="error"
         disabled={!invoice}
         onClick={openModal}
         label="Delete Invoice"

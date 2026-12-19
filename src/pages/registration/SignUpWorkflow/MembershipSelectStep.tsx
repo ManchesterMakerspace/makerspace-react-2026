@@ -29,6 +29,7 @@ export const MembershipSelectStep: React.FC<Props & { children?: React.ReactNode
           <>
             <Typography component="span" variant="body1">Select a membership anytime in </Typography>
             <Link
+              color="inherit"
               href={Routing.Settings.replace(Routing.PathPlaceholder.MemberId, currentUser.id)}
               target="_blank"
             >

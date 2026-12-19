@@ -357,7 +357,7 @@ async function mockApi(page, options = {}) {
       await phone.fill('');
       assert.equal(await phone.inputValue(), '');
       await signup.getByRole('textbox', { name: 'Email', exact: true }).fill('foobar@example.com');
-      const password = signup.getByLabel('Password', { exact: false });
+      const password = signup.getByLabel('Password', { exact: false }).and(signup.locator('input'));
       for (const value of ['foobar@example.com1', '123FOOBAR@EXAMPLE.COM567']) {
         await password.fill(value);
         await signup.getByText('Guessable', { exact: true }).waitFor();

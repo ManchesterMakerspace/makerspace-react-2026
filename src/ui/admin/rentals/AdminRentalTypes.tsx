@@ -121,8 +121,8 @@ const AdminRentalTypes: React.FC = () => {
           return `${row.invoiceOptionName} (${formatBillingAmount(row.invoiceOptionAmount, row.invoiceOptionQuantity, !!row.invoiceOptionPlanId)})`;
         }
         return (
-          <Box component="span" sx={{ color: "warning.main" }}>
-            ⚠ Not configured — <Link to={billingPath}>Set up Invoice Option →</Link>
+          <Box component="span" sx={{ color: "warning.dark" }}>
+            Not configured — <Link to={billingPath}>Set up Invoice Option →</Link>
           </Box>
         );
       },
@@ -140,29 +140,29 @@ const AdminRentalTypes: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h6">Rental Types</Typography>
+            <Typography variant="h6" component="h2">Rental Types</Typography>
             <Typography variant="body2" color="textSecondary" style={{ marginTop: "8px" }}>
               Each rental type links to a billing plan. Spots are assigned a type and members
               are billed via that type's plan when they claim a spot.
               If a type has no billing plan, <Link to={billingPath}>create one in Billing Options →</Link>
             </Typography>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={openCreate}>
+              Add Type
+            </Button>
             {selectedType && (
               <>
                 <Button variant="outlined" color="primary" startIcon={<EditIcon />}
                   onClick={() => openEdit(selectedType)}>
                   Edit
                 </Button>
-                <Button variant="outlined" color="secondary" startIcon={<DeleteIcon />}
+                <Button variant="outlined" color="error" startIcon={<DeleteIcon />}
                   onClick={() => setDeleteTarget(selectedType)}>
                   Delete
                 </Button>
               </>
             )}
-            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={openCreate}>
-              Add Type
-            </Button>
           </div>
         </Grid>
       </Grid>
@@ -195,7 +195,7 @@ const AdminRentalTypes: React.FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <FormLabel component="legend" style={{ marginBottom: "8px" }}>
+              <FormLabel htmlFor="rental-billing-plan" sx={{ mb: 1 }}>
                 Billing Plan (Invoice Option)
               </FormLabel>
               {selectableInvoiceOptions.length === 0 ? (
@@ -204,7 +204,7 @@ const AdminRentalTypes: React.FC = () => {
                   <Link to={billingPath}>Create one in Billing Options →</Link>
                 </Typography>
               ) : (
-                <Select fullWidth native
+                <Select fullWidth native id="rental-billing-plan"
                   value={editTarget.invoiceOptionId || ""}
                   onChange={e => setField("invoiceOptionId", (e.target as HTMLSelectElement).value || null)}
                 >

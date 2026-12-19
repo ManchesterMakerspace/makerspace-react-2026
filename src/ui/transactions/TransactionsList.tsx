@@ -2,6 +2,7 @@ import * as React from "react";
 import moment from "ui/utils/moment";
 import { Link } from 'react-router-dom';
 import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
 
 import { SortDirection } from "ui/common/table/constants";
 import { Column } from "ui/common/table/Table";
@@ -146,23 +147,21 @@ const TransactionsTable: React.FC<{ member?: Member }> = ({ member }) => {
   return (
     <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12 }}>
-        <Grid>
+        <Stack direction={{ xs: "column", sm: "row" }} sx={{ mb: 1, gap: 1, flexWrap: "wrap" }}>
+          <ActionButton
+            id="transactions-table-download"
+            variant="contained"
+            color="primary"
+            disabled={isRequesting || !!error}
+            onClick={() => writeReport(Object.values(transactions), "Transactions")}
+            label="Download table"
+          />
           <RefundTransactionModal
             transaction={selectedTransaction}
             onSuccess={onCancel}
           />
-          <TransactionsFilter onChange={refresh}/>
-        </Grid>
-
-        <ActionButton
-          id="transactions-table-download"
-          style={{ float: "right" }}
-          variant="contained"
-          color="primary"
-          disabled={isRequesting || !!error}
-          onClick={() => writeReport(Object.values(transactions), "Transactions")}
-          label="Download table"
-        />
+        </Stack>
+        <TransactionsFilter onChange={refresh}/>
 
         <StatefulTable
           id="transactions-table"

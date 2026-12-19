@@ -1,10 +1,13 @@
 // @ts-nocheck
 import * as React from "react";
 import { useNavigate } from 'react-router-dom';
+import Paper from "@mui/material/Paper";
+import Alert from "@mui/material/Alert";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import ListSubheader from "@mui/material/ListSubheader";
 import MenuItem from "@mui/material/MenuItem";
 import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
@@ -22,7 +25,7 @@ import useRentalEligibility from "ui/rentals/useRentalEligibility";
 import ErrorMessage from "ui/common/ErrorMessage";
 import { listRentalSpots, listRentalTypes, createRental } from "api/rentals";
 import { formatBillingAmount } from "ui/utils/billingInterval";
-import { infoBoxSx, warningBoxSx } from "ui/common/statusColors";
+import { infoBoxSx } from "ui/common/statusColors";
 
 interface Props {
   member:          Member;
@@ -83,7 +86,7 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant="h6" gutterBottom>Request a New Rental</Typography>
+        <Typography variant="h6" component="h2" gutterBottom>Request a New Rental</Typography>
         <Divider style={{ marginBottom: "16px" }} />
       </Grid>
 
@@ -91,7 +94,7 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
       {!eligibility.loading && !eligibility.eligible && (
         <Grid size={{ xs: 12 }}>
           {eligibility.reasons.map((reason, i) => (
-            <Typography key={i} variant="body2" sx={warningBoxSx}>⚠ {reason}</Typography>
+            <Alert key={i} severity="warning" sx={{ mb: 1 }}>{reason}</Alert>
           ))}
         </Grid>
       )}
@@ -125,15 +128,14 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
             >
               <MenuItem value="">— Choose a rental —</MenuItem>
               {Object.entries(rentalsByType).map(([typeName, typeRentals]) => [
-                <MenuItem key={`header-${typeName}`} disabled
-                  style={{ fontWeight: "bold", opacity: 1, color: "#333" }}>
+                <ListSubheader key={`header-${typeName}`} sx={{ fontWeight: "bold", color: "text.primary" }}>
                   {typeName}
-                </MenuItem>,
+                </ListSubheader>,
                 ...(typeRentals as RentalSpot[]).map((rental: RentalSpot) => (
-                  <MenuItem key={rental.id} value={rental.id} style={{ paddingLeft: "24px" }}>
+                  <MenuItem key={rental.id} value={rental.id} sx={{ pl: 3, whiteSpace: "normal", overflowWrap: "anywhere" }}>
                     {rental.number} — {rental.location}
                     {rental.invoiceOptionAmount != null && ` (${formatBillingAmount(rental.invoiceOptionAmount, rental.invoiceOptionQuantity, !!rental.invoiceOptionPlanId)})`}
-                    {rental.requiresApproval && " ⏳ Approval required"}
+                    {rental.requiresApproval && " · Approval required"}
                   </MenuItem>
                 ))
               ])}
@@ -143,7 +145,7 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
           {/* Details panel */}
           {selectedRental && (
             <Grid size={{ xs: 12 }}>
-              <div style={{ padding: "12px 16px", border: "1px solid #ddd", borderRadius: "4px", marginTop: "4px" }}>
+              <Paper variant="outlined" sx={{ py: 1.5, px: 2, mt: 0.5, overflowWrap: "anywhere" }}>
                 <Grid container spacing={1}>
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="body2"><strong>Rental:</strong> {selectedRental.number}</Typography>
@@ -159,11 +161,11 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     {selectedRental.requiresApproval ? (
                       <Typography variant="body2" sx={infoBoxSx}>
-                        ⏳ This rental requires admin approval. No charge until approved and agreement is signed.
+                        This rental requires admin approval. No charge until approved and agreement is signed.
                       </Typography>
                     ) : (
                       <Typography variant="body2" sx={infoBoxSx}>
-                        ✓ After confirming you will be asked to sign the rental agreement. An invoice will be generated once the agreement is signed.
+                        After confirming you will be asked to sign the rental agreement. An invoice will be generated once the agreement is signed.
                       </Typography>
                     )}
                   </Grid>
@@ -179,7 +181,7 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
                     </Grid>
                   )}
                 </Grid>
-              </div>
+              </Paper>
             </Grid>
           )}
 
@@ -201,7 +203,7 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
 
       {/* Confirmation dialog */}
       {confirmOpen && selectedRental && (
-        <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
+        <Dialog open={confirmOpen} onClose={() => !requesting && setConfirmOpen(false)}>
           <DialogTitle>
             {selectedRental.requiresApproval ? "Confirm Rental Request" : "Confirm Rental"}
           </DialogTitle>
@@ -237,7 +239,6 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
             <ErrorMessage error={requestError} />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setConfirmOpen(false)} disabled={requesting}>Cancel</Button>
             <Button
               id="member-rental-confirm"
               variant="contained" color="primary"
@@ -246,6 +247,7 @@ const RentalSpotsBrowser: React.FC<Props> = ({ member, onRentalCreated }) => {
             >
               {requesting ? "Processing..." : (selectedRental.requiresApproval ? "Submit Request" : "Confirm & Sign Agreement")}
             </Button>
+            <Button onClick={() => setConfirmOpen(false)} disabled={requesting}>Cancel</Button>
           </DialogActions>
         </Dialog>
       )}

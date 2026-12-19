@@ -23,6 +23,14 @@ const info = plist.parse(fs.readFileSync(infoPath, 'utf8'));
 info.NFCReaderUsageDescription = 'Read Makerspace NFC tags and register access cards.';
 info.NSCameraUsageDescription = 'Scan Makerspace QR codes to open tools, shops, checkouts, and rentals.';
 fs.writeFileSync(infoPath, plist.build(info));
+const launchImage = path.join(app, 'Assets.xcassets/MakerspaceMark.imageset');
+fs.mkdirSync(launchImage, { recursive: true });
+fs.copyFileSync(path.join(root, 'src/assets/favicon.png'), path.join(launchImage, 'mark.png'));
+fs.writeFileSync(path.join(launchImage, 'Contents.json'), JSON.stringify({
+  images: [{ idiom: 'universal', filename: 'mark.png', scale: '1x' }],
+  info: { version: 1, author: 'xcode' },
+}));
+fs.copyFileSync(path.join(root, 'native/ios/LaunchScreen.storyboard'), path.join(app, 'Base.lproj/LaunchScreen.storyboard'));
 const storyboard = path.join(app, 'Base.lproj/Main.storyboard');
 fs.writeFileSync(storyboard, fs.readFileSync(storyboard, 'utf8').replace('customClass="CAPBridgeViewController" customModule="Capacitor"', 'customClass="MakerspaceViewController" customModule="App" customModuleProvider="target"'));
 console.log('NFC sources configured. Select your signing team and enable NFC Tag Reading in Xcode.');

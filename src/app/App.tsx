@@ -6,6 +6,7 @@ import { useNavigate, useLocation} from 'react-router-dom';
 import { useDispatch } from "react-redux";
 
 import { sessionLoginUserAction } from "ui/auth/actions";
+import { ConfirmationProvider } from "ui/common/ConfirmDialog";
 import Header from "ui/common/Header";
 import Footer from "ui/common/Footer";
 import LoadingOverlay from 'ui/common/LoadingOverlay';
@@ -91,21 +92,23 @@ const App: React.FC = () => {
 
   return (
     <ErrorBoundary>
-      <div className="root">
-        <Header />
-        <div style={{ padding: "0 12px" }}>
-          {attemptingLogin ?
-            <LoadingOverlay id="body" />
-            : (currentUserId
-                ? <PrivateRouting
-                    permissions={permissions}
-                    currentUserId={currentUserId}
-                  />
-                : <PublicRouting />)
-          }
+      <ConfirmationProvider route={location.key}>
+        <div className="root">
+          <Header />
+          <main style={{ padding: "0 12px", overflowWrap: "anywhere" }}>
+            {attemptingLogin ?
+              <LoadingOverlay id="body" />
+              : (currentUserId
+                  ? <PrivateRouting
+                      permissions={permissions}
+                      currentUserId={currentUserId}
+                    />
+                  : <PublicRouting />)
+            }
+          </main>
+          <Footer />
         </div>
-      <Footer />
-      </div>
+      </ConfirmationProvider>
     </ErrorBoundary>
 
   )

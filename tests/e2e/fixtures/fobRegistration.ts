@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { adminMember, newVisa, TestMember } from './testData';
 import { AuthPage } from '../pages/AuthPage';
 import { MemberPage } from '../pages/MemberPage';
@@ -48,7 +48,7 @@ export async function registerMemberFromHome(page: Page, newMember: TestMember):
   await page.getByRole('button', { name: 'Next' }).click();
 
   // ── Step 4: Payment ──
-  await payment.openCreditCardAccordion();
+  await payment.selectCreditCard();
   await payment.waitForCreditCardForm();
   await payment.fillCreditCard(newVisa);
   await page.getByRole('button', { name: 'Next' }).click();
@@ -59,6 +59,9 @@ export async function registerMemberFromHome(page: Page, newMember: TestMember):
 
   await expect(page).toHaveURL(url => url.pathname === '/home' && url.search === '?newMember=true');
   await expect(page.getByRole('heading', { name: 'Welcome!', exact: true })).toBeVisible();
+  await test.step('Check the virtual tour link on welcome Home', async () => {
+    await expect(page.getByRole('link', { name: 'Virtual makerspace tour' })).toHaveAttribute('href', '/tour');
+  });
   await member.gotoOwnProfile();
   await member.dismissNotificationModal();
   await expect(page.locator('#member-detail-type')).toBeVisible({ timeout: 15_000 });

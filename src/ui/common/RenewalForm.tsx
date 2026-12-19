@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from "react";
+import { reasonFields, reasonPayload } from "ui/member/renewalReasons";
 import Typography from "@mui/material/Typography";
 import Select from "@mui/material/Select";
 
@@ -26,6 +27,7 @@ export interface SelectOption {
   value: string | number | string[];
 }
 interface OwnProps {
+  membership?: boolean;
   entity: RenewalEntity;
   title: string;
   isOpen: boolean;
@@ -62,6 +64,7 @@ const formId = "renewal-form";
 const renewalSelectName = `${formId}-renewal-length`;
 
 class RenewalForm extends React.Component<OwnProps, {}> {
+  state = { reason: "" };
   private formRef: Form;
   private setFormRef = (ref: Form) => this.formRef = ref;
 
@@ -89,6 +92,7 @@ class RenewalForm extends React.Component<OwnProps, {}> {
       errors,
     });
 
+    if (this.props.membership) Object.assign(validatedForm, await reasonPayload(form, true));
     return validatedForm as RenewForm;
   }
 
@@ -103,9 +107,11 @@ class RenewalForm extends React.Component<OwnProps, {}> {
         <KeyValueItem label="Expiration" align="left">
           {entity.expiration ? timeToDate(entity.expiration) : "N/A"}
         </KeyValueItem>
+        {this.props.membership && reasonFields(this.state.reason, reason => this.setState({ reason }))}
         <KeyValueItem label="Renewal Term" align="left">
           <Select
             id="renewal-term"
+            inputProps={{ "aria-label": "Renewal Term" }}
             native
             required
             placeholder="Select an option"

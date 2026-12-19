@@ -1,5 +1,4 @@
 import * as React from "react";
-import Typography from "@mui/material/Typography";
 import { Invoice } from "makerspace-ts-api-client";
 import useModal from "../hooks/useModal";
 import { ActionButton } from "../common/ButtonRow";
@@ -28,14 +27,12 @@ const ViewInvoiceModal: React.FC<Props> = ({ invoice, onUpdate }) => {
       />
     {isOpen && (
       <FormModal
-          id="select-membership"
+          id="invoice-details"
+          title="Invoice Details"
           isOpen={isOpen}
           closeHandler={closeModal}
           cancelText="Close"
         >
-          <Typography variant="h4" gutterBottom>
-            Details
-          </Typography>
           <InvoiceDetails invoice={invoice}/>
           {isAdmin && <SettleInvoiceModal invoice={invoice} onSuccess={onUpdate}/>}
         </FormModal>
