@@ -7,7 +7,8 @@ import { manualReasons } from 'ui/member/renewalReasons';
 import { useAnalyticsData } from './AnalyticsChart';
 
 const labels: Record<string, string> = {
-  ...manualReasons, subscription: 'Subscription', paid: 'Other paid membership', earned: 'Earned membership',
+  ...manualReasons, subscription: 'Subscription', earned: 'Earned membership',
+  braintree_prepaid: 'Braintree non-recurring pre-paid', cash_check: 'Cash/check',
   legacy_manual: 'Manual change, reason unknown', unrecorded: 'Unrecorded',
 };
 

@@ -110,7 +110,11 @@ async function checkActiveFobs(context) {
   const { page, errors } = await fixture(context, '/admin/analytics', { logged: true });
   await page.route('**/api/admin/analytics/active_fobs', r => r.fulfill({ json: {
     total: 3, asOf: new Date().toISOString(),
-    reasons: [{ reason: 'complimentary', count: 1, estimated: 0 }, { reason: 'subscription', count: 2, estimated: 1 }],
+    reasons: [
+      { reason: 'braintree_prepaid', count: 1, estimated: 0 },
+      { reason: 'cash_check', count: 1, estimated: 1 },
+      { reason: 'subscription', count: 1, estimated: 0 },
+    ],
     dates: [
       { date: '2028-07-01', activeMember: 1, nonMember: 0 },
       { date: '2028-08-01', activeMember: 1, nonMember: 1 },
@@ -127,6 +131,8 @@ async function checkActiveFobs(context) {
   });
   await page.locator('#analytics-tab-fobs').click();
   await page.getByText('View expiration data').waitFor();
+  await page.getByText('Braintree non-recurring pre-paid', { exact: true }).waitFor();
+  await page.getByText('Cash/check', { exact: true }).waitFor();
   await widths(page, 'active-fobs');
   const dots = page.locator('.recharts-line-dot');
   await dots.first().hover({ position: { x: 4, y: 3 } });

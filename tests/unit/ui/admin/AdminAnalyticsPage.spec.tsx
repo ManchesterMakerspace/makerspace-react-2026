@@ -11,7 +11,11 @@ import { getAnalyticsSummary, getMemberGrowth, getMemberLosses, getActiveMembers
 jest.mock("api/analytics", () => ({
   getActiveFobs: async () => ({ data: {
     asOf: '2027-06-01T12:00:00Z', total: 3,
-    reasons: [{ reason: 'subscription', count: 3, estimated: 1 }],
+    reasons: [
+      { reason: 'subscription', count: 1, estimated: 0 },
+      { reason: 'braintree_prepaid', count: 1, estimated: 0 },
+      { reason: 'cash_check', count: 1, estimated: 1 },
+    ],
     dates: [{ date: '2027-07-01', activeMember: 1, nonMember: 0 }, { date: '2027-08-01', activeMember: 1, nonMember: 1 }],
   } }),
   getAnalyticsSummary: jest.fn(), getMemberGrowth: jest.fn(), getMemberLosses: jest.fn(), getActiveMembers: jest.fn(),
@@ -62,7 +66,10 @@ describe("Analytics", () => {
   it('shows estimated subtotals and date links for both types of fob', async () => {
     await render('light');
     await act(async () => host.querySelector<HTMLButtonElement>('#analytics-tab-fobs')!.click());
-    expect(host.textContent).toContain('3 (1 estimated)');
+    expect(host.textContent).toContain('Braintree non-recurring pre-paid');
+    expect(host.textContent).toContain('Cash/check1 (1 estimated)');
+    expect(host.textContent).toContain('Subscription');
+    expect(host.textContent).not.toContain('Other paid membership');
     const link = host.querySelector('a[href="/members?fobExpiresOn=2027-08-01"]');
     expect(Array.from(link.closest('tr').querySelectorAll('td'), c => c.textContent)).toEqual(['1', '1', '2']);
   });

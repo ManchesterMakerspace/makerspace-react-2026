@@ -301,6 +301,10 @@ When implementing responsive behavior:
 - account for touch targets, zoomed text, long names, validation messages,
   reduced-motion preferences, keyboard focus, and mobile safe-area insets.
 
+## Active Fobs
+
+Keep the full **Braintree non-recurring pre-paid** and **Cash/check** labels visible on separate bars. Allow long labels to wrap on narrow screens. Show each count and its estimated portion beside the label.
+
 ## Slack channel labels
 
 Shop and tool channel labels display exactly one leading `#`, whether the stored
