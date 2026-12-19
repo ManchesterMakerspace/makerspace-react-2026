@@ -47,15 +47,15 @@ const InvoiceFilters: React.FC<{ close: () => void, onChange: () => void }> = ({
         Invoice Filters
       </Typography>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl component="fieldset">
-          <FormLabel component="legend">Search for dues</FormLabel>
+        <FormControl>
+          <FormLabel htmlFor="invoice-search-input">Search for dues</FormLabel>
           <TextField id="invoice-search-input" type="text" placeholder="Search..." onKeyPress={onSearch} />
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Past Due</FormLabel>
-          <RadioGroup name="pastDue" value={paramToVal(params.pastDue)} onChange={toggleRadio("pastDue")}>
+          <FormLabel component="legend" id="invoice-past-due-label">Filter by Past Due</FormLabel>
+          <RadioGroup aria-labelledby="invoice-past-due-label" name="pastDue" value={paramToVal(params.pastDue)} onChange={toggleRadio("pastDue")}>
             <FormControlLabel value="true" control={<Radio />} label="Past Due" />
             <FormControlLabel value="false" control={<Radio />} label="Not Past Due" />
             <FormControlLabel value="both" control={<Radio />} label="Both" />
@@ -64,8 +64,8 @@ const InvoiceFilters: React.FC<{ close: () => void, onChange: () => void }> = ({
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Refunded</FormLabel>
-          <RadioGroup name="refunded" value={paramToVal(params.refunded)} onChange={toggleRadio("refunded")}>
+          <FormLabel component="legend" id="invoice-refunded-label">Filter by Refunded</FormLabel>
+          <RadioGroup aria-labelledby="invoice-refunded-label" name="refunded" value={paramToVal(params.refunded)} onChange={toggleRadio("refunded")}>
             <FormControlLabel value="true" control={<Radio />} label="Refunded" />
             <FormControlLabel value="false" control={<Radio />} label="Not Refunded" />
             <FormControlLabel value="both" control={<Radio />} label="Both" />
@@ -74,22 +74,23 @@ const InvoiceFilters: React.FC<{ close: () => void, onChange: () => void }> = ({
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Refund Requested</FormLabel>
+          <FormLabel component="legend" id="invoice-refund-requested-label">Filter by Refund Requested</FormLabel>
           <RadioGroup
+            aria-labelledby="invoice-refund-requested-label"
             name="refundRequested"
             value={paramToVal(params.refundRequested)}
             onChange={toggleRadio("refundRequested")}
           >
             <FormControlLabel value="true" control={<Radio />} label="Requested" />
-            <FormControlLabel value="false" control={<Radio />} label="Not Requestedd" />
+            <FormControlLabel value="false" control={<Radio />} label="Not Requested" />
             <FormControlLabel value="both" control={<Radio />} label="Both" />
           </RadioGroup>
         </FormControl>
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Orphaned</FormLabel>
-          <RadioGroup name="orphaned" value={paramToVal(params.orphaned)} onChange={toggleRadio("orphaned")}>
+          <FormLabel component="legend" id="invoice-orphaned-label">Filter by Orphaned</FormLabel>
+          <RadioGroup aria-labelledby="invoice-orphaned-label" name="orphaned" value={paramToVal(params.orphaned)} onChange={toggleRadio("orphaned")}>
             <FormControlLabel value="true" control={<Radio />} label="Orphaned Only" />
             <FormControlLabel value="both" control={<Radio />} label="All" />
           </RadioGroup>
@@ -97,8 +98,8 @@ const InvoiceFilters: React.FC<{ close: () => void, onChange: () => void }> = ({
       </Grid>
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
-          <FormLabel component="legend">Filter by Paid</FormLabel>
-          <RadioGroup name="settled" value={paramToVal(params.settled)} onChange={toggleRadio("settled")}>
+          <FormLabel component="legend" id="invoice-paid-label">Filter by Paid</FormLabel>
+          <RadioGroup aria-labelledby="invoice-paid-label" name="settled" value={paramToVal(params.settled)} onChange={toggleRadio("settled")}>
             <FormControlLabel value="true" control={<Radio />} label="Paid" />
             <FormControlLabel value="false" control={<Radio />} label="Unpaid" />
             <FormControlLabel value="both" control={<Radio />} label="Both" />

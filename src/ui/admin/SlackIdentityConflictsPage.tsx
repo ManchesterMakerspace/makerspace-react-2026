@@ -138,9 +138,9 @@ const SlackIdentityConflictsPage: React.FC = () => {
   const scanning = liveCheck === 'scanning';
 
   return (
-    <Grid container spacing={2} style={{ padding: 24, maxWidth: 900, margin: '0 auto' }}>
+    <Grid container spacing={2} style={{ paddingBlock: 24, maxWidth: 900, margin: '0 auto' }}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant='h5' gutterBottom>Slack Identity Conflicts</Typography>
+        <Typography component="h1" variant='h5' gutterBottom>Slack Identity Conflicts</Typography>
         <Typography variant='body2' color='textSecondary'>
           A member with two Slack accounts sharing the same email can only have one linked at a time.
           The sync skips the conflicting one instead of failing — resolve it here by choosing which

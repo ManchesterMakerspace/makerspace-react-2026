@@ -56,7 +56,7 @@ export const MembershipAgreement: React.FC<Props> = ({ onSuccess, hideFooter, ch
           expandIcon={<ExpandMore />}
           aria-controls="panel1a-content"
           id="panel1a-header"
-          style={{ backgroundColor: "#F6F6F6" }}
+          style={{ backgroundColor: "var(--color-subtle)" }}
         >
           <Typography id="panel1a-content">Code of Conduct</Typography>
         </AccordionSummary>
@@ -70,7 +70,7 @@ export const MembershipAgreement: React.FC<Props> = ({ onSuccess, hideFooter, ch
           expandIcon={<ExpandMore />}
           aria-controls="panel2a-content"
           id="panel2a-header"
-          style={{ backgroundColor: "#F6F6F6" }}
+          style={{ backgroundColor: "var(--color-subtle)" }}
         >
           <Typography id="panel2a-content">Member Contract</Typography>
         </AccordionSummary>

@@ -185,7 +185,7 @@ const FobIssuancePage: React.FC = () => {
             <Typography variant="body2" sx={{ mt: 1 }}>
               Key fob:{" "}
               <span id="fob-issuance-uid">
-                {candidate ? <strong>{candidate}</strong> : <span style={{ color: "red" }}>No fob found yet</span>}
+                {candidate ? <strong>{candidate}</strong> : <span style={{ color: "var(--color-error)" }}>No fob found yet</span>}
               </span>
             </Typography>
           </Box>

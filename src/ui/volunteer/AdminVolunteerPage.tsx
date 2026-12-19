@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from 'react';
+import AffectedToolsField from './AffectedToolsField';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Grid from "@mui/material/Grid";
 import Typography from '@mui/material/Typography';
@@ -170,6 +171,8 @@ const TaskWeekdayField = ({ value, recurring, onChange }: { value: string; recur
 );
 
 interface VolunteerShopFieldsProps {
+  affectedToolIds?: string[];
+  onAffectedChange?: (ids: string[]) => void;
   shopLocked?: boolean;
   shopId: string;
   prerequisiteToolIds: string[];
@@ -178,6 +181,8 @@ interface VolunteerShopFieldsProps {
 }
 
 const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
+  affectedToolIds,
+  onAffectedChange,
   shopId,
   prerequisiteToolIds,
   onShopChange,
@@ -187,7 +192,7 @@ const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
   const { data: shops = [] } = useReadTransaction(
     listManagedShops, {}, undefined, 'volunteer-managed-shops'
   );
-  const { data: tools = [] } = useReadTransaction(
+  const { data: tools = [], error: toolsError, refresh: retryTools } = useReadTransaction(
     listTools, {}, undefined, 'volunteer-managed-tools'
   );
   const availableTools = (tools as Tool[]).filter(tool => tool.shopId === shopId);
@@ -209,6 +214,11 @@ const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
           </Select>
         </FormControl>
       </Grid>
+      {onAffectedChange && <Grid size={{ xs: 12 }}>
+        {toolsError ? <Alert severity="error" action={<Button onClick={retryTools}>Retry</Button>}>
+          Unable to load tools.
+        </Alert> : <AffectedToolsField tools={tools} shopId={shopId} value={affectedToolIds || []} onChange={onAffectedChange} />}
+      </Grid>}
       <Grid size={{ xs: 12 }}>
         <FormControl fullWidth disabled={!shopId}>
           <InputLabel id='volunteer-prerequisites-label'>Prerequisite tool checkouts (optional)</InputLabel>
@@ -302,7 +312,7 @@ const AwardCreditModal: React.FC<AwardCreditModalProps> = ({ isOpen, onClose, on
       onSubmit={() => canSubmit && onSubmit(selectedMember.id, description.trim(), numericValue)}
       submitText='Award' loading={loading} error={error}>
       <div style={{ marginBottom: 16 }}>
-        <MemberSearchInput name='award-credit-member-search' placeholder='Search by name or email'
+        <MemberSearchInput name='award-credit-member-search' ariaLabel='Member receiving credit' placeholder='Search by name or email'
           initialSelection={selectedMember} onChange={setSelectedMember} />
       </div>
       <TextField label='Credit Value' type='number' value={creditValue}
@@ -432,8 +442,8 @@ const CreditsTabInner: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container spacing={2} alignItems='center'>
           <Grid size={{ xs: 12, sm: 3 }}>
-            <FormLabel>Filter by Status</FormLabel>
-            <Select value={statusFilter}
+            <FormLabel id='volunteer-credits-status-label'>Filter by Status</FormLabel>
+            <Select labelId='volunteer-credits-status-label' value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value as string); setSelectedIds([]); }}
               fullWidth displayEmpty>
               <MenuItem value=''>All</MenuItem>
@@ -546,6 +556,7 @@ interface TaskFormState {
   description: string;
   creditValue: string;
   taskType: TaskType;
+  affectedToolIds: string[];
   days: string;
   dayOfWeek: string;
   shopId: string;
@@ -554,7 +565,7 @@ interface TaskFormState {
 
 const emptyTaskForm = (shopId = ''): TaskFormState => ({
   title: '', description: '', creditValue: '1', taskType: 'available', days: '7', dayOfWeek: '',
-  shopId, prerequisiteToolIds: [],
+  shopId, prerequisiteToolIds: [], affectedToolIds: [],
 });
 
 interface CreateTaskModalProps {
@@ -643,10 +654,13 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         )}
         <VolunteerShopFields
           shopId={form.shopId}
+          affectedToolIds={form.affectedToolIds}
+          onAffectedChange={affectedToolIds => setForm(prev => ({ ...prev, affectedToolIds }))}
           prerequisiteToolIds={form.prerequisiteToolIds}
           onShopChange={shopId => setForm(prev => ({
             ...prev,
             shopId,
+            affectedToolIds: [],
             prerequisiteToolIds: [],
           }))}
           onPrerequisitesChange={prerequisiteToolIds => setForm(prev => ({
@@ -685,6 +699,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
   const [dayOfWeek, setDayOfWeek]     = React.useState('');
   const [shopId, setShopId]           = React.useState('');
   const [prerequisiteToolIds, setPrerequisiteToolIds] = React.useState<string[]>([]);
+  const [affectedToolIds, setAffectedToolIds] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     if (task) {
@@ -695,7 +710,9 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
       setDayOfWeek(task.dayOfWeek != null ? String(task.dayOfWeek) : '');
       setShopId(task.shopId || '');
       setPrerequisiteToolIds(task.prerequisiteToolIds || []);
+      setAffectedToolIds(task.affectedToolIds || []);
     } else {
+      setAffectedToolIds([]);
       setTitle(''); setDescription(''); setDays(''); setDayOfWeek('');
       setShopId(''); setPrerequisiteToolIds([]);
     }
@@ -717,6 +734,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
         ...(!task.ticketId ? { days: isRecurring ? numericDays : undefined, shopId: shopId || null } : {}),
         ...(hasWeekday ? { dayOfWeek: dayOfWeek === '' ? null : Number(dayOfWeek) } : {}),
         prerequisiteToolIds,
+        affectedToolIds,
       })}
       loading={loading} error={error}>
       <Grid container spacing={2}>
@@ -744,10 +762,13 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
         </Grid>}
         <VolunteerShopFields
           shopLocked={!!task.ticketId}
+          affectedToolIds={affectedToolIds}
+          onAffectedChange={setAffectedToolIds}
           shopId={shopId}
           prerequisiteToolIds={prerequisiteToolIds}
           onShopChange={value => {
             setShopId(value);
+            setAffectedToolIds([]);
             setPrerequisiteToolIds([]);
           }}
           onPrerequisitesChange={setPrerequisiteToolIds}
@@ -878,7 +899,7 @@ const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack
           )}
           {canDeleteChildren && (
             <Grid>
-              <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+              <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                 onClick={() => { if (canDeleteChildren) selectedChildren.forEach(task => deleteTask({ id: task.id })); }}>
                 Delete ({selectedIds.length})
               </Button>
@@ -1025,6 +1046,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
               Shop: {row.shopName}
             </Typography>
           )}
+          {row.affectedToolNames?.length > 0 && (
+            <Typography variant='caption' color='textSecondary' sx={{ display: 'block' }}>
+              Affected tools: {row.affectedToolNames.join(', ')}
+            </Typography>
+          )}
           {row.prerequisiteToolNames?.length > 0 && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
               Requires: {row.prerequisiteToolNames.join(', ')}
@@ -1038,7 +1064,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
           )}
           {MULTI_USE_STATUSES.includes(row.status) && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
-              <RepeatIcon style={{ fontSize: 12, verticalAlign: 'middle', marginRight: 2 }} />
+              <RepeatIcon fontSize='small' sx={{ verticalAlign: 'middle', mr: 0.5 }} />
               {row.status === 'recurring' && row.days != null
                 ? `Every ${row.days} day${row.days !== 1 ? 's' : ''}`
                 : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
@@ -1198,7 +1224,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
               )}
               {canDeleteTasks && (
                 <Grid>
-                  <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+                  <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                     onClick={() => { if (canDeleteTasks) selectedTasks.forEach(task => deleteTask({ id: task.id })); }}>
                     Delete ({selectedIds.length})
                   </Button>
@@ -1240,6 +1266,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
           days: form.taskType === 'recurring' ? parseInt(form.days, 10) || null : null,
           dayOfWeek: form.taskType !== 'available' && form.dayOfWeek !== '' ? Number(form.dayOfWeek) : null,
           shopId: form.shopId || null,
+          affectedToolIds: form.affectedToolIds,
           prerequisiteToolIds: form.prerequisiteToolIds,
         }})}
         loading={creating} error={createError} />
@@ -1361,7 +1388,7 @@ const AddAttendeeModal: React.FC<AddAttendeeModalProps> = ({ eventId, onClose, o
     <FormModal id='add-event-attendee' title='Add Attendee' isOpen={!!eventId} closeHandler={onClose}
       onSubmit={() => selectedMember?.id && onAdd(selectedMember.id)}
       loading={loading} error={error}>
-      <MemberSearchInput name='event-attendee-search' placeholder='Search by name or email'
+      <MemberSearchInput name='event-attendee-search' ariaLabel='Event attendee' placeholder='Search by name or email'
         initialSelection={selectedMember} onChange={setSelectedMember} />
     </FormModal>
   );
@@ -1390,7 +1417,7 @@ const ManageAttendeesModal: React.FC<ManageAttendeesModalProps> = ({ event, onCl
               <ListItemText primary={event.attendeeNames[index] || id} />
               {event.status === 'open' && (
                 <ListItemSecondaryAction>
-                  <IconButton edge='end' size='small' disabled={removing} onClick={() => onRemove(id)} title='Remove check-in'>
+                  <IconButton edge='end' size='small' disabled={removing} onClick={() => onRemove(id)} title='Remove check-in' aria-label={`Remove check-in for ${event.attendeeNames[index] || id}`}>
                     <RemoveCircleIcon fontSize='small' color='error' />
                   </IconButton>
                 </ListItemSecondaryAction>
@@ -1564,7 +1591,7 @@ const EventsTabInner: React.FC<{ search: string }> = ({ search }) => {
               )}
               {canDeleteEvents && (
                 <Grid>
-                  <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+                  <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                     onClick={() => { if (canDeleteEvents) selectedEvents.forEach(event => deleteEvent({ id: event.id })); }}>
                     Delete ({selectedIds.length})
                   </Button>
@@ -1627,18 +1654,18 @@ const AdminVolunteerPage: React.FC = () => {
   return (
     <Grid container spacing={3} justifyContent='center'>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant='h5' gutterBottom>Volunteer</Typography>
+        <Typography component='h1' variant='h5' gutterBottom>Volunteer</Typography>
         <Typography variant='body2' color='textSecondary'>
           Manage volunteer credits, bounty tasks, and events.
         </Typography>
       </Grid>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val as TabKey)}
+        <Tabs aria-label='Volunteer sections' value={activeTab} onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor='primary' textColor='primary' variant='scrollable' scrollButtons='auto'>
-          {TABS.map(t => <Tab key={t.key} id={`volunteer-tab-${t.key}`} value={t.key} label={t.label} />)}
+          {TABS.map(t => <Tab key={t.key} aria-controls='volunteer-panel' id={`volunteer-tab-${t.key}`} value={t.key} label={t.label} />)}
         </Tabs>
       </Grid>
-      <Grid size={{ xs: 12, md: 10 }}>
+      <Grid size={{ xs: 12, md: 10 }} role='tabpanel' id='volunteer-panel' aria-labelledby={`volunteer-tab-${activeTab}`}>
         {activeTab === 'credits' && <CreditsTab />}
         {activeTab === 'tasks'   && <TasksTab key={search} search={search} />}
         {activeTab === 'events'  && <EventsTab key={search} search={search} />}

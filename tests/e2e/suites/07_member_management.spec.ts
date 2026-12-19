@@ -35,6 +35,7 @@ test.describe('Admin manually renews expired member', () => {
 
     // Native select id="renewal-term", option value is the number of months
     await page.locator('#renewal-term').selectOption('1');
+    await page.locator('select[name="renewalReason"]').selectOption('manual');
 
     // Submit button id is "renewal-form-submit"
     await page.locator('#renewal-form-submit').click();

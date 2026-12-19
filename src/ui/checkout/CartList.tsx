@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import Grid from "@mui/material/Grid";
 import Card from "@mui/material/Card";
 import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 
@@ -39,8 +40,9 @@ const renderAmount = (item: CartItem) => {
 
 interface Props {
   paymentMethod: AnyPaymentMethod;
+  onBack: () => void;
 }
-const CartList: React.FC<Props> = ({ paymentMethod }) => {
+const CartList: React.FC<Props> = ({ paymentMethod, onBack }) => {
   const { item } = useCartState();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -153,7 +155,7 @@ const CartList: React.FC<Props> = ({ paymentMethod }) => {
             <Grid size={{ xs: 12 }} style={{ marginBottom: "1rem" }}>
               <PaymentMethodComponent {...paymentMethod} />
             </Grid>
-            <Grid size={{ xs: 12 }} style={{ textAlign: "left" }}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ width: "100%" }}>
               <Button
                 id="submit-payment-button"
                 variant="contained"
@@ -163,7 +165,10 @@ const CartList: React.FC<Props> = ({ paymentMethod }) => {
               >
                 Submit Payment
               </Button>
-            </Grid>
+              <Button variant="outlined" onClick={onBack} disabled={isRequesting} id="checkout-page-back">
+                Back
+              </Button>
+            </Stack>
           </Grid>
           {isRequesting && <LoadingOverlay id="checkout-submitting-overlay" />}
         </CardContent>

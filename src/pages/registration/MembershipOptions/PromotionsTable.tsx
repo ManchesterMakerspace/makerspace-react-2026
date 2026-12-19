@@ -50,7 +50,7 @@ export const PromotionsTable: React.FC<Props> = ({ onSelect }) => {
         );
       }
     }
-  ], [membershipOptionId]);
+  ], [membershipOptionId, onSelect]);
 
   if (!promotionOptions.length) {
     return null;

@@ -78,15 +78,15 @@ const RentalSpotLabelModal: React.FC<{ spot: { id: string; number: string; activ
     cancelText="Close" onSubmit={fileUrl && !error ? copyImage : undefined} submitText={copied ? "Copied!" : "Copy Image"}>
     <div style={{ textAlign: "center" }}>
       <div style={{ textAlign: "left", marginBottom: 12 }}>
-        <FormLabel style={{ fontSize: 12 }}>Label size</FormLabel>
-        <Select native fullWidth value={presetId} onChange={e => setPresetId((e.target as HTMLSelectElement).value as LabelPresetId)}>
+        <FormLabel htmlFor="label-size">Label size</FormLabel>
+        <Select native fullWidth id="label-size" value={presetId} onChange={e => setPresetId((e.target as HTMLSelectElement).value as LabelPresetId)}>
           {LABEL_PRESETS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
       </div>
       {!shortUrl && !error && <CircularProgress aria-label="Loading short link" />}
       {shortUrl && <>
         <canvas ref={canvasRef} role="img" aria-label={`Label for ${spot.number}`}
-          style={{ maxWidth: "100%", maxHeight: "55vh", height: "auto", border: "1px solid #ccc" }} />
+          style={{ maxWidth: "100%", maxHeight: "55vh", height: "auto", colorScheme: "light", border: "1px solid var(--color-divider)" }} />
         <div style={{ marginTop: 12 }}>
           {fileUrl
             ? <Button variant="outlined" component="a" href={fileUrl} download={labelFilename(spot.number, preset)}>Download PNG</Button>

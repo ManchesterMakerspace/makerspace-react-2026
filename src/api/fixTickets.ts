@@ -19,7 +19,7 @@ export interface FixTicket {
 export interface FixCatalog {
   bountyMaxCredit?: number;
   assignees?: FixPerson[];
-  shops: FixPerson[]; tools: (FixPerson & { shopId: string; outOfService: boolean })[];
+  shops: FixPerson[]; tools: (FixPerson & { shopId: string; outOfService: boolean; disabled?: boolean })[];
   creationUnavailableReason?: string | null;
   canCreate: boolean; openCount: number; openLimit: number | null; centralSlackEnabled: boolean;
 }
