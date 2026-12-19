@@ -60,7 +60,7 @@ const QrCodeModal: React.FC<Props> = ({ id, isOpen, title, url, filename, onClos
     submitText={copied ? "Copied!" : "Copy Image"}>
     <div style={{ textAlign: "center" }}>
       {loading ? <CircularProgress aria-label="Loading QR code" /> : error ? null : url && <>
-        <canvas ref={setCanvasRef} role="img" aria-label={title} style={{ maxWidth: "100%", height: "auto" }} />
+        <canvas ref={setCanvasRef} role="img" aria-label={title} style={{ maxWidth: "100%", height: "auto", colorScheme: "light" }} />
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1, overflowWrap: "anywhere" }}>
           <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>
         </Typography>

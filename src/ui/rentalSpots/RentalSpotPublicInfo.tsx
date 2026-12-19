@@ -1,6 +1,7 @@
 // @ts-nocheck
 import * as React from "react";
 import { useParams, useNavigate, Link as RouterLink } from "react-router-dom";
+import Paper from "@mui/material/Paper";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -35,7 +36,7 @@ const RentalSpotPublicInfo: React.FC = () => {
 
   if (loading) {
     return (
-      <Grid container spacing={2} style={{ padding: 24 }}>
+      <Grid container spacing={2} sx={{ py: 3 }}>
         <Grid size={{ xs: 12 }}>
           <CircularProgress size={24} />
           <Typography variant="body2" display="inline" style={{ marginLeft: 8 }}>
@@ -48,7 +49,7 @@ const RentalSpotPublicInfo: React.FC = () => {
 
   if (error) {
     return (
-      <Grid container spacing={2} style={{ padding: 24 }}>
+      <Grid container spacing={2} sx={{ py: 3 }}>
         <Grid size={{ xs: 12 }}>
           <ErrorMessage error={error} />
         </Grid>
@@ -58,7 +59,7 @@ const RentalSpotPublicInfo: React.FC = () => {
 
   if (!spot) {
     return (
-      <Grid container spacing={2} style={{ padding: 24 }}>
+      <Grid container spacing={2} sx={{ py: 3 }}>
         <Grid size={{ xs: 12 }}>
           <Typography>This rental spot could not be found.</Typography>
         </Grid>
@@ -67,14 +68,14 @@ const RentalSpotPublicInfo: React.FC = () => {
   }
 
   return (
-    <Grid container spacing={2} style={{ padding: 24, maxWidth: 600 }}>
+    <Grid container spacing={2} sx={{ py: 3, mx: "auto", maxWidth: 600, overflowWrap: "anywhere" }}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant="h5" gutterBottom>{spot.number}</Typography>
+        <Typography component="h1" variant="h5" gutterBottom>{spot.number}</Typography>
         <Typography variant="body2" color="textSecondary">{spot.location}</Typography>
       </Grid>
 
       <Grid size={{ xs: 12 }}>
-        <div style={{ padding: "12px 16px", border: "1px solid #ddd", borderRadius: "4px" }}>
+        <Paper variant="outlined" sx={{ py: 1.5, px: 2 }}>
           <Typography variant="body2"><strong>Type:</strong> {spot.rentalTypeDisplayName}</Typography>
           {spot.description && (
             <Typography variant="body2"><strong>Description:</strong> {spot.description}</Typography>
@@ -85,13 +86,13 @@ const RentalSpotPublicInfo: React.FC = () => {
           {spot.requiresApproval && (
             <Typography variant="body2"><strong>Note:</strong> This rental requires admin approval before it becomes active.</Typography>
           )}
-        </div>
+        </Paper>
       </Grid>
 
       <Grid size={{ xs: 12 }}>
         {spot.available ? (
           <Typography variant="body2" sx={infoBoxSx}>
-            ✓ This spot is currently available.
+            This spot is currently available.
           </Typography>
         ) : (
           <Typography variant="body2" sx={warningBoxSx}>

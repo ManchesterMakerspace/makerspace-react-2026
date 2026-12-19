@@ -19,6 +19,33 @@ api.interceptors.request.use(config => {
   return config;
 });
 
+const photoPath = (id: string) => `/api/tools/${encodeURIComponent(id)}/photos`;
+
+export const loadToolPhoto = async (id: string, photoId: string, signal: AbortSignal): Promise<Blob> => {
+  const response = await api.get(`${photoPath(id)}/${encodeURIComponent(photoId)}`, {
+    headers: { Accept: "image/jpeg" }, responseType: "blob", signal
+  });
+  if (!String(response.headers["content-type"]).startsWith("image/jpeg")) {
+    throw new Error("Could not load photo.");
+  }
+  return response.data;
+};
+
+export const addToolPhoto = async (id: string, file: File, uploadId: string): Promise<string> => {
+  const imageBase64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = () => reject(new Error("Unable to read image."));
+    reader.readAsDataURL(file);
+  });
+  const result = await api.post(photoPath(id), { imageBase64, uploadId });
+  if (!result.data?.photoId) throw new Error("Upload did not complete.");
+  return result.data.photoId;
+};
+
+export const removeToolPhoto = (id: string, photoId: string) =>
+  api.delete(`${photoPath(id)}/${encodeURIComponent(photoId)}`);
+
 export const generateCheckoutRequiredSheet = async (kind: "shop" | "tool", id: string, copies: 1 | 2 = 2): Promise<{
   svg: string; missingChannel: boolean;
 }> => {
@@ -92,6 +119,7 @@ export const adminCreateShop = ({ body }: { body: Partial<Shop> }) =>
     wiki_url: body.wikiUrlOverride ?? body.wikiUrl,
     gdrive_id: body.gdriveId,
     slack_channel: normalizeSlackChannel(body.slackChannel),
+    slack_announce_empty_reservations: body.slackAnnounceEmptyReservations,
     reservable: body.reservable,
     max_concurrent_reservations: body.maxConcurrentReservations,
     reservation_horizon_days: body.reservationHorizonDays,
@@ -115,6 +143,9 @@ export const adminUpdateShop = ({ id, body }: { id: string; body: Partial<Shop> 
     gdrive_id: body.gdriveId,
     slack_channel: normalizeSlackChannel(body.slackChannel),
     disabled: body.disabled,
+    ...(body.slackAnnounceEmptyReservations !== undefined && {
+      slack_announce_empty_reservations: body.slackAnnounceEmptyReservations,
+    }),
     reservable: body.reservable,
     max_concurrent_reservations: body.maxConcurrentReservations,
     reservation_horizon_days: body.reservationHorizonDays,

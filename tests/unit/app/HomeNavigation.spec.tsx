@@ -114,13 +114,20 @@ describe("central post-login navigation", () => {
     await signIn("pending");
     expect(location()).toBe("/home?newMember=true");
   });
-  it("retains a direct Home destination while requiring security enrollment", async () => {
-    window.history.replaceState({}, "", "/home?newMember=true#next");
+  it("keeps a signed-in visitor on a direct tour visit", async () => {
+    window.history.replaceState({}, "", "/tour");
+    await render();
+    await signIn();
+    expect(location()).toBe("/tour");
+    expect(container.textContent).toBe("Private");
+  });
+  it.each(["/home?newMember=true#next", "/tour"])("retains %s while requiring security enrollment", async target => {
+    window.history.replaceState({}, "", target);
     await render();
     auth.totpEnrollmentRequired = true;
     await signIn("activeMember", "admin");
     expect(location()).toBe("/members/me/settings/security");
-    expect(sessionStorage.getItem("login-redirect")).toBe("/home?newMember=true#next");
+    expect(sessionStorage.getItem("login-redirect")).toBe(target);
   });
   it.each(homeVisits)("retains $role's latest $target visit through security enrollment", async ({ role, target }) => {
     window.history.replaceState({}, "", "/members/me");

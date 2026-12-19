@@ -8,6 +8,8 @@ import { useAuthState } from "ui/reducer/hooks";
 import { timeToDate } from "ui/utils/timeToDate";
 import HomeInvoices from "./HomeInvoices";
 import HomeVolunteerOpportunities from "./HomeVolunteerOpportunities";
+import HouseholdCard from "ui/household/HouseholdCard";
+import PayNowPanel from "ui/payNow/PayNowPanel";
 import { VOLUNTEER_CREDIT_TIMING_MESSAGE, VOLUNTEER_REVIEW_MESSAGE } from "ui/volunteer/volunteerMessages";
 
 export const membershipCoverage = (member: HomeMember): string => {
@@ -39,9 +41,14 @@ const HomePage: React.FC = () => {
   const { search } = useLocation();
   const welcome = new URLSearchParams(search).get("newMember") === "true";
   const [volunteerNotice, setVolunteerNotice] = React.useState("");
+  const [paidNotice, setPaidNotice] = React.useState(false);
   const { data, isRequesting, error, refresh } = useReadTransaction(getHome, {}, false, "member-home", true, true);
+  const slack = !isRequesting && !error ? data?.slack : undefined;
 
-  return <Stack component="main" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
+  return <Stack component="section" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
+    {!welcome && !isRequesting && !error && data?.member.subscriptionId &&
+      <PayNowPanel variant="banner" subscriptionId={data.member.subscriptionId} onPaid={() => { setPaidNotice(true); refresh(); }} />}
+    {paidNotice && <Alert severity="success" role="status" onClose={() => setPaidNotice(false)}>Payment received, your access is restored.</Alert>}
     <Paper component="section" aria-labelledby="home-title" sx={{ p: { xs: 2, sm: 3 } }}>
       <Typography id="home-title" component="h1" variant={welcome ? "h3" : "h4"}
         sx={{ mb: 2, color: welcome ? "secondary.main" : "text.primary", fontSize: welcome ? { xs: "2.5rem", sm: "3rem" } : undefined }}>
@@ -52,19 +59,21 @@ const HomePage: React.FC = () => {
       </Typography>}
       {isRequesting ? <CircularProgress aria-label="Loading member home" /> : error ?
         <Alert severity="error" action={<Button color="inherit" onClick={refresh}>Retry</Button>}>{error}</Alert>
-        : data && <>
-          {!welcome && <MembershipSummary member={data.member} />}
-          {!data.slack.accepted ? <Typography component="p">
-            Please accept your Slack Invite (check your email), to communicate with the team and your fellow members
-          </Typography> : data.slack.newMembersChannelUrl ?
-            <Link variant="body1" href={data.slack.newMembersChannelUrl} target="_blank" rel="noopener noreferrer">Get started with Slack</Link>
-            : <Typography color="text.secondary">Slack channel link is temporarily unavailable.</Typography>}
-        </>}
+        : data && !welcome && <MembershipSummary member={data.member} />}
+      <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 1 }}>
+        {slack && (!slack.accepted ? <Typography component="p">
+          Please accept your Slack Invite (check your email), to communicate with the team and your fellow members
+        </Typography> : slack.newMembersChannelUrl ?
+          <Link variant="body1" href={slack.newMembersChannelUrl} target="_blank" rel="noopener noreferrer">Get started with Slack</Link>
+          : <Typography color="text.secondary">Slack channel link is temporarily unavailable.</Typography>)}
+        <Link component={RouterLink as React.ElementType} to={Routing.Tour}>Virtual makerspace tour</Link>
+      </Stack>
       <Box sx={{ mt: 2 }}>
         <Link component={RouterLink as React.ElementType} variant="body1"
           to={Routing.Settings.replace(Routing.PathPlaceholder.MemberId, currentUser.id)}>Account Settings</Link>
       </Box>
     </Paper>
+    {!welcome && !isRequesting && !error && <HouseholdCard />}
     {volunteerNotice && <Alert severity="success" role="status" onClose={() => setVolunteerNotice("")}>
       <Typography>{volunteerNotice}</Typography>
       <Typography sx={{ mt: 1 }}>{VOLUNTEER_CREDIT_TIMING_MESSAGE}</Typography>

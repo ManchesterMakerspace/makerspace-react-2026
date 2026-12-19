@@ -11,11 +11,14 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import ListItemButton from "@mui/material/ListItemButton";
+import { Box, Button } from "@mui/material";
+import AppearanceMenu from "./AppearanceMenu";
+import BrandLogo from "./BrandLogo";
 import Divider from "@mui/material/Divider";
 import Chip from "@mui/material/Chip";
 import { ROLE_BADGE_COLORS } from "ui/common/statusColors";
 import MenuIcon from "@mui/icons-material/Menu";
+import EventIcon from "@mui/icons-material/Event";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import CampaignIcon from "@mui/icons-material/Campaign";
 import AddCardIcon from "@mui/icons-material/AddCard";
@@ -24,7 +27,6 @@ import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import { ScopedThunkDispatch, State as ReduxState } from "ui/reducer";
 import { logoutUserAction } from "ui/auth/actions";
 import { AuthMember } from "ui/auth/interfaces";
-import { memberIsAdmin, memberIsBoardMember, memberIsResourceManager } from "ui/member/utils";
 import { Routing, Whitelists } from "app/constants";
 import Help from "ui/common/Help";
 import ScanNfc, { NfcController } from 'ui/nfc/ScanNfc';
@@ -32,8 +34,6 @@ import NfcIcon from '@mui/icons-material/Nfc';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 import ScanQr, { QrController } from 'ui/qr/ScanQr';
 import { computeCapabilities } from 'app/permissions';
-
-const logoUrl = "/assets/FilledLaserableLogo.svg";
 
 interface OwnProps extends RouteComponentProps<any> {}
 interface StateProps {
@@ -60,7 +60,7 @@ const roleBadge = (currentUser: AuthMember): JSX.Element | null => {
         size="small"
         sx={theme => ({
           marginLeft: 1, height: 20, fontSize: 10,
-          backgroundColor: ROLE_BADGE_COLORS.admin(theme), color: theme.palette.common.white,
+          backgroundColor: ROLE_BADGE_COLORS.admin(theme), color: theme.palette.getContrastText(ROLE_BADGE_COLORS.admin(theme)),
           fontWeight: 700, letterSpacing: "0.05em"
         })}
       />
@@ -73,7 +73,7 @@ const roleBadge = (currentUser: AuthMember): JSX.Element | null => {
         size="small"
         sx={theme => ({
           marginLeft: 1, height: 20, fontSize: 10,
-          backgroundColor: ROLE_BADGE_COLORS.board_member(theme), color: theme.palette.common.white,
+          backgroundColor: ROLE_BADGE_COLORS.board_member(theme), color: theme.palette.getContrastText(ROLE_BADGE_COLORS.board_member(theme)),
           fontWeight: 700, letterSpacing: "0.05em"
         })}
       />
@@ -86,7 +86,7 @@ const roleBadge = (currentUser: AuthMember): JSX.Element | null => {
         size="small"
         sx={theme => ({
           marginLeft: 1, height: 20, fontSize: 10,
-          backgroundColor: ROLE_BADGE_COLORS.resource_manager(theme), color: theme.palette.common.white,
+          backgroundColor: ROLE_BADGE_COLORS.resource_manager(theme), color: theme.palette.getContrastText(ROLE_BADGE_COLORS.resource_manager(theme)),
           fontWeight: 700, letterSpacing: "0.05em"
         })}
       />
@@ -120,21 +120,18 @@ class Header extends React.Component<Props, State> {
   ) => {
     const match = this.props.location && this.props.location.pathname === path;
     return (
-      <Link key={id} id={id} to={path} style={{ outline: "none", textDecoration: "none", color: "unset" }} onClick={this.detachMenu}>
-        <ListItemButton selected={match} sx={{ py: 0.75, px: 2, gap: 1 }}>
-          {icon}{label}
-        </ListItemButton>
-      </Link>
+      <MenuItem component={Link} key={id} id={id} to={path} selected={match}
+        onClick={this.detachMenu} sx={{ py: 0.75, px: 2, gap: 1 }}>
+        {icon}{label}
+      </MenuItem>
     );
   }
 
   private renderLoginLink = () => {
     return (
-      <Link to={Routing.Login} style={{ outline: "none", textDecoration: "none", color: "unset" }}>
-        <ListItemButton sx={{ py: 0.75, px: 2 }}>
-          Already a member? Login
-        </ListItemButton>
-      </Link>
+      <Button component={Link} to={Routing.Login} sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}>
+        Already a member? Login
+      </Button>
     );
   }
 
@@ -145,33 +142,19 @@ class Header extends React.Component<Props, State> {
     const profileUrl = Routing.Profile.replace(Routing.PathPlaceholder.MemberId, currentUser.id);
     const settingsUrl = Routing.Settings.replace(Routing.PathPlaceholder.MemberId, currentUser.id);
 
-    const isAdmin = currentUser.isAdmin;
-    const isBoardMember = currentUser.isBoardMember;
-    const isRM = currentUser.isResourceManager;
+    const caps = computeCapabilities(currentUser);
 
-    // Access levels
-    const isAdminOrBoard = isAdmin || isBoardMember;
-    const isPrivileged   = isAdmin || isBoardMember || isRM;
-    const canManageShopFees    = isPrivileged;
-    const canManageCheckouts   = true;
-    const canManageVolunteer   = isPrivileged;
-    const canManageRentals     = isPrivileged;
-
-    // Privileged menu items — alphabetized
-    const privilegedItems: JSX.Element[] = [
+    // Everyday navigation, including self-service pages available to all members.
+    const navigationItems: JSX.Element[] = [
       this.renderMenuNavLink("/fix-tickets", "Fix Tickets", "fix-tickets", <CampaignIcon fontSize="small" />),
-      ...(computeCapabilities(currentUser).canIssueFobs ? [this.renderMenuNavLink(Routing.IssueFob, "Issue Fob", "issue-fob")] : []),
-      ...(isAdminOrBoard ? [this.renderMenuNavLink(Routing.Analytics, "Analytics", "analytics")] : []),
-      ...(isAdminOrBoard ? [this.renderMenuNavLink(Routing.AuditLog, "Audit Log", "audit-log")] : []),
-      ...(billingEnabled && isAdminOrBoard ? [this.renderMenuNavLink(Routing.Billing, "Billing", "billing")] : []),
-      ...(earnedMembershipEnabled && isAdminOrBoard ? [this.renderMenuNavLink(Routing.EarnedMemberships, "Earned Memberships", "earnedMembership")] : []),
-      ...(isPrivileged ? [this.renderMenuNavLink(Routing.Members, "Members", "members")] : []),
-      ...(isAdmin ? [this.renderMenuNavLink(Routing.SystemSettings, "Portal Settings", "system-settings")] : []),
-      ...(canManageRentals ? [this.renderMenuNavLink(Routing.AdminRentals, "Rentals", "rentals")] : []),
+      ...(caps.canIssueFobs ? [this.renderMenuNavLink(Routing.IssueFob, "Issue Fob", "issue-fob")] : []),
+      ...(earnedMembershipEnabled && caps.canManageEarnedMemberships ? [this.renderMenuNavLink(Routing.EarnedMemberships, "Earned Memberships", "earnedMembership")] : []),
+      ...(caps.canViewAllMembers ? [this.renderMenuNavLink(Routing.Members, "Members", "members")] : []),
+      ...(caps.canManageRentals ? [this.renderMenuNavLink(Routing.AdminRentals, "Rentals", "rentals")] : []),
       this.renderMenuNavLink(Routing.Reservations, "Reservations", "reservations"),
-      ...(canManageShopFees ? [this.renderMenuNavLink(Routing.ShopFees, "Shop Fees", "shop-fees")] : []),
-      ...(canManageCheckouts ? [this.renderMenuNavLink(Routing.ToolCheckouts, "Tool Checkouts", "tool-checkouts")] : []),
-      ...(canManageVolunteer ? [this.renderMenuNavLink(Routing.Volunteer, "Volunteer", "volunteer")] : []),
+      ...(caps.canManageShopFees ? [this.renderMenuNavLink(Routing.ShopFees, "Shop Fees", "shop-fees")] : []),
+      this.renderMenuNavLink(Routing.ToolCheckouts, "Tool Checkouts", "tool-checkouts"),
+      ...(caps.canReviewVolunteer ? [this.renderMenuNavLink(Routing.Volunteer, "Volunteer", "volunteer")] : []),
       this.renderMenuNavLink(
         Routing.Workshops,
         "Workshops",
@@ -180,7 +163,15 @@ class Header extends React.Component<Props, State> {
       ),
     ];
 
-    // Settings submenu items - shown when privilegedItems.length < 5
+    const administrativeItems: JSX.Element[] = [
+      ...(caps.canViewAnalytics ? [this.renderMenuNavLink(Routing.Analytics, "Analytics", "analytics")] : []),
+      ...(caps.canViewAuditLog ? [this.renderMenuNavLink(Routing.AuditLog, "Audit Log", "audit-log")] : []),
+      ...(billingEnabled && caps.canManageBilling ? [this.renderMenuNavLink(Routing.Billing, "Billing", "billing")] : []),
+      ...(caps.canViewEventbriteHistory ? [this.renderMenuNavLink(Routing.Eventbrite, "Events", "eventbrite", <EventIcon fontSize="small" />)] : []),
+      ...(caps.canViewPortalSettings ? [this.renderMenuNavLink(Routing.SystemSettings, "Portal Settings", "system-settings")] : []),
+    ];
+
+    // Settings submenu items - shown for the shorter member menu.
     const settingsSubRoutes = [
       { route: "security", label: "Security", id: "settings-submenu-security" },
     ];
@@ -192,17 +183,21 @@ class Header extends React.Component<Props, State> {
 
     return (
       <>
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
+        <Box sx={{ display: "flex", alignItems: "center", order: { xs: 1, sm: 0 },
+          width: { xs: "100%", sm: "auto" }, minWidth: 0, maxWidth: { sm: "45%" }, pb: { xs: 1, sm: 0 } }}>
           <Typography variant="body1" color="secondary">
             {currentUser.firstname} {currentUser.lastname}
           </Typography>
           {roleBadge(currentUser)}
-        </span>
+        </Box>
         <IconButton
           id="menu-button"
-          className="menu-button"
+          title="Menu"
           color="inherit"
           aria-label="Menu"
+          aria-haspopup="menu"
+          aria-controls={menuOpen ? "menu-appbar" : undefined}
+          aria-expanded={menuOpen}
           onClick={this.attachMenu}
         >
           <MenuIcon />
@@ -222,19 +217,19 @@ class Header extends React.Component<Props, State> {
           <MenuItem onClick={() => { this.detachMenu(); this.qrScanner.current?.start(); }} sx={{ gap: 1 }}>
             <QrCodeScannerIcon fontSize="small" />Scan QR
           </MenuItem>
-          {computeCapabilities(currentUser).canScanNfc && <MenuItem onClick={() => { this.detachMenu(); this.nfcScanner.current?.start(); }} sx={{ gap: 1 }}>
+          {caps.canScanNfc && <MenuItem onClick={() => { this.detachMenu(); this.nfcScanner.current?.start(); }} sx={{ gap: 1 }}>
             <NfcIcon fontSize="small" />SCAN NFC
           </MenuItem>}
           {billingEnabled && this.renderMenuNavLink(`${settingsUrl}/subscriptions`, "Subscriptions", "settings-submenu-subscriptions")}
           {billingEnabled && this.renderMenuNavLink(`${settingsUrl}/payment-methods`, "Payment Methods", "settings-submenu-payment-methods", <AddCardIcon fontSize="small" />)}
 
-          {/* Privileged section */}
-          {privilegedItems.length > 0 && <Divider />}
-          {privilegedItems}
+          {/* Everyday navigation */}
+          {navigationItems.length > 0 && <Divider />}
+          {navigationItems}
 
-          {/* Settings submenu - shown when privilegedItems.length < 5 */}
-          {privilegedItems.length < 5 && settingsItems.length > 0 && <Divider />}
-          {privilegedItems.length < 5 && settingsItems}
+          {/* Settings submenu - shown for the shorter member menu */}
+          {navigationItems.length < 5 && settingsItems.length > 0 && <Divider />}
+          {navigationItems.length < 5 && settingsItems}
 
           {/* Logout */}
           <Divider />
@@ -242,6 +237,10 @@ class Header extends React.Component<Props, State> {
             <ExitToAppIcon fontSize="small" />
             Logout
           </MenuItem>
+
+          {/* Administrative tools stay at the bottom, with no empty separator. */}
+          {administrativeItems.length > 0 && <Divider id="administrative-menu-divider" />}
+          {administrativeItems}
         </Menu>
         <ScanNfc ref={this.nfcScanner} hiddenTrigger />
         <ScanQr ref={this.qrScanner} />
@@ -259,14 +258,13 @@ class Header extends React.Component<Props, State> {
     const { currentUser, authRequesting, totpEnrollmentRequired } = this.props;
     return (
       <AppBar color="default" style={{ marginBottom: "1em" }} position="static" title="Manchester Makerspace">
-        <Toolbar>
-          <Typography variant="h6" color="inherit" className="flex">
-            <img src={logoUrl} alt="Manchester Makerspace" />
-          </Typography>
+        <Toolbar sx={{ flexWrap: "wrap" }}>
+          <Box sx={{ flex: 1, minWidth: 90 }}><BrandLogo header /></Box>
+          <AppearanceMenu />
           <Help />
           {currentUser.id
             ? (!totpEnrollmentRequired && this.renderHambMenu())
-            : (!authRequesting && this.renderLoginLink())
+            : (!authRequesting && this.props.location?.pathname !== Routing.Login && this.renderLoginLink())
           }
         </Toolbar>
       </AppBar>
@@ -279,7 +277,7 @@ const mapStateToProps = (state: ReduxState, _ownProps: OwnProps): StateProps => 
   return {
     currentUser,
     billingEnabled: !!permissions[Whitelists.billing] || false,
-    earnedMembershipEnabled: (memberIsAdmin(currentUser) || memberIsBoardMember(currentUser)) && !!permissions[Whitelists.earnedMembership] || false,
+    earnedMembershipEnabled: !!permissions[Whitelists.earnedMembership],
     authRequesting: isRequesting,
     totpEnrollmentRequired,
   };

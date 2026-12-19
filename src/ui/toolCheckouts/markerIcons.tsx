@@ -1,4 +1,7 @@
 import * as React from "react";
+import { common } from "@mui/material/colors";
+import { getContrastRatio } from "@mui/material/styles";
+import { KIND_COLORS } from "./locationKinds";
 import { renderToStaticMarkup } from "react-dom/server";
 import PlaceIcon from "@mui/icons-material/Place";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
@@ -41,13 +44,16 @@ export const markerIconLabel = (key?: string) => MARKER_ICONS.find(i => i.value 
 
 export const MARKER_SIZE = 32;
 
-// Static HTML for a Leaflet divIcon: a colored round badge with a white
-// glyph. Rendered once per marker, not a live React tree.
+// Leaflet inserts this static markup outside the React tree. Keep the shop's
+// calendar swatch, then choose the higher-contrast glyph on that swatch.
 export const markerHtml = (key: string | undefined, color: string, highlighted = false, selected = false) => {
   const Icon: React.ElementType = (key ? ICON_BY_KEY.get(key) : undefined) || PlaceIcon;
-  const glyph = renderToStaticMarkup(<Icon style={{ width: 20, height: 20, fill: "#fff" }} />);
+  const background = /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color) ? color : KIND_COLORS.area;
+  const fill = getContrastRatio(background, common.black) > getContrastRatio(background, common.white)
+    ? common.black : common.white;
+  const glyph = renderToStaticMarkup(<Icon style={{ width: 20, height: 20, fill }} />);
   const ring = highlighted
     ? '<span class="floor-map-ring"></span>'
     : selected ? '<span class="floor-map-ring floor-map-ring-selected"></span>' : "";
-  return `<div class="floor-map-marker" style="background:${color}">${glyph}</div>${ring}`;
+  return `<div class="floor-map-marker" style="background:${background}">${glyph}</div>${ring}`;
 };

@@ -14,10 +14,15 @@ describe("global authentication interception", () => {
     expect(shouldRedirectToLogin("/members/123")).toBe(true);
     expect(shouldRedirectToLogin("/reservations")).toBe(true);
     expect(shouldRedirectToLogin("/")).toBe(false);
+    expect(shouldRedirectToLogin("/tour")).toBe(false);
+    expect(shouldRedirectToLogin("/tour/")).toBe(false);
+    expect(shouldRedirectToLogin("/tourism")).toBe(true);
     expect(shouldRedirectToLogin("/login")).toBe(false);
     expect(shouldRedirectToLogin("/signup")).toBe(false);
     expect(shouldRedirectToLogin("/resetPassword")).toBe(false);
     expect(shouldRedirectToLogin("/auth/callback")).toBe(false);
+    // The emailed household invitation must reach its own page before anyone is signed in.
+    expect(shouldRedirectToLogin("/household/join")).toBe(false);
   });
 
   it("handles a 401 from an isolated Axios instance", async () => {
@@ -37,6 +42,17 @@ describe("global authentication interception", () => {
 
     expect(dispatch).toHaveBeenCalledWith({ type: "reset" });
     expect(dispatch).toHaveBeenCalledWith({ type: "AUTH/LOGOUT" });
+  });
+
+  it("allows anonymous session restoration to land on the tour", async () => {
+    window.history.replaceState({}, "", "/tour");
+    const dispatch = jest.fn();
+    const use = jest.fn();
+    setGlobalDispatch(dispatch);
+    attachGlobalAuthInterceptor({ interceptors: { response: { use } } } as any);
+    const error = { config: { url: "/api/members/sign_in" }, response: { status: 401 } };
+    await expect(use.mock.calls[0][1](error)).rejects.toBe(error);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("leaves Firebase login 401 responses for the login flow to handle", async () => {

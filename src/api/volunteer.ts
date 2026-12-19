@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { ApiDataResponse, ApiErrorResponse } from 'makerspace-ts-api-client';
-import { VolunteerCredit, VolunteerTask, VolunteerEvent, VolunteerSummary } from 'app/entities/volunteer';
+import { VolunteerCredit, VolunteerTask, VolunteerEvent, VolunteerSummary, VolunteerClaimReview } from 'app/entities/volunteer';
 import { attachGlobalAuthInterceptor } from 'ui/common/globalAuthInterceptor';
+import { apiErrorMessage } from 'ui/common/apiErrors';
 
 const wrapHeaders = (axiosHeaders: any) => ({
   get: (key: string) => axiosHeaders[key.toLowerCase()] ?? null,
@@ -20,9 +21,12 @@ const buildResponse = async <T>(
   } catch (err) {
     const responseError = err.response?.data?.error;
     const error = err.response
-      ? typeof responseError === 'string'
-        ? { message: responseError }
-        : responseError || { message: err.response.data?.message || (typeof err.response.data === 'string' ? err.response.data : err.message) }
+      ? {
+        ...(responseError && typeof responseError === 'object' && !Array.isArray(responseError) ? responseError : {}),
+        message: typeof err.response.data === 'string'
+          ? err.response.data
+          : apiErrorMessage(err.response.data, err.message),
+      }
       : { message: err.message };
     return { error, response: err.response } as unknown as ApiErrorResponse;
   }
@@ -120,8 +124,10 @@ export const adminCreateVolunteerTask = ({ body }: { body: Partial<VolunteerTask
     credit_value: body.creditValue,
     shop_id:      body.shopId || null,
     prerequisite_tool_ids: body.prerequisiteToolIds || [],
+    affected_tool_ids: body.affectedToolIds || [],
     status:       body.status || 'available',
     days:         body.days ?? null,
+    day_of_week:  body.dayOfWeek ?? null,
   }));
 
 export const adminUpdateVolunteerTask = ({ id, body }: { id: string; body: Partial<VolunteerTask> & { days?: number | null } }) =>
@@ -130,22 +136,24 @@ export const adminUpdateVolunteerTask = ({ id, body }: { id: string; body: Parti
     description:  body.description,
     credit_value: body.creditValue,
     ...(body.shopId !== undefined && { shop_id: body.shopId || null }),
-    prerequisite_tool_ids: body.prerequisiteToolIds || [],
+    ...(body.prerequisiteToolIds !== undefined && { prerequisite_tool_ids: body.prerequisiteToolIds }),
+    ...(body.affectedToolIds !== undefined && { affected_tool_ids: body.affectedToolIds }),
     status:       body.status,
     ...(body.days !== undefined && { days: body.days }),
+    ...(body.dayOfWeek !== undefined && { day_of_week: body.dayOfWeek }),
   }));
 
-export const adminCompleteVolunteerTask = ({ id }: { id: string }) =>
-  buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/complete`));
+export const adminCompleteVolunteerTask = ({ id, claimToken }: { id: string; claimToken?: string }) =>
+  buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/complete`, { claim_token: claimToken }));
 
 export const adminCancelVolunteerTask = ({ id }: { id: string }) =>
   buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/cancel`));
 
-export const adminReleaseVolunteerTask = ({ id, reason }: { id: string; reason: string }) =>
-  buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/release`, { reason }));
+export const adminReleaseVolunteerTask = ({ id, reason, claimToken }: { id: string; reason: string; claimToken?: string }) =>
+  buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/release`, { reason, claim_token: claimToken }));
 
-export const adminRejectPendingVolunteerTask = ({ id, reason }: { id: string; reason: string }) =>
-  buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/reject_pending`, { reason }));
+export const adminRejectPendingVolunteerTask = ({ id, reason, claimToken }: { id: string; reason: string; claimToken?: string }) =>
+  buildResponse<VolunteerTask>(api.post(`/api/admin/volunteer_tasks/${id}/reject_pending`, { reason, claim_token: claimToken }));
 
 /** Clear next_available on a recurring task so it becomes immediately claimable. */
 export const adminResetTaskCooldown = ({ id }: { id: string }) =>
@@ -194,3 +202,9 @@ export const adminRemoveEventAttendee = ({ id, memberId }: { id: string; memberI
 
 export const adminDeleteVolunteerEvent = ({ id }: { id: string }) =>
   buildResponse<{}>(api.delete(`/api/admin/volunteer_events/${id}`));
+
+export const listVolunteerReviews = async () =>
+  (await api.get<VolunteerClaimReview[]>('/api/volunteer/task_reviews')).data;
+
+export const decideVolunteerReview = (claim: VolunteerClaimReview, decision: string, reason: string) =>
+  api.post(`/api/volunteer/task_reviews/${claim.id}/decision`, { decision, reason, claim_token: claim.claimToken });

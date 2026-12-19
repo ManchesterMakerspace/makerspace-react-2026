@@ -46,13 +46,14 @@ const ChangePaymentMethodModal: React.FC<Props> = ({ subscription: { id: subscri
         id="subscription-option-payment-method"
         color="primary"
         variant="contained"
-        disabled={isRequesting || !!error}
+        disabled={isRequesting}
         label={label || "Change Payment Method"}
         onClick={openModal}
       />
       {isOpen && (
         <FormModal
           id="change-payment-method"
+          title={label || "Change Payment Method"}
           isOpen={true}
           closeHandler={closeModal}
           onSubmit={onSubmit}

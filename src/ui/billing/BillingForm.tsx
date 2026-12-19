@@ -224,8 +224,9 @@ export class BillingFormComponent extends React.Component<OwnProps, State>{
             </FormControl>
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.planId.label}</FormLabel>
+            <FormLabel htmlFor="billing-option-plan">{fields.planId.label}</FormLabel>
             <Select
+              id="billing-option-plan"
               name={fields.planId.name}
               value={option && option.planId}
               onChange={this.updatePlanId}
@@ -238,8 +239,9 @@ export class BillingFormComponent extends React.Component<OwnProps, State>{
             </Select>
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.discountId.label}</FormLabel>
+            <FormLabel htmlFor="billing-option-discount">{fields.discountId.label}</FormLabel>
             <Select
+              id="billing-option-discount"
               name={fields.discountId.name}
               value={option && option.discountId}
               fullWidth
@@ -292,6 +294,19 @@ export class BillingFormComponent extends React.Component<OwnProps, State>{
               label={fields.quantity.label}
               name={fields.quantity.name}
               placeholder={fields.quantity.placeholder}
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <TextField
+              fullWidth
+              type="number"
+              value={option && option.householdSize}
+              disabled={isRequesting}
+              label={fields.householdSize.label}
+              name={fields.householdSize.name}
+              placeholder={fields.householdSize.placeholder}
+              helperText="A household plan lets the primary member invite this many adults in total, themselves included."
+              slotProps={{ htmlInput: { min: 1 } }}
             />
           </Grid>
           <Grid size={{ xs: 12 }}>

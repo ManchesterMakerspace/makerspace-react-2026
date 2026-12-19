@@ -29,6 +29,8 @@ const buildResponse = async <T>(request: Promise<any>) => {
 };
 
 export interface JobStatus {
+  snapshot_at?: string;
+  refresh_error?: string;
   key: string;
   task: string;
   last_run_at: string | null;
@@ -36,12 +38,14 @@ export interface JobStatus {
 }
 
 export interface SlackSettings {
+  slack_channel_upcoming_events?: string;
   slack_channel_treasurer: string;
   slack_channel_rm: string;
   slack_channel_admin: string;
   slack_channel_logs: string;
   slack_channel_tickets: string;
   slack_channel_new_members: string;
+  slack_channel_membership?: string;
   volunteer_pending_slack_channel: string;
   channel_cache: {
     available: boolean;
@@ -107,6 +111,8 @@ export interface SystemConfigData {
     signup_lockout_enabled: boolean;
     fob_reminder_enabled: boolean;
     signup_reminder_enabled: boolean;
+    weekly_membership_report_enabled: boolean;
+    weekly_usage_report_enabled: boolean;
   };
   jobs: JobStatus[];
   slack: SlackSettings;
@@ -198,3 +204,28 @@ export const getBraintreeDiscounts = () =>
   buildResponse<BraintreeDiscount[]>(
     api.get('/api/billing/discounts', { params: { types: ['volunteer'] } })
   );
+
+export interface StationGrant {
+  shop_id: string;
+  whole_shop: boolean;
+  tool_ids: string[];
+}
+export interface WelcomePiStation {
+  id: string;
+  name: string;
+  revision: number;
+  grants: StationGrant[];
+  created_at: string;
+  modified_at: string;
+}
+
+const stationsUrl = '/api/admin/welcomepi_stations';
+export const stationApi = {
+  list: async () => (await api.get<WelcomePiStation[]>(stationsUrl)).data,
+  create: (name: string, token: string, grants: StationGrant[]) => api.post(stationsUrl, { name, token, grants }),
+  update: (s: WelcomePiStation, name: string, grants: StationGrant[]) =>
+    api.patch(`${stationsUrl}/${s.id}`, { revision: s.revision, name, grants }),
+  rotate: (s: WelcomePiStation, token: string) =>
+    api.post(`${stationsUrl}/${s.id}/replace_token`, { revision: s.revision, token }),
+  remove: (s: WelcomePiStation) => api.delete(`${stationsUrl}/${s.id}`, { data: { revision: s.revision } }),
+};

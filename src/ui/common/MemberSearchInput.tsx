@@ -135,7 +135,7 @@ const MemberSearchInput: React.FC<Props> = ({
       isClearable
       name={name}
       id={name}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel || placeholder || "Search members"}
       value={selection && selection.value ? selection : undefined}
       placeholder={placeholder}
       onChange={updateSelection}

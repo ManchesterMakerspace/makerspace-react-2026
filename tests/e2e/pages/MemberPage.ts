@@ -6,13 +6,14 @@ export class MemberPage {
 
   async gotoOwnProfile(): Promise<void> {
     await this.page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await this.page.getByRole('link', { name: 'My Profile', exact: true }).click();
+    await this.page.getByRole('menu').getByRole('menuitem', { name: 'My Profile', exact: true }).click();
     await this.waitForProfile();
   }
 
   async waitForProfile(): Promise<void> {
     await this.page.waitForURL(/\/members\//, { timeout: 30_000 });
-    await this.page.locator('#member-detail-type').waitFor({ state: 'attached', timeout: 30_000 });
+    // Membership status is present even when billing hides Membership Type.
+    await this.page.locator('#member-detail-status').waitFor({ state: 'attached', timeout: 30_000 });
   }
 
   async reloadProfile(): Promise<void> {
@@ -91,8 +92,9 @@ export class MemberPage {
   }
 
   async submitFobModal(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Submit' }).click();
-    await this.page.waitForTimeout(1000);
+    const dialog = this.page.getByRole('dialog', { name: 'Register New Fob' });
+    await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await this.reloadProfile();
   }
 
@@ -100,15 +102,15 @@ export class MemberPage {
 
   async goToMembersList(): Promise<void> {
     await this.page.getByRole('button', { name: 'Menu' }).click();
-    await this.page.getByRole('link', { name: 'Members', exact: true }).click();
+    await this.page.getByRole('menu').getByRole('menuitem', { name: 'Members', exact: true }).click();
     await this.page.waitForURL(/\/members$/, { timeout: 15_000 });
   }
 
   async searchMembers(query: string): Promise<void> {
-    const searchBox = this.page.getByRole('textbox', { name: 'Search...' });
+    const searchBox = this.page.getByRole('textbox', { name: 'Search', exact: true });
     // Wait for search input to be enabled — it's disabled while members table loads
     await searchBox.waitFor({ state: 'visible', timeout: 15_000 });
-    await expect(searchBox).toBeEnabled({ timeout: 10_000 });
+    await expect(searchBox).toBeEnabled();
     // Uncheck "View only current members" so expired/non-active members appear in results
     const currentMembersCheckbox = this.page.getByRole('checkbox', { name: 'View only current members' });
     if (await currentMembersCheckbox.isChecked({ timeout: 3_000 }).catch(() => false)) {
@@ -143,19 +145,28 @@ export class MemberPage {
   }
 
   async saveAdminMemberForm(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Save' }).click();
-    await this.page.waitForTimeout(2000);
-    // If SMTP error dialog is still open, dismiss it — member IS created despite the error
-    const cancelBtn = this.page.getByRole('button', { name: 'Cancel' });
-    if (await cancelBtn.isVisible({ timeout: 2_000 })) await cancelBtn.click();
-    await this.page.waitForTimeout(500);
+    const dialog = this.page.getByRole('dialog', { name: 'Create New Member' });
+    const [response] = await Promise.all([
+      this.page.waitForResponse(response =>
+        response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/admin/members'
+      ),
+      dialog.getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    // The member can be persisted before the signup email fails.
+    if (response.status() === 500) {
+      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    } else {
+      expect(response.ok()).toBe(true);
+    }
+    await expect(dialog).toBeHidden();
   }
 
   async setExpirationDate(dateStr: string): Promise<void> {
     // dateStr format: YYYY-MM-DD
     await this.page.getByRole('button', { name: 'Edit' }).click();
     await this.page.waitForSelector('[role="dialog"]', { timeout: 10_000 });
-    await this.page.getByRole('textbox', { name: 'Expiration Date' }).fill(dateStr);
+    await this.page.getByLabel('Expiration Date').fill(dateStr);
+    await this.page.locator('select[name="renewalReason"]').selectOption('complimentary');
     await this.page.getByRole('button', { name: 'Save' }).click();
     await this.page.waitForSelector('[role="dialog"]', { state: 'hidden', timeout: 15_000 });
     await this.reloadProfile();

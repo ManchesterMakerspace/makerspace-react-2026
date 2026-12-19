@@ -166,7 +166,7 @@ class ReportRequirementFieldset extends React.Component<OwnProps, State> {
     return (
       <Grid size={{ xs: 12 }}>
         <FormLabel component="legend">{fields.memberId.label}</FormLabel>
-        <MemberSearchInput
+        <MemberSearchInput ariaLabel={fields.memberId.label}
           disabled={disabled}
           placeholder={fields.memberId.placeholder}
           name={fieldName}
@@ -196,7 +196,7 @@ class ReportRequirementFieldset extends React.Component<OwnProps, State> {
             <Grid container spacing={3}>
               <Grid size={{ xs: 12 }}>
                 <FormLabel>{fields.reportedCount.label}</FormLabel>
-                <Select
+                <Select inputProps={{ "aria-label": fields.reportedCount.label }}
                   fullWidth
                   required
                   value={reportRequirement && reportRequirement.reportedCount || 0}
@@ -222,7 +222,7 @@ class ReportRequirementFieldset extends React.Component<OwnProps, State> {
                   <ButtonRow
                     actionButtons={[
                       {
-                        color: "default",
+                        color: "primary",
                         id: `${requirementFormId}-add-member-row`,
                         variant: "outlined",
                         onClick: this.addMemberRow,

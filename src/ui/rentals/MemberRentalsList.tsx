@@ -145,16 +145,16 @@ const MemberRentalsList: React.FC<{ member: Member; onUpdate?: () => void }> = (
         if (status === RentalStatus.Denied) {
           const reason = getDenialReason(row);
           return (
-            <Tooltip title={`Reason: ${reason}`} placement="top">
-              <span><StatusLabel label="Denied" color={Status.Danger} /></span>
+            <Tooltip describeChild title={`Reason: ${reason}`} placement="top">
+              <span tabIndex={0}><StatusLabel label="Denied" color={Status.Danger} /></span>
             </Tooltip>
           );
         }
 
         if (status === RentalStatus.AwaitingVerification) {
           return (
-            <Tooltip title="Waiting for staff to check that the space is empty before it is released" placement="top">
-              <span><StatusLabel label={RentalStatusDisplay[status]} color={statusColor(status)} /></span>
+            <Tooltip describeChild title="Waiting for staff to check that the space is empty before it is released" placement="top">
+              <span tabIndex={0}><StatusLabel label={RentalStatusDisplay[status]} color={statusColor(status)} /></span>
             </Tooltip>
           );
         }
@@ -177,7 +177,7 @@ const MemberRentalsList: React.FC<{ member: Member; onUpdate?: () => void }> = (
     <Grid container spacing={3}>
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="flex-end" alignItems="center" style={{ marginBottom: 8 }}>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {selectedRental && isCancellable && (
               <Button variant="outlined" color="secondary"
                 onClick={() => openCancel(selectedRental)}>
@@ -227,10 +227,10 @@ const MemberRentalsList: React.FC<{ member: Member; onUpdate?: () => void }> = (
           <ErrorMessage error={activeError} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeModal}>Keep Rental</Button>
-          <Button color="secondary" variant="contained" onClick={() => setCancelStep("vacated")}>
+          <Button color="error" variant="contained" onClick={() => setCancelStep("vacated")}>
             Yes, Cancel
           </Button>
+          <Button onClick={closeModal}>Keep Rental</Button>
         </DialogActions>
       </Dialog>
 
@@ -245,26 +245,26 @@ const MemberRentalsList: React.FC<{ member: Member; onUpdate?: () => void }> = (
               <>Have you already removed your belongings from rental <strong>{cancelTarget?.number}</strong>?</>
             )}
           </Typography>
-          <Typography variant="body2" style={{ marginTop: "8px", padding: "10px", backgroundColor: "#f5f5f5", borderRadius: "4px" }}>
+          <Typography variant="body2" sx={{ mt: 1, p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
             <strong>Yes</strong> — {asAdmin
               ? "The rental will end immediately and the space will be available for other members."
               : "Staff will check that the space is empty, then your rental ends and the space is available for other members."}
           </Typography>
-          <Typography variant="body2" style={{ marginTop: "8px", padding: "10px", backgroundColor: "#f5f5f5", borderRadius: "4px" }}>
+          <Typography variant="body2" sx={{ mt: 1, p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
             <strong>No</strong> — {asAdmin ? "The rental" : "Your rental"} will remain active until <strong>{expiryDisplay}</strong>. Please ensure {asAdmin ? `${memberName} has` : "you have"} vacated by then.
           </Typography>
           <ErrorMessage error={activeError} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeModal} disabled={isRequesting2}>Back</Button>
-          <Button variant="outlined" color="secondary" disabled={isRequesting2}
-            onClick={() => handleVacated(false)}>
-            {isRequesting2 ? "Processing..." : "No, Not Yet"}
-          </Button>
           <Button variant="contained" color="secondary" disabled={isRequesting2}
             onClick={() => handleVacated(true)}>
             {isRequesting2 ? "Processing..." : asAdmin ? "Yes, They Have Vacated" : "Yes, I Have Vacated"}
           </Button>
+          <Button variant="outlined" color="secondary" disabled={isRequesting2}
+            onClick={() => handleVacated(false)}>
+            {isRequesting2 ? "Processing..." : "No, Not Yet"}
+          </Button>
+          <Button onClick={closeModal} disabled={isRequesting2}>Back</Button>
         </DialogActions>
       </Dialog>
 
@@ -287,11 +287,11 @@ const MemberRentalsList: React.FC<{ member: Member; onUpdate?: () => void }> = (
           <ErrorMessage error={activeError} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeModal} disabled={isRequesting2}>Cancel</Button>
           <Button variant="contained" color="secondary" disabled={isRequesting2}
             onClick={handleMarkVacated}>
             {isRequesting2 ? "Processing..." : asAdmin ? "Confirm Member Has Vacated" : "Yes, I Have Vacated"}
           </Button>
+          <Button onClick={closeModal} disabled={isRequesting2}>Cancel</Button>
         </DialogActions>
       </Dialog>
 
@@ -308,11 +308,11 @@ const MemberRentalsList: React.FC<{ member: Member; onUpdate?: () => void }> = (
           <ErrorMessage error={activeError} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeModal} disabled={isRequesting2}>Cancel</Button>
           <Button variant="contained" color="secondary" disabled={isRequesting2}
             onClick={handleVerifyVacated}>
             {isRequesting2 ? "Processing..." : "Verify Vacated"}
           </Button>
+          <Button onClick={closeModal} disabled={isRequesting2}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Grid>

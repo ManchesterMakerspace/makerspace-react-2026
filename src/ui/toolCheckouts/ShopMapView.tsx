@@ -8,6 +8,7 @@ import { useCheckoutCatalog } from "./CheckoutCatalog";
 import useReadTransaction from "ui/hooks/useReadTransaction";
 import { listLocations } from "api/locations";
 import { listGoogleCalendarColors } from "api/toolCheckouts";
+import { KIND_COLORS } from "./locationKinds";
 import { FALLBACK_COLORS } from "./ShopColorField";
 import { FULL_FLOOR_BOX, floorLabel, sortFloors, centroid } from "./floorMapGeometry";
 import FloorMap, { MapShape, MapMarker } from "./FloorMap";
@@ -56,7 +57,7 @@ const ShopMapView: React.FC = () => {
 
   const colorOf = React.useCallback((shopId: string) => {
     const owner = shops.find(s => s.id === shopId);
-    return (owner?.colorId && shopColors[owner.colorId]) || "#1976d2";
+    return (owner?.colorId && shopColors[owner.colorId]) || KIND_COLORS.area;
   }, [shops, shopColors]);
 
   const onFloor = React.useMemo(() => topLevel.filter(l => floorOf(l) === floorName), [topLevel, floorOf, floorName]);
@@ -106,11 +107,11 @@ const ShopMapView: React.FC = () => {
           label={`All shops, ${floorLabel(floorName)}`} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 12 }}>
           {shopsOnFloor.map(s => (
-            <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{
-                width: 14, height: 14, borderRadius: 3,
+                width: 14, height: 14, borderRadius: 4,
                 background: colorOf(s.id),
-                border: "1px solid rgba(0,0,0,.2)", display: "inline-block",
+                border: "1px solid var(--color-text-secondary)", display: "inline-block",
               }} />
               <Typography variant="caption">{s.name}</Typography>
             </div>
