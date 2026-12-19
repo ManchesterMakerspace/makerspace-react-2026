@@ -106,6 +106,112 @@ async function widths(page, label) {
   }
 }
 
+async function checkActiveFobs(context) {
+  const { page, errors } = await fixture(context, '/admin/analytics', { logged: true });
+  await page.route('**/api/admin/analytics/active_fobs', r => r.fulfill({ json: {
+    total: 3, asOf: new Date().toISOString(),
+    reasons: [
+      { reason: 'braintree_prepaid', count: 1, estimated: 0 },
+      { reason: 'cash_check', count: 1, estimated: 1 },
+      { reason: 'subscription', count: 1, estimated: 0 },
+    ],
+    dates: [
+      { date: '2028-07-01', activeMember: 1, nonMember: 0 },
+      { date: '2028-08-01', activeMember: 1, nonMember: 1 },
+    ],
+  } }));
+  let request, body;
+  await page.route(/\/api\/members(\?|$)/, r => {
+    request = new URL(r.request().url());
+    return r.fulfill({ json: [member], headers: { 'total-items': '1' } });
+  });
+  await page.route('**/api/admin/members/testmember1', r => {
+    body = r.request().postDataJSON();
+    return r.fulfill({ json: member });
+  });
+  await page.locator('#analytics-tab-fobs').click();
+  await page.getByText('View expiration data').waitFor();
+  await page.getByText('Braintree non-recurring pre-paid', { exact: true }).waitFor();
+  await page.getByText('Cash/check', { exact: true }).waitFor();
+  await widths(page, 'active-fobs');
+  const reasonLink = page.getByRole('link', { name: /Cash\/check/ });
+  await reasonLink.click();
+  await page.getByText('Active fobs · Cash/check').waitFor();
+  await page.locator('tbody input[type=checkbox]').first().waitFor();
+  assert.equal(request.searchParams.get('fobReason'), 'cash_check');
+  assert.equal(request.searchParams.has('fobExpiresOn'), false);
+  await page.goBack();
+  await page.getByRole('link', { name: /Braintree non-recurring/ }).press('Enter');
+  await page.getByText('Active fobs · Braintree non-recurring pre-paid').locator('..').press('Delete');
+  await page.getByText('View only current members').waitFor();
+  assert.equal(new URL(page.url()).searchParams.has('fobReason'), false);
+  await page.goBack();
+  await page.goBack();
+  const dots = page.locator('.recharts-line-dot');
+  await dots.first().hover({ position: { x: 4, y: 3 } });
+  await page.getByText('nonMember: 0', { exact: true }).waitFor();
+  await dots.last().hover();
+  await page.getByText('nonMember: 1', { exact: true }).waitFor();
+  await page.getByText('ActiveMember: 1', { exact: true }).waitFor();
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.getByText('Fobs expiring 2028-08-01').waitFor();
+  await page.locator('tbody input[type=checkbox]').first().click();
+  assert.equal(request.searchParams.get('fobExpiresOn'), '2028-08-01');
+  await page.locator('#members-list-renew').click();
+  await page.locator('#renewal-term').selectOption('1');
+  await page.locator('#renewal-form-submit').click();
+  await page.getByText('Select a renewal reason.').waitFor();
+  await page.locator('select[name=renewalReason]').selectOption('other');
+  await page.locator('textarea[name=renewalReasonDescription]').fill('  example  ');
+  await page.locator('#renewal-form-submit').click();
+  await page.locator('[role=dialog]').waitFor({ state: 'hidden' });
+  assert.equal(body.renewalReasonDescription, 'example');
+  await page.goBack();
+  await page.getByText('View expiration data').click();
+  await page.locator('a[href*="fobExpiresOn"]').first().focus();
+  await page.keyboard.press('Enter');
+  await page.getByText('Fobs expiring 2028-07-01').waitFor();
+  await page.getByText('Fobs expiring 2028-07-01').locator('..').press('Delete');
+  await page.getByText('View only current members').waitFor();
+  await page.goto(origin + '/members/testmember1');
+  await page.locator('#member-detail-open-edit-modal').click();
+  await page.getByLabel('Expiration Date').fill('2030-01-03');
+  await page.locator('select[name=renewalReason]').selectOption('complimentary');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[role=dialog]').waitFor({ state: 'hidden' });
+  assert.equal(body.renewalReason, 'complimentary');
+  assert.equal(body.expirationTime, Date.parse('2030-01-03T05:00:00Z'));
+  await page.locator('#member-detail-open-edit-modal').click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[role=dialog]').waitFor({ state: 'hidden' });
+  assert.equal(body.expirationTime, undefined);
+  assert.equal(body.renewalReason, undefined);
+
+  // Delay the profile response on a cold load. The inline form must start with the retrieved data.
+  let releaseProfile;
+  const pendingProfile = new Promise(resolve => { releaseProfile = resolve; });
+  await page.route('**/api/members/testmember1', async r => {
+    await pendingProfile;
+    await r.fulfill({ json: { ...member, firstname: 'Loaded' } });
+  });
+  await page.goto(origin + '/members/testmember1/settings/profile');
+  await page.locator('#settings-profile').waitFor();
+  const firstName = page.locator('#member-form-firstname');
+  assert.equal(await firstName.count(), 0);
+  releaseProfile();
+  await firstName.waitFor();
+  assert.equal(await firstName.inputValue(), 'Loaded');
+  assert.equal(await page.locator('#member-form-role').inputValue(), 'admin');
+  assert.ok(await page.locator('#member-form-contract').isChecked());
+  assert.ok(await page.locator('#member-form-subscription').isChecked());
+  await firstName.fill('Unsaved');
+  await page.locator('#settings-profile').click();
+  assert.equal(await firstName.inputValue(), 'Unsaved');
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined) });
@@ -191,6 +297,7 @@ async function widths(page, label) {
       await widths(result.page, label + '-light');
       await result.page.close();
     }
+    await checkActiveFobs(context);
     console.log('Appearance checks passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

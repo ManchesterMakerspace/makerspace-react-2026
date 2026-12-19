@@ -85,10 +85,10 @@
   },
   "admin-analytics": {
     "role": "Admin",
-    "portalPaths": ["/admin/analytics"],
-    "apiRoutes": ["GET /api/admin/analytics/member_growth", "GET /api/admin/analytics/member_losses", "GET /api/admin/analytics/active_members", "GET /api/admin/analytics/volunteer_summary", "GET /api/admin/space_usage", "GET /api/admin/space_usage/date_range"],
+    "portalPaths": ["/admin/analytics", "/members?fobReason=:reason"],
+    "apiRoutes": ["GET /api/admin/analytics/member_growth", "GET /api/admin/analytics/member_losses", "GET /api/admin/analytics/active_members", "GET /api/admin/analytics/active_fobs", "GET /api/members", "GET /api/admin/analytics/volunteer_summary", "GET /api/admin/space_usage", "GET /api/admin/space_usage/date_range"],
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
-    "steps": ["Open Analytics", "Volunteer", "Space Usage"]
+    "steps": ["Open Analytics", "Active Fobs", "Volunteer", "Space Usage"]
   },
   "admin-billing": {
     "role": "Admin",
