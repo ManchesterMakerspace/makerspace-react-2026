@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Chip from '@mui/material/Chip';
+import { fobReasonLabel } from './renewalReasons';
 import Grid from "@mui/material/Grid";
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
@@ -231,9 +232,10 @@ const MembersList: React.FC = () => {
   const navigate = useNavigate();
   const [query, setQuery] = useSearchParams();
   const fobExpiresOn = query.get('fobExpiresOn');
+  const fobReason = query.get('fobReason');
   const { params, setParam, changePage } = useQueryContext();
-  const clearDate = () => {
-    query.delete('fobExpiresOn');
+  const clearFobFilter = (key: 'fobExpiresOn' | 'fobReason') => {
+    query.delete(key);
     setQuery(query);
     changePage(0);
     setSelectedId(undefined);
@@ -260,7 +262,7 @@ const MembersList: React.FC = () => {
 
   const { isRequesting, data: members = [], response, refresh, error } = useReadTransaction(
     listMembersWithDeleted,
-    { ...params, ...(fobExpiresOn && { fobExpiresOn }) }
+    { ...params, ...(fobExpiresOn && { fobExpiresOn }), ...(fobReason && { fobReason }) }
   );
 
   const onRenew = React.useCallback(() => { refresh(); }, [refresh]);
@@ -275,7 +277,11 @@ const MembersList: React.FC = () => {
           <Grid>
             <CreateMember onCreate={onCreate} />
             <RenewMember member={selectedMember} onRenew={onRenew} />
-            {fobExpiresOn ? <Chip sx={{ m: 1 }} label={`Fobs expiring ${fobExpiresOn}`} onDelete={clearDate} /> : <>
+            {fobExpiresOn && <Chip sx={{ m: 1 }} label={`Fobs expiring ${fobExpiresOn}`}
+              onDelete={() => clearFobFilter('fobExpiresOn')} />}
+            {fobReason && <Chip sx={{ m: 1, maxWidth: '95%', height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 1 } }}
+              label={`Active fobs · ${fobReasonLabel(fobReason)}`} onDelete={() => clearFobFilter('fobReason')} />}
+            {!fobExpiresOn && !fobReason && <>
             <FormControlLabel
               control={<Checkbox color='primary' value='true' checked={!!params.currentMembers} onChange={updateFilter} />}
               label='View only current members'

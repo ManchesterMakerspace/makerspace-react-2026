@@ -110,6 +110,9 @@ export async function expectNoCrash(page: Page): Promise<void> {
 
 export async function gotoSmokePage(page: Page, path: string, text: string | RegExp): Promise<void> {
   await page.goto(path);
+  if (path.endsWith('/settings/profile')) {
+    await expect(page.locator('#member-form-firstname')).toHaveValue(/\S/);
+  }
   await expect(page).toHaveURL(url => url.pathname === path || url.pathname.startsWith(`${path}/`));
   await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   await expectNoCrash(page);
@@ -121,6 +124,20 @@ export async function checkSmokeTab(page: Page, tab: SmokeTab): Promise<void> {
   await expect(control).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(tab.ready)).toBeVisible();
   if (tab.alsoReady) await expect(page.locator(tab.alsoReady)).toBeVisible();
+  if (tab.label === 'Active Fobs' && await page.getByText('Active fobs by reason').isVisible()) {
+    const bar = page.locator('a[href*="fobReason="]').first();
+    await expect(bar).toBeVisible();
+    const reason = new URL(await bar.getAttribute('href'), page.url()).searchParams.get('fobReason');
+    const response = page.waitForResponse(r => {
+      const url = new URL(r.url());
+      return url.pathname === '/api/members' && url.searchParams.get('fobReason') === reason;
+    });
+    await bar.click();
+    expect((await response).ok()).toBeTruthy();
+    await expect(page.getByText(/^Active fobs · /)).toBeVisible();
+    await page.goBack();
+    await expect(bar).toBeVisible();
+  }
   await expectNoCrash(page);
 }
 

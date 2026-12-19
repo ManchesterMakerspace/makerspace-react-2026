@@ -11,6 +11,15 @@ export const manualReasons = {
   other: 'Other',
 };
 
+const fobReasons: Record<string, string> = {
+  ...manualReasons, subscription: 'Subscription', earned: 'Earned membership',
+  braintree_prepaid: 'Braintree non-recurring pre-paid', cash_check: 'Cash/check',
+  legacy_manual: 'Manual change, reason unknown', unrecorded: 'Unrecorded',
+};
+
+export const fobReasonLabel = (reason: string) =>
+  Object.prototype.hasOwnProperty.call(fobReasons, reason) ? fobReasons[reason] : reason;
+
 // Form walks its children to bind named inputs, so return the fields directly.
 export function reasonFields(reason: string, onChange: (value: string) => void) {
   return <Stack spacing={2} sx={{ mt: 2 }}>

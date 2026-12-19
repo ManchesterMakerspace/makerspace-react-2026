@@ -67,7 +67,8 @@ describe("Analytics", () => {
     await render('light');
     await act(async () => host.querySelector<HTMLButtonElement>('#analytics-tab-fobs')!.click());
     expect(host.textContent).toContain('Braintree non-recurring pre-paid');
-    expect(host.textContent).toContain('Cash/check1 (1 estimated)');
+    expect(host.querySelector('a[href="/members?fobReason=cash_check"]')?.textContent).toContain('Cash/check1 (1 estimated)');
+    expect(host.querySelectorAll('a[href*="fobReason="]')).toHaveLength(3);
     expect(host.textContent).toContain('Subscription');
     expect(host.textContent).not.toContain('Other paid membership');
     const link = host.querySelector('a[href="/members?fobExpiresOn=2027-08-01"]');

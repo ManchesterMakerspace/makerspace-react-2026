@@ -134,6 +134,19 @@ async function checkActiveFobs(context) {
   await page.getByText('Braintree non-recurring pre-paid', { exact: true }).waitFor();
   await page.getByText('Cash/check', { exact: true }).waitFor();
   await widths(page, 'active-fobs');
+  const reasonLink = page.getByRole('link', { name: /Cash\/check/ });
+  await reasonLink.click();
+  await page.getByText('Active fobs · Cash/check').waitFor();
+  await page.locator('tbody input[type=checkbox]').first().waitFor();
+  assert.equal(request.searchParams.get('fobReason'), 'cash_check');
+  assert.equal(request.searchParams.has('fobExpiresOn'), false);
+  await page.goBack();
+  await page.getByRole('link', { name: /Braintree non-recurring/ }).press('Enter');
+  await page.getByText('Active fobs · Braintree non-recurring pre-paid').locator('..').press('Delete');
+  await page.getByText('View only current members').waitFor();
+  assert.equal(new URL(page.url()).searchParams.has('fobReason'), false);
+  await page.goBack();
+  await page.goBack();
   const dots = page.locator('.recharts-line-dot');
   await dots.first().hover({ position: { x: 4, y: 3 } });
   await page.getByText('nonMember: 0', { exact: true }).waitFor();
@@ -174,6 +187,27 @@ async function checkActiveFobs(context) {
   await page.locator('[role=dialog]').waitFor({ state: 'hidden' });
   assert.equal(body.expirationTime, undefined);
   assert.equal(body.renewalReason, undefined);
+
+  // Delay the profile response on a cold load. The inline form must start with the retrieved data.
+  let releaseProfile;
+  const pendingProfile = new Promise(resolve => { releaseProfile = resolve; });
+  await page.route('**/api/members/testmember1', async r => {
+    await pendingProfile;
+    await r.fulfill({ json: { ...member, firstname: 'Loaded' } });
+  });
+  await page.goto(origin + '/members/testmember1/settings/profile');
+  await page.locator('#settings-profile').waitFor();
+  const firstName = page.locator('#member-form-firstname');
+  assert.equal(await firstName.count(), 0);
+  releaseProfile();
+  await firstName.waitFor();
+  assert.equal(await firstName.inputValue(), 'Loaded');
+  assert.equal(await page.locator('#member-form-role').inputValue(), 'admin');
+  assert.ok(await page.locator('#member-form-contract').isChecked());
+  assert.ok(await page.locator('#member-form-subscription').isChecked());
+  await firstName.fill('Unsaved');
+  await page.locator('#settings-profile').click();
+  assert.equal(await firstName.inputValue(), 'Unsaved');
   assert.deepEqual(errors, []);
   await page.close();
 }

@@ -303,7 +303,9 @@ When implementing responsive behavior:
 
 ## Active Fobs
 
-Keep the full **Braintree non-recurring pre-paid** and **Cash/check** labels visible on separate bars. Allow long labels to wrap on narrow screens. Show each count and its estimated portion beside the label.
+Keep the full **Braintree non-recurring pre-paid** and **Cash/check** labels visible on separate bars. Allow long labels to wrap on narrow screens. Show each count and its estimated portion beside the label. Make the whole row a keyboard-accessible link to Members with a removable reason filter. Return to Active Fobs on Back.
+
+Only mount the Personal Information editor after the requested member record loads. Keep unsaved field values across re-renders for the same member.
 
 ## Slack channel labels
 

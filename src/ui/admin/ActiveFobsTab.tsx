@@ -3,14 +3,8 @@ import { Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHe
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link, useNavigate } from 'react-router-dom';
 import { FobDay, getActiveFobs } from 'api/analytics';
-import { manualReasons } from 'ui/member/renewalReasons';
+import { fobReasonLabel } from 'ui/member/renewalReasons';
 import { useAnalyticsData } from './AnalyticsChart';
-
-const labels: Record<string, string> = {
-  ...manualReasons, subscription: 'Subscription', earned: 'Earned membership',
-  braintree_prepaid: 'Braintree non-recurring pre-paid', cash_check: 'Cash/check',
-  legacy_manual: 'Manual change, reason unknown', unrecorded: 'Unrecorded',
-};
 
 const path = (date: string) => '/members?fobExpiresOn=' + date;
 const format = (date: string) => date.startsWith('gap') ? '//' :
@@ -107,13 +101,17 @@ export default function ActiveFobsTab() {
       <Typography variant="h6" component="h2">Active fobs by reason</Typography>
       <Typography color="text.secondary" variant="body2">
         {data.total} active fobs as of {new Date(data.asOf).toLocaleString('en-US', { timeZone: 'America/New_York' })} ET.
-        Each bar shows what set the current expiration. Counts include estimates from older records.
+        Each bar shows what set the current expiration. Counts include estimates from older records. Select a bar to view matching members.
       </Typography>
     </Box>
-    <Stack spacing={1.5}>
-      {data.reasons.map(row => <Box key={row.reason}>
+    <Stack spacing={1.5} sx={{
+      '& > a': { display: 'block', color: 'inherit', textDecoration: 'none', borderRadius: 1, py: 0.5 },
+      '& > a:hover, & > a:focus-visible': { bgcolor: 'action.hover', textDecoration: 'underline' },
+      '& > a:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 },
+    }}>
+      {data.reasons.map(row => <Link key={row.reason} to={'/members?fobReason=' + encodeURIComponent(row.reason)}>
         <Box sx={{ display: 'flex', gap: 1, justifyContent: 'space-between' }}>
-          <Typography variant="body2">{labels[row.reason] || row.reason}</Typography>
+          <Typography variant="body2">{fobReasonLabel(row.reason)}</Typography>
           <Typography variant="body2" sx={{ textAlign: 'right' }}><strong>{row.count}</strong>
             {row.estimated > 0 && <> ({row.estimated} estimated)</>}
           </Typography>
@@ -121,7 +119,7 @@ export default function ActiveFobsTab() {
         <Box sx={{ mt: 0.5, height: 12, bgcolor: 'action.hover', borderRadius: 1 }}>
           <Box sx={{ width: (100 * row.count / peak) + '%', height: '100%', bgcolor: 'primary.main', borderRadius: 1 }} />
         </Box>
-      </Box>)}
+      </Link>)}
     </Stack>
     <Box sx={{ pt: 2 }}><ExpirationChart days={data.dates} /></Box>
   </Stack>;
