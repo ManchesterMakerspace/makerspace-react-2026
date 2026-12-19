@@ -30,7 +30,7 @@ interface Props {
 
 const strengthLabel = ["Too short", "Weak", "Fair", "Good", "Strong"];
 // Theme color paths, weakest to strongest -- the same reds, oranges and greens as every other status.
-const strengthColor = ["error.main", "warning.main", "warning.light", "success.light", "success.main"];
+const strengthColor = ["error.main", "warning.main", "warning.main", "success.main", "success.main"];
 
 const normalize = (value?: string): string => (value || "").trim().toLowerCase();
 
@@ -114,7 +114,7 @@ export const PasswordStrength: React.FC<Props> = ({
       <LinearProgress
         variant="determinate"
         value={(strength.score / 4) * 100}
-        sx={{ mt: 1, backgroundColor: "grey.300" }}
+        sx={{ mt: 1, backgroundColor: "action.disabledBackground" }}
         style={progressStyle}
       />
       {useTypography ? (

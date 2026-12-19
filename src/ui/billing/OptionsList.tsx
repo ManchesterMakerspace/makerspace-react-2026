@@ -72,8 +72,8 @@ const fields: Column<InvoiceOption>[] = [
   {
     id: "isPromotion",
     label: "Promotion",
-    cell: (row: InvoiceOption) => (row).isPromotion ? <StatusLabel label="" color={Status.Primary}/>
-                                                : <StatusLabel label="" color={Status.Info} />,
+    cell: (row: InvoiceOption) => row.isPromotion ? <StatusLabel label="Yes" color={Status.Primary}/>
+                                                 : <StatusLabel label="No" color={Status.Info} />,
   }
 ];
 
@@ -235,8 +235,8 @@ class OptionsList extends React.Component<Props, State> {
           label: "Edit Billing Option"
         }, {
           id: "billing-list-delete",
-          variant: "contained",
-          color: "secondary",
+          variant: "outlined",
+          color: "error",
           disabled: !selectedId,
           onClick: this.openDeleteConfirm,
           label: "Delete Billing Option"

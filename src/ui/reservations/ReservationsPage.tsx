@@ -1,3 +1,5 @@
+import CheckIcon from "@mui/icons-material/Check";
+import ReservationStatusNote, { reservationStatusColor, reservationStatusLabel } from './ReservationStatusNote';
 import ToolAvailability from "ui/common/ToolAvailability";
 import { selectableGroupIds } from './selectableGroupIds';
 import { reservationResourceLabel } from './resourceLabel';
@@ -57,8 +59,6 @@ const parseStart = (date: string, time: string) => moment.tz(
   true,
   ZONE
 );
-const statusColor = (status: string): "default" | "primary" | "warning" | "success" | "error" =>
-  (status === "pending" || status === "unpaid") ? "warning" : status === "approved" ? "success" : status === "denied" ? "error" : "default";
 
 const ReservationTitle: React.FC<{ reservation: Reservation }> = ({ reservation }) => (
   <>{reservation.calendarHtmlLink
@@ -196,11 +196,12 @@ const ReservationsPage: React.FC = () => {
     if (blackoutResult.data) setBlackoutOccurrences(blackoutResult.data);
     if (mineResult.data) setMine(mineResult.data);
     if (isManager) {
-      const [futureResult, cancelledResult] = await Promise.all([
+      const [futureResult, cancelledResult, abandonedResult] = await Promise.all([
         listManagedReservations({ future: true }),
-        listManagedReservations({ status: "cancelled" })
+        listManagedReservations({ status: "cancelled" }),
+        listManagedReservations({ status: "abandoned" })
       ]);
-      const combined = [...(futureResult.data || []), ...(cancelledResult.data || [])];
+      const combined = [...(futureResult.data || []), ...(cancelledResult.data || []), ...(abandonedResult.data || [])];
       setManaged(Array.from(new Map(combined.map(item => [item.id, item])).values()));
     }
   }, [date, shopId, isManager, canUseCreateUi]);
@@ -420,14 +421,14 @@ const ReservationsPage: React.FC = () => {
   const upcomingManaged = managed.filter(item =>
     (item.status === "approved" || (item.status === "unpaid" && item.approvalReasons.length === 0)) &&
     moment(item.endAt).isAfter(moment()));
-  const cancelledManaged = managed.filter(item => item.status === "cancelled").reverse();
+  const cancelledManaged = managed.filter(item => ["cancelled", "abandoned"].includes(item.status)).reverse();
   const failedManaged = managed.filter(item => item.calendarSyncStatus === "failed");
   if (loading) return <Grid container justifyContent="center"><CircularProgress /></Grid>;
 
   return (
     <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12, lg: 10 }}>
-        <Typography variant="h5">Reservations</Typography>
+        <Typography component="h1" variant="h5">Reservations</Typography>
         <Typography color="textSecondary">Reserve a shop or checked-out tools in 30-minute increments.</Typography>
       </Grid>
       <Grid size={{ xs: 12, lg: 10 }}>
@@ -439,7 +440,7 @@ const ReservationsPage: React.FC = () => {
           aria-label="Reservation sections"
         >
           {pageTabs.map(tab => (
-            <Tab key={tab.key} id={`reservations-tab-${tab.key}`}
+            <Tab key={tab.key} aria-controls="reservations-panel" id={`reservations-tab-${tab.key}`}
               value={tab.key} label={tab.label} />
           ))}
         </Tabs>
@@ -448,6 +449,8 @@ const ReservationsPage: React.FC = () => {
       {success && <Grid size={{ xs: 12, lg: 10 }}>
         <Alert severity="success" onClose={() => setSuccess("")}>{success}</Alert>
       </Grid>}
+      <Grid container size={12} spacing={3} justifyContent="center" role="tabpanel" id="reservations-panel"
+        aria-labelledby={`reservations-tab-${activeTab}`} sx={{ overflowWrap: "anywhere" }}>
       {activeTab === "new" && !canCreateReservation && <Grid size={{ xs: 12, lg: 10 }}>
         <Alert severity="info">
           Your membership is inactive or expired. You may cancel your existing reservations,
@@ -457,7 +460,7 @@ const ReservationsPage: React.FC = () => {
 
       {activeTab === "new" && canUseCreateUi && <><Grid size={{ xs: 12, md: 5, lg: 4 }}>
         <Paper style={{ padding: 20 }}>
-          <Typography variant="h6">{editing ? "Edit Reservation" : "New Reservation"}</Typography>
+          <Typography component="h2" variant="h6">{editing ? "Edit Reservation" : "New Reservation"}</Typography>
           <Grid container spacing={2} style={{ marginTop: 4 }}>
             {isManager && !editing && <Grid size={{ xs: 12 }}>
               <FormControlLabel
@@ -472,7 +475,7 @@ const ReservationsPage: React.FC = () => {
               />
               {creatingForMember && (
                 <MemberSearchInput
-                  name="reservation-target-member"
+                  name="reservation-target-member" ariaLabel="Member for reservation"
                   placeholder="Search active members by name or email"
                   excludeExpired
                   excludeIds={[currentUser.id]}
@@ -484,8 +487,8 @@ const ReservationsPage: React.FC = () => {
               <TextField fullWidth required label="Title" value={title} onChange={event => setTitle(event.target.value)} />
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <FormLabel>Shop</FormLabel>
-              <Select native fullWidth value={shopId} onChange={event => {
+              <FormLabel htmlFor="reservation-shopId">Shop</FormLabel>
+              <Select native fullWidth id="reservation-shopId" value={shopId} onChange={event => {
                 const next = event.target.value as string;
                 const shop = availableShops.find(item => item.id === next);
                 setShopId(next); setToolIds([]); setToolGroupIds([]); setResourcesChanged(true); setScope(shop?.reservable ? "shop" : "tools");
@@ -496,8 +499,8 @@ const ReservationsPage: React.FC = () => {
               </Select>
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <FormLabel>Resource</FormLabel>
-              <Select native fullWidth value={scope} onChange={event => {
+              <FormLabel htmlFor="reservation-scope">Resource</FormLabel>
+              <Select native fullWidth id="reservation-scope" value={scope} onChange={event => {
                 setScope(event.target.value as any); setResourcesChanged(true); setToolIds([]); setToolGroupIds([]);
               }}>
                 {selectedShop?.reservable && <option value="shop">Entire shop</option>}
@@ -512,11 +515,13 @@ const ReservationsPage: React.FC = () => {
               {editing && !resourcesChanged && !!editing.groupSnapshots?.length && <Alert severity="info">
                 Saved resources: {reservationResourceLabel(editing)}. These original tools are retained until you change the resource selection.
               </Alert>}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {shopTools.map(tool => <Chip key={tool.id} label={`${tool.name}${tool.outOfService ? " — Out of service" : ""}`} disabled={tool.outOfService && !toolIds.includes(tool.id)} clickable onClick={() => { setResourcesChanged(true); setToolGroupIds(ids => selectableGroupIds(ids, shopGroups)); toggleTool(tool.id); }}
+                  aria-pressed={toolIds.includes(tool.id)} icon={toolIds.includes(tool.id) ? <CheckIcon /> : undefined}
                   color={toolIds.includes(tool.id) ? "primary" : "default"}
                   variant={toolIds.includes(tool.id) ? "filled" : "outlined"} />)}
                 {shopGroups.map(group => <Chip key={group.id} label={`${group.name} · Group`} clickable
+                  aria-pressed={toolGroupIds.includes(group.id)} icon={toolGroupIds.includes(group.id) ? <CheckIcon /> : undefined}
                   color={toolGroupIds.includes(group.id) ? 'primary' : 'default'}
                   onClick={() => { setResourcesChanged(true); setToolGroupIds(ids => selectableGroupIds(ids.includes(group.id) ? ids.filter(id => id !== group.id) : [...ids, group.id], shopGroups)); }} />)}
                 {editing && editing.toolIds.filter(id => !shopTools.some(tool => tool.id === id)).map(id => {
@@ -603,13 +608,13 @@ const ReservationsPage: React.FC = () => {
                 <Alert severity="warning">This reservation will require approval.</Alert>}
               {preview.requiresApproval && <ApprovalDetails details={preview.approvalDetails} />}
               {preview.missingPrerequisites.length > 0 &&
-                <Alert severity="error" style={{ marginTop: 6 }}>
+                <Alert severity="error" style={{ marginTop: 8 }}>
                   Missing checkouts: {preview.missingPrerequisites.map(tool => tool.name).join(", ")}
                 </Alert>}
               {[...preview.errors, ...preview.conflicts].map(message =>
                 <Typography key={message} color="error" variant="body2">{message}</Typography>)}
             </Grid>}
-            <Grid size={{ xs: 12 }} style={{ display: "flex", gap: 8 }}>
+            <Grid size={{ xs: 12 }} sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
               <Button variant="contained" disabled={saving || !preview?.eligible} onClick={submit}>
                 {saving ? "Saving…" : feeAccepted && (preview?.feeTotal || 0) > 0 ? `Approve $${Number(preview?.feeTotal).toFixed(2)} and save` : editing ? "Save Changes" : "Reserve"}
               </Button>
@@ -624,47 +629,47 @@ const ReservationsPage: React.FC = () => {
       </Grid></>}
 
       {activeTab === "mine" && <Grid size={{ xs: 12, lg: 10 }}>
-        <Typography variant="h6">My Reservations</Typography>
-        <Typography variant="subtitle2" style={{ marginTop: 8 }}>Upcoming</Typography>
+        <Typography component="h2" variant="h6">My Reservations</Typography>
+        <Typography component="h3" variant="subtitle2" style={{ marginTop: 8 }}>Upcoming</Typography>
         {memberReservations.upcoming.length === 0 && <Typography color="textSecondary">No upcoming reservations.</Typography>}
         {memberReservations.upcoming.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
           <Grid container alignItems="center" spacing={1}>
             <Grid size={{ xs: 12, sm: 7 }}>
               <strong><ReservationTitle reservation={item} /></strong>{" "}
-              <Chip label={item.status} color={statusColor(item.status)} size="small" />
+              <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
               <Typography variant="body2">{moment(item.startAt).tz(ZONE).format("MMM D, HH:mm")}–{moment(item.endAt).tz(ZONE).format("MMM D, HH:mm")} · {reservationResourceLabel(item)}</Typography>
               {item.status === "pending" && <ApprovalDetails details={item.approvalDetails} compact />}
             </Grid>
-            <Grid size={{ xs: 12, sm: 5 }} style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <Grid size={{ xs: 12, sm: 5 }} style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 8 }}>
               {["pending", "unpaid", "approved"].includes(item.status) && moment(item.endAt).isAfter(moment()) && <>
                 {canCreateReservation && <Button size="small" onClick={() => edit(item)}>Edit</Button>}
-                <Button size="small" color="secondary" onClick={() => cancel(item.id)}>Cancel</Button>
+                <Button size="small" color="error" onClick={() => cancel(item.id)}>Cancel</Button>
               </>}
             </Grid>
           </Grid>
         </Paper>)}
-        <Typography variant="subtitle2" style={{ marginTop: 16 }}>Pending Approval</Typography>
+        <Typography component="h3" variant="subtitle2" style={{ marginTop: 16 }}>Pending Approval</Typography>
         {memberReservations.pending.length === 0 && <Typography color="textSecondary">No reservations pending approval.</Typography>}
         {memberReservations.pending.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
           <strong><ReservationTitle reservation={item} /></strong>{" "}
-          <Chip label={item.status} color={statusColor(item.status)} size="small" />
+          <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
           <Typography variant="body2">
             {moment(item.startAt).tz(ZONE).format("MMM D, YYYY HH:mm")}–
             {moment(item.endAt).tz(ZONE).format("MMM D, YYYY HH:mm")} · {reservationResourceLabel(item)}
           </Typography>
           <ApprovalDetails details={item.approvalDetails} compact />
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 8 }}>
             {canCreateReservation && <Button size="small" onClick={() => edit(item)}>Edit</Button>}
-            <Button size="small" color="secondary" onClick={() => cancel(item.id)}>Cancel</Button>
+            <Button size="small" color="error" onClick={() => cancel(item.id)}>Cancel</Button>
           </div>
         </Paper>)}
 
-        <Typography variant="subtitle2" style={{ marginTop: 16 }}>Cancelled</Typography>
+        <Typography component="h3" variant="subtitle2" style={{ marginTop: 16 }}>Cancelled or abandoned</Typography>
         {memberReservations.cancelled.length === 0 &&
-          <Typography color="textSecondary">No cancelled or denied upcoming reservations.</Typography>}
+          <Typography color="textSecondary">No cancelled, denied, or abandoned reservations.</Typography>}
         {memberReservations.cancelled.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
           <strong><ReservationTitle reservation={item} /></strong>{" "}
-          <Chip label={item.status} color={statusColor(item.status)} size="small" />
+          <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
           <Typography variant="body2">
             {moment(item.startAt).tz(ZONE).format("MMM D, YYYY HH:mm")}–
             {moment(item.endAt).tz(ZONE).format("MMM D, YYYY HH:mm")} · {reservationResourceLabel(item)}
@@ -673,12 +678,12 @@ const ReservationsPage: React.FC = () => {
       </Grid>}
 
       {activeTab === "history" && <Grid size={{ xs: 12, lg: 10 }}>
-        <Typography variant="h6">Reservation History</Typography>
+        <Typography component="h2" variant="h6">Reservation History</Typography>
         {memberReservations.history.length === 0 &&
           <Typography color="textSecondary">No past reservations.</Typography>}
         {memberReservations.history.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
           <strong><ReservationTitle reservation={item} /></strong>{" "}
-          <Chip label={item.status} color={statusColor(item.status)} size="small" />
+          <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
           <Typography variant="body2">
             {moment(item.startAt).tz(ZONE).format("MMM D, YYYY HH:mm")}–
             {moment(item.endAt).tz(ZONE).format("MMM D, YYYY HH:mm")} · {reservationResourceLabel(item)}
@@ -687,57 +692,57 @@ const ReservationsPage: React.FC = () => {
       </Grid>}
 
       {isManager && activeTab === "managed" && <Grid size={{ xs: 12, lg: 10 }}>
-          <Typography variant="h6">Reservations In My Shops</Typography>
-          <Typography variant="subtitle2" style={{ marginTop: 8 }}>Pending Approval</Typography>
+          <Typography component="h2" variant="h6">Reservations In My Shops</Typography>
+          <Typography component="h3" variant="subtitle2" style={{ marginTop: 8 }}>Pending Approval</Typography>
           {pendingManaged.length === 0 && <Typography color="textSecondary">No pending reservations in your managed shops.</Typography>}
           {pendingManaged.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
             <Grid container alignItems="center">
               <Grid size={{ xs: 12, sm: 8 }}>
                 <strong><ReservationTitle reservation={item} /></strong> — {item.memberName}{" "}
-                <Chip label={item.status} color={statusColor(item.status)} size="small" />
+                <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
                 <Typography variant="body2">{item.shopName}: {reservationResourceLabel(item)} · {moment(item.startAt).tz(ZONE).format("MMM D, HH:mm")}–{moment(item.endAt).tz(ZONE).format("MMM D, HH:mm")}</Typography>
                 <ApprovalDetails details={item.approvalDetails} compact />
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }} style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                <Button size="small" color="primary" onClick={() => decide(item.id, true)}>Approve</Button>
-                <Button size="small" color="secondary" onClick={() => decide(item.id, false)}>Deny</Button>
+              <Grid size={{ xs: 12, sm: 4 }} style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 8 }}>
+                <Button size="small" color="primary" variant="contained" onClick={() => decide(item.id, true)}>Approve</Button>
+                <Button size="small" color="error" onClick={() => decide(item.id, false)}>Deny</Button>
                 <Button size="small" onClick={() => edit(item, true)}>Edit</Button>
                 <Button size="small" onClick={() => managerCancel(item.id)}>Cancel</Button>
               </Grid>
             </Grid>
           </Paper>)}
-          <Typography variant="subtitle2" style={{ marginTop: 16 }}>Upcoming Reservations</Typography>
+          <Typography component="h3" variant="subtitle2" style={{ marginTop: 16 }}>Upcoming Reservations</Typography>
           {upcomingManaged.length === 0 &&
             <Typography color="textSecondary">No upcoming reservations in your managed shops.</Typography>}
           {upcomingManaged.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
             <Grid container alignItems="center">
               <Grid size={{ xs: 12, sm: 8 }}>
                 <strong><ReservationTitle reservation={item} /></strong> — {item.memberName}{" "}
-                <Chip label={item.status} color={statusColor(item.status)} size="small" />
+                <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
                 <Typography variant="body2">
                   {item.shopName}: {reservationResourceLabel(item)} ·{" "}
                   {moment(item.startAt).tz(ZONE).format("MMM D, HH:mm")}–
                   {moment(item.endAt).tz(ZONE).format("MMM D, HH:mm")}
                 </Typography>
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }} style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <Grid size={{ xs: 12, sm: 4 }} style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 8 }}>
                 <Button size="small" onClick={() => edit(item, true)}>Edit</Button>
                 <Button size="small" onClick={() => managerCancel(item.id)}>Cancel</Button>
               </Grid>
             </Grid>
           </Paper>)}
           {failedManaged.length > 0 && <>
-            <Typography variant="subtitle2" style={{ marginTop: 18 }}>Calendar Sync Warnings</Typography>
+            <Typography component="h3" variant="subtitle2" style={{ marginTop: 16 }}>Calendar Sync Warnings</Typography>
             {failedManaged.map(item => <Alert key={item.id} severity="warning" style={{ marginTop: 8 }}>
               <strong><ReservationTitle reservation={item} /></strong>: {item.calendarSyncError || "Calendar synchronization failed."}
             </Alert>)}
           </>}
-        <Typography variant="subtitle2" style={{ marginTop: 18 }}>Cancelled</Typography>
+        <Typography component="h3" variant="subtitle2" style={{ marginTop: 16 }}>Cancelled or abandoned</Typography>
         {cancelledManaged.length === 0 &&
-          <Typography color="textSecondary">No cancelled reservations in your managed shops.</Typography>}
+          <Typography color="textSecondary">No cancelled or abandoned reservations in your managed shops.</Typography>}
         {cancelledManaged.map(item => <Paper key={item.id} style={{ padding: 12, marginTop: 8 }}>
           <strong><ReservationTitle reservation={item} /></strong> — {item.memberName}{" "}
-          <Chip label={item.status} color={statusColor(item.status)} size="small" />
+          <Chip label={reservationStatusLabel(item.status)} color={reservationStatusColor(item.status)} size="small" /><ReservationStatusNote reservation={item} />
           <Typography variant="body2">
             {item.shopName}: {reservationResourceLabel(item)} ·{" "}
             {moment(item.startAt).tz(ZONE).format("MMM D, YYYY HH:mm")}–
@@ -755,6 +760,7 @@ const ReservationsPage: React.FC = () => {
 
       {canManageShopTools && activeTab === "manageTools" &&
         <Grid size={{ xs: 12, lg: 10 }}><ToolManager /></Grid>}
+      </Grid>
     </Grid>
   );
 };

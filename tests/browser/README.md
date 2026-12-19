@@ -1,5 +1,112 @@
 # Browser checks
 
+## Appearance and responsive layout
+
+After `yarn build`, run `node tests/browser/appearance.cjs`. The test serves
+local assets to a disposable browser with intercepted API responses. It blocks
+other origins. It checks System, saved Light and Dark, cross-tab changes,
+tinted pages and dialogs, logo treatment, Help, in-progress TOTP entry,
+enrollment image sizing and route layouts at 320, 600, 899, 900 and 1280 px.
+Screenshots go to `tmp/appearance-browser`. Windows defaults to headless Edge.
+Use `BROWSER_CHANNEL` to select another installed channel.
+
+With the bundled portal running on a local Rails test server,
+`node tests/browser/appearance-pwa.cjs` checks the real service worker, its
+offline cache, stored preference, hue and reconnection. It uses `APP_URL`
+(default `http://localhost:3035`) and a disposable profile. See the
+[local Rails setup](../../docs/local-e2e.md) for prerequisites.
+
+After `yarn build:native` with a test HTTPS `NATIVE_API_ORIGIN`, run
+`node tests/browser/appearance-native.cjs`. It loads the packaged HTML and
+lazy chunks, simulates Android and iOS plugin calls, fails the first connection
+and checks Retry, cached tint, one config request and an override reset.
+No remote requests leave the test.
+
+`yarn test --runInBand tests/unit/app` also checks contrast for all 360 hues,
+storage and media fallbacks, and fixed colors in UI source. The fixed-color
+exceptions are described in the [design standard](../../docs/user-experience.MD#icons-and-imagery).
+These checks use synthetic data. Live payment and identity providers, installed
+PWA launches and physical-device checks require separate acceptance.
+
+## Virtual makerspace tour
+
+After `yarn build`, run `node tests/browser/tour.cjs`. The production bundle
+uses mocked API responses in a disposable headless browser. Checks cover guest
+and member navigation, Home and Workshops links, floor changes, refitting a shop,
+keyboard and touch interaction, shared and unmapped tools, and tool details
+including checkout, Drive, and bounty visibility. Page and dialog layout are
+checked at 320, 600, 900 and 1280 px. Screenshots go to `tmp/tour-browser`.
+The check loads floor plans from `RAILS_DIR` or the sibling Rails checkout
+when available and uses a blank SVG otherwise. The photo fixture is a local
+logo. Set `BROWSER_CHANNEL` to override the browser. Windows uses Edge by
+default, or Playwright Chromium when `PLAYWRIGHT_BROWSERS_PATH` is set.
+This check does not exercise real Rails authorization or eligibility.
+
+## Tool gallery
+
+After `yarn build`, run `node tests/browser/tool-photos.cjs`. Mocked API
+responses exercise **Find tool**, navigation, preview, upload and removal
+at mobile and desktop widths without contacting Slack.
+
+## Volunteer weekdays and credit validation
+
+After `yarn build`, run `node tests/browser/volunteer-weekdays.cjs`. The production
+bundle uses mocked APIs and headless Edge on Windows (Chromium elsewhere), with
+no external writes. It checks multi-use weekday controls, keyboard selection,
+Sunday/Any day save and reload, configured creation credit limits (including an
+increase while the same SPA remains open), actionable
+422 errors and preserved fields on retry, uncapped events/privileged edits, and
+the flat ten-item Home ordering at 320/600/900/1280 px. Screenshots are saved under
+`tmp/volunteer-weekdays-browser`. This does not replace Rails eligibility,
+authorization, timezone, or live API acceptance tests.
+
+## Reservation announcements
+
+After `yarn build`, run `node tests/browser/reservation-announcements.cjs`. It
+uses the real shared shop editor with mocked APIs to check a shop-scoped RM's
+empty-agenda preference: default off, availability when whole-shop reservations
+are off, keyboard focus/toggling, saved true/false reload, failed-save recovery,
+and page/dialog overflow at 320/600/900/1280 px. Screenshots are saved under
+`tmp/reservation-announcements-browser`. This does not replace server-side
+authorization, real Slack delivery, or live canvas-access verification.
+
+## Continuous paid membership
+
+Build with `yarn webpack --config tests/browser/paid-membership/webpack.cjs`, then
+run `node tests/browser/paid-membership/check.cjs`. Real profile controls with
+mocked APIs cover owner/Admin/Board/Resource Manager visibility, estimated history,
+keyboard dialog access/focus, integer/reason validation, success, conflict refresh,
+loading/retry, revoked eligibility and overflow at 320/600/900/1280 px. Screenshots
+are saved under `tmp/paid-membership-browser`. This does not replace Rails-backed
+disposable-data acceptance or processor refund verification.
+
+## Header menu
+
+After `yarn build`, run `node tests/browser/header-menu.cjs`. Mocked sessions cover
+admin, Board, Resource Manager and ordinary-member visibility, disabled billing,
+the final administrative group/separator, keyboard focus and navigation, and
+320/600/900/1280 px layouts. Screenshots are in `tmp/header-menu-browser`.
+The check invokes the actual E2E menu helpers for My Profile, Members, generic
+navigation, Billing, Rentals, Tool Checkouts and Volunteer, verifying destination
+URLs and menu dismissal for each accessible route. Run `node tests/browser/home.cjs`
+as well to cover login followed by profile navigation in the smoke-test setup.
+
+## Eventbrite
+
+After building, `node tests/browser/eventbrite-announcements.cjs` checks the
+Upcoming Events Channel setting with mocked APIs: keyboard editing, channel
+normalization, blank/default behavior, and 320/600/900/1280 px layouts.
+
+After `yarn build`, run `node tests/browser/eventbrite.cjs`. The production bundle
+uses mocked APIs in a disposable Edge/Chromium session to verify the staff date
+and Open House controls across all three tabs, range validation, staff history,
+source selection, inclusive all-day dates, creator details, edit retry, disabled publication during a
+hold refresh and after failure, retry and publication with the refreshed warning, locked fields
+during delayed Publish and Save changes requests, recovery after a failed save,
+keyboard access, ordinary-member denial, provider answer/skip and overflow at
+320/600/900/1280 px. Screenshots are in `tmp/eventbrite-browser`. This does not
+replace controlled Eventbrite webhook delivery or Rails-backed acceptance.
+
 ## Checkout Required sheets
 
 Run `yarn build`. In the Rails checkout, with its disposable test environment
@@ -90,3 +197,12 @@ with mocked APIs exercise training links, keyboard opening, individual Never
 edits/revision payloads, renewal, bulk count confirmation, and overflow at
 320/600/900/1280 px. Screenshots go to `tmp/checkout-expiration-browser`.
 This does not replace transactional Rails or disposable-data E2E coverage.
+
+## Reservation terminal history
+
+After `yarn build`, run `node tests/browser/reservations.cjs`.
+The production bundle uses mocked APIs in a disposable browser, without external
+writes. It checks immediate abandoned history, the voluntary-release explanation,
+terminal action suppression, keyboard tabs, and overflow at 320/600/900/1280 px.
+Inspect `tmp/reservation-browser/history-*.png` and `managed-*.png`.
+It uses Edge on Windows and Playwright Chromium elsewhere.

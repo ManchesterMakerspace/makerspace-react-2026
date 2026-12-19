@@ -41,6 +41,7 @@ async function mockApi(page, options = {}) {
     if (url.pathname === '/api/config') body = { wiki_url: '' };
     else if (/invoice_options|billing\/discounts/.test(url.pathname)) body = [];
     else if (url.pathname === '/api/signup_status') body = { locked: false };
+    else if (url.pathname === '/api/signup_events') body = [];
     else if (url.pathname === '/api/members/sign_in') {
       if (!req.postDataJSON()?.member) await options.beforeSessionRestore?.();
       if (authenticated) body = sessionMember;
@@ -356,7 +357,7 @@ async function mockApi(page, options = {}) {
       await phone.fill('');
       assert.equal(await phone.inputValue(), '');
       await signup.getByRole('textbox', { name: 'Email', exact: true }).fill('foobar@example.com');
-      const password = signup.getByLabel('Password', { exact: false });
+      const password = signup.getByLabel('Password', { exact: false }).and(signup.locator('input'));
       for (const value of ['foobar@example.com1', '123FOOBAR@EXAMPLE.COM567']) {
         await password.fill(value);
         await signup.getByText('Guessable', { exact: true }).waitFor();

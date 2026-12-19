@@ -1,4 +1,5 @@
 import * as React from "react";
+import Stack from "@mui/material/Stack";
 import Button, { ButtonProps } from "@mui/material/Button";
 import kebabCase from "lodash-es/kebabCase";
 
@@ -16,7 +17,7 @@ export interface ActionButtonProps {
 export const ActionButton: React.FC<ActionButtonProps> = (props) => (
   <Button
     id={props.id}
-    style={{ marginRight: ".25em", ...props.style }}
+    style={props.style}
     color={props.color}
     variant={props.variant}
     disabled={props.disabled}
@@ -28,11 +29,11 @@ export const ActionButton: React.FC<ActionButtonProps> = (props) => (
 
 const ButtonRow: React.FC<{ actionButtons: ActionButtonProps[] }> = (props) => {
   return (
-    <>
+    <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap" }} spacing={1}>
       {Array.isArray(props.actionButtons) && props.actionButtons.map((action, index) => (
         <ActionButton {...action} key={`${kebabCase(action.label)}-${index}`} />
       ))}
-    </>
+    </Stack>
   )
 }
 

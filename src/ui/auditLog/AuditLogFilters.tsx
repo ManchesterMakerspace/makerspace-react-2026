@@ -129,6 +129,7 @@ const AuditLogFilters: React.FC<{ close: () => void; onChange: () => void; choic
         <FormControl fullWidth>
           <FormLabel>Changed By</FormLabel>
           <MemberSearchInput
+            ariaLabel="Changed By"
             name='actorId'
             placeholder='Search by name...'
             onChange={onActorChange}
@@ -140,6 +141,7 @@ const AuditLogFilters: React.FC<{ close: () => void; onChange: () => void; choic
         <FormControl fullWidth>
           <FormLabel>Member Affected</FormLabel>
           <MemberSearchInput
+            ariaLabel="Member Affected"
             name='subjectId'
             placeholder='Search by name...'
             onChange={onSubjectChange}
@@ -149,7 +151,7 @@ const AuditLogFilters: React.FC<{ close: () => void; onChange: () => void; choic
 
       <Grid size={{ xs: 12 }} style={{ marginBottom: '1em' }}>
         <FormControl fullWidth>
-          <FormLabel>From Date</FormLabel>
+          <FormLabel htmlFor="audit-from-date">From Date</FormLabel>
           <TextField
             id='audit-from-date'
             type='date'
@@ -161,7 +163,7 @@ const AuditLogFilters: React.FC<{ close: () => void; onChange: () => void; choic
 
       <Grid size={{ xs: 12 }} style={{ marginBottom: '1em' }}>
         <FormControl fullWidth>
-          <FormLabel>To Date</FormLabel>
+          <FormLabel htmlFor="audit-to-date">To Date</FormLabel>
           <TextField
             id='audit-to-date'
             type='date'

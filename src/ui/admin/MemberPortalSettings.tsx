@@ -55,9 +55,10 @@ import {
   ExternalTemplateStatus,
 } from 'api/systemConfig';
 import { useCapabilities } from 'app/permissions';
+import WelcomePiStations from './WelcomePiStations';
 import { softTone } from 'ui/common/statusColors';
 
-type TabKey = 'slack' | 'volunteer' | 'reservations' | 'jobs' | 'security' | 'templates';
+type TabKey = 'slack' | 'volunteer' | 'reservations' | 'jobs' | 'security' | 'templates' | 'stations';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'slack',     label: 'Slack' },
@@ -65,6 +66,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'reservations', label: 'Reservations' },
   { key: 'jobs',      label: 'Jobs' },
   { key: 'security',  label: 'Security' },
+  { key: 'stations', label: 'WelcomePi Stations' },
   { key: 'templates', label: 'Templates' },
 ];
 
@@ -78,13 +80,17 @@ const JOB_LABELS: Record<string, string> = {
   db_backup:       'Database Backup',
   card_expiration_check: 'Card on File Expiration Check',
   reservation_canvas_rebuild: 'Reservation Canvas Rebuild',
+  reservation_slack_announcements: 'Daily Reservation Announcements',
   member_provisioning_reconciliation: 'Member Provisioning Reconciliation',
   volunteer_event_reminder: 'Volunteer Event Reminders',
   checkout_request_reminder: 'Checkout Request Reminders',
   checkout_request_digest: 'Checkout Request Digest',
+  google_events_sync: 'Sync Google Calendar',
   checkout_expiration_notice: 'Checkout Expiration Notices',
   member_reminders: 'Member Reminder Emails',
   rental_vacating_check: 'Rental Vacating Reminder',
+  weekly_membership_report: 'Weekly Membership Report',
+  weekly_usage_report: 'Weekly Usage Report',
 };
 
 const JOB_DESCRIPTIONS: Record<string, string> = {
@@ -97,13 +103,17 @@ const JOB_DESCRIPTIONS: Record<string, string> = {
   db_backup:       'Backs up the MongoDB database to Google Drive.',
   card_expiration_check: 'Finds active members with payment cards expiring this month, caches the results, and sends Slack notifications. Runs monthly, on the configured day, via a daily scheduled check.',
   reservation_canvas_rebuild: "Rebuilds today's and tomorrow's Slack reservation canvases and refreshes owner access.",
+  reservation_slack_announcements: 'Posts today’s shop and tool reservations from 7 AM Eastern, then updates the same channel summaries as bookings change. An external scheduler checks every ten minutes. Empty invitations follow each shop’s setting.',
   member_provisioning_reconciliation: 'Reconciles Slack/Google Drive provisioning state for all initialized members. Runs hourly.',
   volunteer_event_reminder: 'Sends reminder notifications for upcoming volunteer events. Runs daily.',
   checkout_request_reminder: 'Posts a still-waiting reminder in the Resource Managers channel for checkout requests open 5 or more days, repeating every 5 days until resolved. Runs daily.',
+  google_events_sync: 'Refresh the Events browser and clean up private event holds older than 24 hours.',
   checkout_expiration_notice: 'Sends grouped Slack and email warnings for upcoming checkout expiration, plus final expired notices. Runs only when invoked here or from the CLI.',
   checkout_request_digest: 'Sends each resource manager and approver a daily DM listing the open checkout requests they can act on, grouped by requester with the age of each request. Runs daily.',
   rental_vacating_check: 'Posts one list to Members Relations of rentals still vacating after their end date and rentals a member says they have vacated, until staff verify the space is empty and release them. Never changes a rental. Runs daily.',
   member_reminders: 'Sends the two member reminder emails (and a Slack DM) that are switched on above: the key fob reminder for members who paid but have no fob, and the finish-joining reminder for new signups. Runs daily.',
+  weekly_membership_report: 'Posts the renewal list to the Membership channel and the report to Members Relations. The schedule checks daily and posts only on Saturdays; Run Now posts on any day. Nothing is posted while the switch above is off.',
+  weekly_usage_report: 'Posts the monthly active-member count to the Membership channel. The schedule checks daily and posts only on Wednesdays; Run Now posts on any day. Nothing is posted while the switch above is off.',
 };
 
 const formatDate = (dateStr: string | null): string => {
@@ -200,10 +210,10 @@ export const SettingRow: React.FC<SettingRowProps> = ({ label, description, sett
               input: {
                 endAdornment: (
                   <InputAdornment position='end'>
-                    <IconButton aria-label={`Save ${label}`} size='small' onClick={handleSave} disabled={busy || !!validationError}>
-                      {busy ? <CircularProgress size={16} /> : <SaveIcon fontSize='small' />}
+                    <IconButton aria-label={`Save ${label}`} title={`Save ${label}`} size='medium' onClick={handleSave} disabled={busy || !!validationError}>
+                      {busy ? <CircularProgress size={16} /> : <SaveIcon />}
                     </IconButton>
-                    <IconButton aria-label={`Cancel editing ${label}`} size='small' onClick={handleCancel} disabled={busy}>
+                    <IconButton aria-label={`Cancel editing ${label}`} title={`Cancel editing ${label}`} size='medium' onClick={handleCancel} disabled={busy}>
                       <CancelIcon fontSize='small' />
                     </IconButton>
                   </InputAdornment>
@@ -215,11 +225,11 @@ export const SettingRow: React.FC<SettingRowProps> = ({ label, description, sett
           <Grid container alignItems='center' spacing={1}>
             <Grid>
               <Typography variant='body2' style={{ fontFamily: 'monospace' }}>
-                {value || <span style={{ color: '#999' }}>not set</span>}
+                {value || <span style={{ color: 'var(--color-text-secondary)' }}>not set</span>}
               </Typography>
             </Grid>
             <Grid>
-              <IconButton aria-label={`Edit ${label}`} size='small' onClick={() => { setSaveError(''); setEditing(true); }}>
+              <IconButton aria-label={`Edit ${label}`} title={`Edit ${label}`} size='medium' onClick={() => { setSaveError(''); setEditing(true); }}>
                 <EditIcon fontSize='small' />
               </IconButton>
             </Grid>
@@ -292,6 +302,7 @@ const DiscountSelectRow: React.FC<DiscountSelectRowProps> = ({
         ) : (
           <FormControl fullWidth size='small'>
             <Select
+              inputProps={{ "aria-label": label }}
               value={currentId || ''}
               onChange={e => handleChange(e.target.value as string)}
               disabled={saving}
@@ -384,12 +395,30 @@ export const SlackTab: React.FC<SlackTabProps> = ({
             />
             <Divider style={{ margin: '8px 0' }} />
             <SettingRow
+              label='Upcoming Events Channel'
+              description='Eventbrite announcements and daily Google Calendar and Eventbrite reminders. Blank uses upcoming-events. Existing messages stay in their original channel.'
+              settingKey='slack_channel_upcoming_events'
+              value={config.slack.slack_channel_upcoming_events || 'upcoming-events'}
+              onSave={onSettingSave}
+              saving={savingKey === 'slack_channel_upcoming_events'}
+            />
+            <Divider style={{ margin: '8px 0' }} />
+            <SettingRow
               label='New Members Channel'
               description='Welcome messages for new Slack members'
               settingKey='slack_channel_new_members'
               value={config.slack.slack_channel_new_members}
               onSave={onSettingSave}
               saving={savingKey === 'slack_channel_new_members'}
+            />
+            <Divider style={{ margin: '8px 0' }} />
+            <SettingRow
+              label='Membership Channel'
+              description='Open channel for the weekly renewal list (names and dates only); blank uses membership'
+              settingKey='slack_channel_membership'
+              value={config.slack.slack_channel_membership || 'membership'}
+              onSave={onSettingSave}
+              saving={savingKey === 'slack_channel_membership'}
             />
             <Divider style={{ margin: '8px 0' }} />
             <SettingRow
@@ -477,7 +506,7 @@ export const SlackTab: React.FC<SlackTabProps> = ({
           <CardHeader title='Slack User Sync' subheader='Sync Slack workspace users to member records.' />
           <Divider />
           <CardContent>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
               <FormControlLabel
                 control={
                   <Switch
@@ -496,7 +525,7 @@ export const SlackTab: React.FC<SlackTabProps> = ({
                   </span>
                 }
               />
-              <Button variant='outlined' size='small' onClick={onNavigateToConflicts} style={{ marginTop: 8, whiteSpace: 'nowrap' }}>
+              <Button variant='outlined' size='small' onClick={onNavigateToConflicts} style={{ marginTop: 8, whiteSpace: 'normal' }}>
                 Resolve Slack Conflicts
               </Button>
             </div>
@@ -775,6 +804,28 @@ const REMINDER_SETTINGS: ReminderSettingProps[] = [
   },
 ];
 
+interface ReportSwitchProps {
+  cardTitle: string;
+  title: string;
+  description: string;
+  flagKey: 'weekly_membership_report_enabled' | 'weekly_usage_report_enabled';
+}
+
+const REPORT_SWITCHES: ReportSwitchProps[] = [
+  {
+    cardTitle: 'Weekly Membership Report',
+    title: 'Saturday posts',
+    description: 'Two Slack posts on Saturday morning. The Membership channel, which everyone can read, gets the names and dates of renewals due in the next 14 days. Members Relations gets memberships expired in the last 14 days, member totals and rentals past expiration. No member gets a message of their own.',
+    flagKey: 'weekly_membership_report_enabled',
+  },
+  {
+    cardTitle: 'Weekly Usage Report',
+    title: 'Wednesday post',
+    description: 'One line in the Membership channel on Wednesday morning: how many people used the makerspace three or more times in the past month, with a link to the analytics page (admins and board only). A count only, no names.',
+    flagKey: 'weekly_usage_report_enabled',
+  },
+];
+
 const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, onRunJob, runningJob, jobMessage, onSettingSave, savingKey }) => (
   <Grid container spacing={2}>
     <Grid size={{ xs: 12 }}>
@@ -824,6 +875,39 @@ const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, o
         </CardContent>
       </Card>
     </Grid>
+    {REPORT_SWITCHES.map(report => {
+      const enabled = !!config.flags[report.flagKey];
+      return (
+        <Grid size={{ xs: 12 }} key={report.flagKey}>
+          <Card variant='outlined'>
+            <CardHeader title={report.cardTitle} subheader='Off until switched on here.' />
+            <Divider />
+            <CardContent>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '4px 0' }}>
+                <div style={{ flex: 1, paddingRight: 16 }}>
+                  <Typography variant='body1'><strong>{report.title}</strong></Typography>
+                  <Typography variant='body2' color='textSecondary'>{report.description}</Typography>
+                </div>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      id={`${report.flagKey}-switch`}
+                      slotProps={{ input: { 'aria-label': report.cardTitle } }}
+                      checked={enabled}
+                      onChange={() => onFlagToggle(report.flagKey, enabled)}
+                      disabled={togglingFlag === report.flagKey}
+                      color='primary'
+                    />
+                  }
+                  label={enabled ? 'On' : 'Off'}
+                  labelPlacement='start'
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </Grid>
+      );
+    })}
     {config.checkout?.can_manage && <Grid size={{ xs: 12 }}>
       <Card variant="outlined"><CardContent><SettingRow
         label="Checkout expiration advance notice (days)" description="Whole number of at least 4 days. Second warning is 3 days before expiration. No automatic schedule is configured."
@@ -878,6 +962,8 @@ const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, o
                 <Typography variant='caption' color='textSecondary'>
                   {JOB_DESCRIPTIONS[job.key] || job.task}
                 </Typography>
+                {job.snapshot_at && <Typography variant="body2">Last complete snapshot {formatDate(job.snapshot_at)}</Typography>}
+                {job.refresh_error && <Alert severity="error">{job.refresh_error}</Alert>}
               </Grid>
               <Grid size={{ xs: 12, sm: 3 }}>
                 <Typography variant='caption' color='textSecondary'>Last run</Typography>
@@ -1371,16 +1457,16 @@ const MemberPortalSettings: React.FC = () => {
   }
 
   return (
-    <Grid container spacing={3} style={{ padding: 24, maxWidth: 900, margin: '0 auto' }}>
+    <Grid container spacing={3} style={{ paddingBlock: 24, maxWidth: 900, margin: '0 auto' }}>
       <Grid size={{ xs: 12 }}>
-        <Typography variant='h5' gutterBottom>Member Portal Settings</Typography>
+        <Typography component="h1" variant='h5' gutterBottom>Member Portal Settings</Typography>
         <Typography variant='body2' color='textSecondary'>
           Manage portal configuration. Changes take effect immediately.
         </Typography>
       </Grid>
 
       <Grid size={{ xs: 12 }}>
-        <Tabs
+        <Tabs aria-label="Portal settings"
           value={activeTab}
           onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor='primary'
@@ -1394,7 +1480,7 @@ const MemberPortalSettings: React.FC = () => {
         </Tabs>
       </Grid>
 
-      <Grid size={{ xs: 12 }}>
+      <Grid size={{ xs: 12 }} role="tabpanel" aria-labelledby={"settings-tab-" + activeTab}>
         {activeTab === 'slack' && (
           <SlackTab
             config={config}
@@ -1425,6 +1511,7 @@ const MemberPortalSettings: React.FC = () => {
           />
         )}
         {activeTab === 'security' && <><TicketLimitSetting /><SecurityTab /></>}
+        {activeTab === 'stations' && canViewPortalSettings && <WelcomePiStations />}
         {activeTab === 'templates' && canViewPortalSettings && <TemplatesTab />}
         {activeTab === 'jobs' && (
           <JobsTab

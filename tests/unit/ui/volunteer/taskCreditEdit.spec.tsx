@@ -20,7 +20,7 @@ describe('bounty credit edits', () => {
     const field = document.querySelector('input[type="number"]') as HTMLInputElement;
     expect(field.getAttribute('max')).toBeNull();
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '1000.5');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '1000.41');
       field.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => (document.getElementById('edit-volunteer-task-submit') as HTMLButtonElement).click());

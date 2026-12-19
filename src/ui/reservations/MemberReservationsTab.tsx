@@ -1,3 +1,4 @@
+import ReservationStatusNote, { reservationStatusColor, reservationStatusLabel } from './ReservationStatusNote';
 import * as React from "react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -17,17 +18,6 @@ import { reservationResourceLabel } from './resourceLabel';
 import { isReservationCreationEligible } from "./eligibility";
 
 const ZONE = "America/New_York";
-
-const statusColor = (
-  status: string
-): "default" | "warning" | "success" | "error" =>
-  (status === "pending" || status === "unpaid")
-    ? "warning"
-    : status === "approved"
-      ? "success"
-      : status === "denied"
-        ? "error"
-        : "default";
 
 const ReservationTitle: React.FC<{ reservation: Reservation }> = ({
   reservation,
@@ -57,16 +47,16 @@ const ReservationDetails: React.FC<{ reservation: Reservation }> = ({
     >
       <strong><ReservationTitle reservation={reservation} /></strong>{" "}
       <Chip
-        label={reservation.status}
-        color={statusColor(reservation.status)}
+        label={reservationStatusLabel(reservation.status)}
+        color={reservationStatusColor(reservation.status)}
         size="small"
       />
-      <Typography variant="body2">
+      <ReservationStatusNote reservation={reservation} /><Typography variant="body2">
         {moment(reservation.startAt).tz(ZONE).format("MMM D, YYYY HH:mm")}–
         {moment(reservation.endAt).tz(ZONE).format("MMM D, YYYY HH:mm")} ·{" "}
         {resources}
       </Typography>
-      {!!reservation.outOfServiceToolNames?.length && <Typography variant="body2" color="warning.main">
+      {!!reservation.outOfServiceToolNames?.length && <Typography variant="body2" color="warning.dark">
         Out of service: {reservation.outOfServiceToolNames.join(", ")}
       </Typography>}
       {reservation.approvalReasons.length > 0 && (
@@ -131,7 +121,7 @@ const MemberReservationsTab: React.FC<Props> = ({ member }) => {
   return (
     <div id="member-reservations-tab">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        <Typography variant="h6">My Reservations</Typography>
+        <Typography component="h2" variant="h6">My Reservations</Typography>
         {isOwnProfile && canCreateReservation && (
           <Button href={Routing.Reservations} variant="contained" color="primary">
             New Reservation

@@ -263,10 +263,10 @@ const ToolCheckoutRequestsManager: React.FC<Props> = ({ canManage }) => {
     {
       id: "requestable", label: "Status",
       cell: row => row.requestPending
-        ? <Chip size="small" color="success" label="Request Pending" />
+        ? <Chip size="small" color="info" label="Request Pending" />
         : row.unmetPrerequisiteNames?.length || !row.requestable
           ? <Chip size="small" label="Missing Prereq" />
-          : <Chip size="small" color="primary" label="Send Request" clickable onClick={() => setRequestTarget(row)} />,
+          : <Button size="small" variant="contained" onClick={() => setRequestTarget(row)}>Send Request</Button>,
     },
   ];
 
@@ -275,30 +275,30 @@ const ToolCheckoutRequestsManager: React.FC<Props> = ({ canManage }) => {
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h6">{canManage ? "Open Checkout Requests" : "My Checkout Requests"}</Typography>
+            <Typography component="h2" variant="h6">{canManage ? "Open Checkout Requests" : "My Checkout Requests"}</Typography>
             <Typography variant="body2" color="textSecondary">
               {canManage ? "Open requests for tools you can approve." : "Request checkout on tools after prerequisites are complete."}
             </Typography>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {!canManage && selectedRequest && (
               <>
                 <Button variant="outlined" startIcon={<EditIcon />} onClick={() => setEditTarget(selectedRequest)}>Edit Note</Button>
-                <Button variant="outlined" color="secondary" startIcon={<DeleteIcon />} onClick={() => deleteRequest({ id: selectedRequest.id })}>
+                <Button variant="outlined" color="error" disabled={deleting} startIcon={<DeleteIcon />} onClick={() => deleteRequest({ id: selectedRequest.id })}>
                   Delete
                 </Button>
               </>
             )}
             {canManage && selectedRequest && (
-              <Button variant="outlined" color="error" startIcon={<BlockIcon />}
-                onClick={() => setDeclineTarget(selectedRequest)}>
-                Decline
+              <Button variant="contained" color="primary" disabled={approving || declining} startIcon={<CheckIcon />}
+                onClick={() => selectedRequest.toolGroupId ? setGroupRequest(selectedRequest) : approveRequest({ body: { memberId: selectedRequest.memberId, toolId: selectedRequest.toolId } })}>
+                Check Out Member
               </Button>
             )}
             {canManage && selectedRequest && (
-              <Button variant="contained" color="primary" startIcon={<CheckIcon />}
-                onClick={() => selectedRequest.toolGroupId ? setGroupRequest(selectedRequest) : approveRequest({ body: { memberId: selectedRequest.memberId, toolId: selectedRequest.toolId } })}>
-                Check Out Member
+              <Button variant="outlined" color="error" disabled={approving || declining} startIcon={<BlockIcon />}
+                onClick={() => setDeclineTarget(selectedRequest)}>
+                Decline
               </Button>
             )}
           </div>
@@ -327,7 +327,7 @@ const ToolCheckoutRequestsManager: React.FC<Props> = ({ canManage }) => {
         <>
           <Grid size={{ xs: 12 }}>
             <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
-              <Typography variant="h6">Available Tools</Typography>
+              <Typography component="h2" variant="h6">Available Tools</Typography>
               <TextField select label="Shop" value={shopId || ''} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
                 sx={{ minWidth: 160, maxWidth: '100%' }}
                 onChange={event => { setParam('shopId', event.target.value); setSelectedToolId(undefined); setRequestTarget(null); }}>

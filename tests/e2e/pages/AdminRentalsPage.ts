@@ -5,7 +5,7 @@ export class AdminRentalsPage {
 
   async goto(): Promise<void> {
     await this.page.getByRole('button', { name: 'Menu' }).click();
-    await this.page.getByRole('link', { name: 'Rentals' }).click();
+    await this.page.getByRole('menu').getByRole('menuitem', { name: 'Rentals', exact: true }).click();
     await this.page.waitForURL(/\/admin\/rentals/, { timeout: 15_000 });
     // Page lands on "Current Rentals" tab by default — wait for tablist only
     await this.page.getByRole('tablist').waitFor({ state: 'visible', timeout: 15_000 });
@@ -91,8 +91,9 @@ export class AdminRentalsPage {
   }
 
   async searchForSpot(spotNumber: string): Promise<void> {
-    await this.page.getByRole('textbox', { name: 'Search...' }).fill(spotNumber);
-    await this.page.waitForTimeout(500);
+    const search = this.page.getByRole('textbox', { name: 'Search', exact: true });
+    await search.fill(spotNumber);
+    await search.press('Enter');
   }
 
   async verifySpotInTable(spotNumber: string): Promise<void> {

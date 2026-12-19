@@ -76,8 +76,8 @@ const MemberEmailLogTab: React.FC<Props> = ({ memberId }) => {
   }
 
   return (
-    <Box mt={1}>
-      <Table size='small'>
+    <Box role="region" aria-label="Email log" tabIndex={0} sx={{ mt: 1, overflowX: "auto" }}>
+      <Table aria-label="Email events" size="small" sx={{ minWidth: 680 }}>
         <TableHead>
           <TableRow>
             <TableCell>Date / Time</TableCell>
@@ -107,7 +107,7 @@ const MemberEmailLogTab: React.FC<Props> = ({ memberId }) => {
               <TableCell><Typography variant='body2'>{event.email}</Typography></TableCell>
               <TableCell>
                 <Tooltip title={event.message_id ?? ''} placement='top'>
-                  <Typography variant='body2' color='textSecondary'
+                  <Typography variant='body2' color='textSecondary' tabIndex={0}
                     sx={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'default' }}>
                     {event.message_id || '—'}
                   </Typography>

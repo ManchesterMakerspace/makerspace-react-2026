@@ -41,13 +41,16 @@ import useWriteTransaction from "ui/hooks/useWriteTransaction";
 import { invoiceOptionParam, noneInvoiceOption } from "../MembershipOptions/constants";
 import { DisplayedFeedbackProvider } from "components/Feedback/DisplayedFeedback";
 import { SignUpFeedbackNotification } from "./SignUpFeedbackNotification";
+import { ProviderSourcePrompt } from './ProviderSourcePrompt';
 
 interface Step {
   label: string;
   component?: React.ComponentType;
 }
 
-const getSteps = (requiresPayment: boolean = true): Step[] => [
+// An invited second adult only creates an account and signs the agreement: joining the household is free, so there is no
+// membership or payment to choose, and the workflow ends on the page that joins them to the household.
+const getSteps = (requiresPayment: boolean = true, invitedToHousehold: boolean = false): Step[] => [
   {
     label: "Basic Info",
     component: MemberInfoStep
@@ -56,11 +59,11 @@ const getSteps = (requiresPayment: boolean = true): Step[] => [
     label: "Agreements",
     component: AgreementStep
   },
-  {
+  ...invitedToHousehold ? [] : [{
     label: "Membership",
     component: MembershipSelectStep
-  },
-  ...requiresPayment ? [
+  }],
+  ...requiresPayment && !invitedToHousehold ? [
     {
       label: "Payment",
       component: PaymentStep
@@ -84,18 +87,22 @@ const SignUpWorkflowContent: React.FC = () => {
   const { current: authLoadingOnMount } = React.useRef(isRequesting);
   // Capture once, before signing the agreement or refreshing the paid member.
   const { current: isNewMember } = React.useRef(!currentUser.memberContractOnFile || currentUser.status === "pending");
-  const completionDestination = isNewMember ? buildNewMemberHomeRoute() : buildProfileRouting(currentUser.id);
-
   const {
     invoiceOptionId: invoiceOptionIdParam,
-    paymentMethodId: paymentMethodIdParam
+    paymentMethodId: paymentMethodIdParam,
+    householdInvite
   } = useSearchQuery({
     invoiceOptionId: invoiceOptionParam,
-    paymentMethodId: paymentMethodQueryParam
+    paymentMethodId: paymentMethodQueryParam,
+    householdInvite: "householdInvite"
   });
+  const invitedToHousehold = !!householdInvite;
+  const completionDestination = invitedToHousehold
+    ? Routing.HouseholdJoin
+    : isNewMember ? buildNewMemberHomeRoute() : buildProfileRouting(currentUser.id);
 
   const skipPaymentSteps = invoiceOptionIdParam === noneInvoiceOption.id;
-  const steps = getSteps(!skipPaymentSteps);
+  const steps = getSteps(!skipPaymentSteps, invitedToHousehold);
   const stepOrder = steps.map(step => step.component);
 
   const determineStartStep = React.useCallback((): number => {
@@ -133,6 +140,7 @@ const SignUpWorkflowContent: React.FC = () => {
             <>
               <Typography component="span" variant="body1">Membership already exists</Typography>
               <Link
+                color="inherit"
                 style={{ marginLeft: "1em" }}
                 href={Routing.Settings.replace(Routing.PathPlaceholder.MemberId, currentUser.id)}
               >
@@ -172,7 +180,9 @@ const SignUpWorkflowContent: React.FC = () => {
 
   const { component: Component } = currentStep;
 
-  const disableBack = activeStep <= stepOrder.indexOf(MembershipSelectStep);
+  if (currentUser.signupSourcePromptPending) return <ProviderSourcePrompt />;
+
+  const disableBack = invitedToHousehold || activeStep <= stepOrder.indexOf(MembershipSelectStep);
   const nextLabel = activeStep === stepOrder.indexOf(ReviewStep) ? "Submit Payment" :
                     (activeStep === stepOrder.length - 1 ? "Submit" : "Next");
   return (
@@ -208,22 +218,12 @@ const SignUpWorkflowContent: React.FC = () => {
 
             <Grid size={{ xs: 12, md: 10 }}>
               <Stack
-                direction={{ xs: "column-reverse", sm: "row" }}
+                direction={{ xs: "column", sm: "row" }}
                 justifyContent="flex-end"
                 alignItems={{ xs: "stretch", sm: "center" }}
                 spacing={2}
                 sx={{ mt: 2, mb: { xs: 3, sm: 0 } }}
               >
-                {isSignUpEditable && (
-                  <Button
-                    disabled={prevDisabled ?? disableBack}
-                    variant="contained"
-                    onClick={onBack}
-                    id="sign-up-back"
-                  >
-                    Back
-                  </Button>
-                )}
                 <Button
                   disabled={nextDisabled ?? activeStep === 5}
                   variant="contained"
@@ -233,6 +233,16 @@ const SignUpWorkflowContent: React.FC = () => {
                 >
                   {nextLabel}
                 </Button>
+                {isSignUpEditable && (
+                  <Button
+                    disabled={prevDisabled ?? disableBack}
+                    variant="outlined"
+                    onClick={onBack}
+                    id="sign-up-back"
+                  >
+                    Back
+                  </Button>
+                )}
               </Stack>
             </Grid>
           </Grid>

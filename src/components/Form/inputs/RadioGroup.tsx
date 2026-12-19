@@ -7,10 +7,12 @@ import ErrorMessage from "ui/common/ErrorMessage";
 interface Props extends Omit<InputProps<string>, "label"> {
   children: JSX.Element | JSX.Element[];
   label?: string;
+  "aria-label"?: string;
 }
 
 export const RadioGroup = ({ 
-  label, 
+  label,
+  "aria-label": ariaLabel,
   fieldName, 
   defaultValue,
   required,
@@ -27,11 +29,11 @@ export const RadioGroup = ({
     >
       {(value, onChange, error) => (
         <MaterialRadioGroup
+          aria-label={ariaLabel || label || fieldName}
           name={fieldName}
           id={fieldName}
           value={value}
           onChange={onChange}
-          defaultValue={defaultValue}
         >
           {children}
           {error && <ErrorMessage error={error} />}

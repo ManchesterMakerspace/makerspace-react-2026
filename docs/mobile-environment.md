@@ -10,6 +10,9 @@
 | `ANDROID_KEY_ALIAS` | Release signing key alias | No |
 | `ANDROID_KEY_PASSWORD` | Release signing key password | Yes |
 
+The optional Rails `BGCOLOR` setting supplies a numeric background hue at runtime.
+There is no mobile build variable for it. See [Appearance at startup](nfc-mobile.md#appearance-at-startup).
+
 No new backend environment variables are required. Existing `MLAB_URI` must point
 to a replica set for transactional card operations. The packaged app uses the
 existing Rails session and XSRF cookie mechanisms.

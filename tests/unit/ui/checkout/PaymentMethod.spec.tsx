@@ -1,6 +1,8 @@
 import * as React from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
+import { ThemeProvider } from "@mui/material/styles";
+import { portalTheme } from "app/theme";
 import PaymentMethodComponent from "ui/checkout/PaymentMethod";
 
 describe("PaymentMethodComponent", () => {
@@ -61,5 +63,21 @@ describe("PaymentMethodComponent", () => {
     expect(container.textContent).toContain("Mastercard ending in 5678 · Expires 09/2026");
     const expiration = container.querySelector<HTMLElement>("[data-payment-method-expiration]")!;
     expect(expiration.getAttribute("style")).toBeNull();
+  });
+
+  it("keeps the provider label visible in dark mode when its image fails", async () => {
+    await act(async () => {
+      root.render(
+        <ThemeProvider theme={portalTheme("dark")}>
+          <PaymentMethodComponent cardType="Visa" last4={1234} imageUrl="https://example.org/brand.png" />
+        </ThemeProvider>
+      );
+    });
+    const img = container.querySelector("img")!;
+    expect(img.alt).toBe("");
+    expect(getComputedStyle(img).backgroundColor).toBe("rgb(255, 255, 255)");
+    act(() => { img.dispatchEvent(new Event("error")); });
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toContain("Visa ending in 1234");
   });
 });

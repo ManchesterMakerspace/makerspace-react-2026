@@ -1,3 +1,4 @@
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import * as React from "react";
 import { useNavigate, useParams } from 'react-router-dom';
 import { Link } from "react-router-dom";
@@ -17,6 +18,7 @@ import { ActionButton } from "ui/common/ButtonRow";
 import { Whitelists, Routing } from "app/constants";
 import { getDetailsForMember } from "./constants";
 import { signupSourceSummary } from "./signupSources";
+import { eventLabel } from 'api/eventbrite';
 import AccessCardForm from "ui/accessCards/AccessCardForm";
 import ReportList from "ui/reports/ReportList";
 import TransactionsList from "ui/transactions/TransactionsList";
@@ -29,6 +31,7 @@ import NotificationModal, { Notification } from "./NotificationModal";
 import AdminChangePasswordModal from "./AdminChangePasswordModal";
 import HouseholdModal from "./HouseholdModal";
 import { HouseholdSetupBanner } from "./householdSetup";
+import StaffHouseholdPanel from "./StaffHouseholdPanel";
 import { ActiveRentalsBanner } from "./activeRentals";
 import PreviewMemberContract from "../documents/PreviewMemberContract";
 import { SubRoutes } from "ui/settings/SettingsContainer";
@@ -40,11 +43,13 @@ import MemberReservationsTab from "ui/reservations/MemberReservationsTab";
 import MemberVolunteerTab from "ui/volunteer/MemberVolunteerTab";
 import MemberCheckInActivity from "ui/member/MemberCheckInActivity";
 import MemberEmailLogTab from "ui/member/MemberEmailLogTab";
+import EventbriteBrowser from 'ui/eventbrite/EventbriteBrowser';
 import { EmailStatusIcon, SlackStatusIcon } from "ui/common/ContactStatusIcons";
 import GoogleDriveInviteButton from 'ui/member/GoogleDriveInviteButton';
 import GoogleDriveProvisioningBlockToggle from 'ui/member/GoogleDriveProvisioningBlockToggle';
 import SlackInviteButton from 'ui/member/SlackInviteButton';
 import MemberDeleteToggle from 'ui/member/MemberDeleteToggle';
+import ContinuousPaidMembership from 'ui/member/ContinuousPaidMembership';
 import FirebaseUnlinkButton from "ui/auth/FirebaseUnlinkButton";
 import {
   MemberProvisioning,
@@ -59,11 +64,12 @@ const getCsrfToken = (): string => {
 };
 
 const Reset2FAButton: React.FC<{ memberId: string; onReset: () => void }> = ({ memberId, onReset }) => {
+  const confirm = useConfirmation();
   const [loading, setLoading] = React.useState(false);
   const [msg, setMsg]         = React.useState('');
 
   const handleReset = async () => {
-    if (!window.confirm('Reset this member\'s two-factor authentication? They will be signed out of all active sessions immediately.')) return;
+    if (!await confirm('Reset this member\'s two-factor authentication? They will be signed out of all active sessions immediately.', 'Reset two-factor authentication', 'Reset')) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/members/${memberId}/totp`, {
@@ -111,6 +117,7 @@ const MemberProfile: React.FC = () => {
     canManageShopFees,
     canManageCheckoutApprovers,
     canViewAuditLog,
+    canViewEventbriteHistory,
   } = useCapabilities();
 
   const {
@@ -230,9 +237,9 @@ const MemberProfile: React.FC = () => {
           id="member-detail-deleted-warning"
           role="alert"
           style={{
-            color: "#555",
+            color: "var(--color-text-secondary)",
             fontWeight: 700,
-            border: "2px solid #555",
+            border: "2px solid var(--color-text-secondary)",
             borderRadius: 4,
             marginBottom: 16,
             padding: "12px 16px",
@@ -334,7 +341,7 @@ const MemberProfile: React.FC = () => {
                         : <SlackStatusIcon slack={(member as any).slack} />
                       }
                       {(member as any).slack && (
-                        <span style={{ fontSize: "0.8rem", color: "#555" }}>{(member as any).slack.name}</span>
+                        <span style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>{(member as any).slack.name}</span>
                       )}
                     </span>
                   </>
@@ -402,12 +409,13 @@ const MemberProfile: React.FC = () => {
                   </a>
                 )}
             </KeyValueItem>}
+            <ContinuousPaidMembership member={member} />
             {member.notes && <KeyValueItem label="Notes">
               <div id="member-detail-notes" className="preformatted">{member.notes}</div>
             </KeyValueItem>}
             {canEditMembers && (member as any).signupSource && <KeyValueItem label="How they found us">
               <span id="member-detail-signup-source">
-                {signupSourceSummary((member as any).signupSource, (member as any).signupSourceDetail)}
+                {(member as any).signupEventbriteEventSnapshot ? eventLabel((member as any).signupEventbriteEventSnapshot) : signupSourceSummary((member as any).signupSource, (member as any).signupSourceDetail)}
               </span>
               {(member as any).referredByMemberId && (member as any).referredByMemberName && (
                 <div>
@@ -431,8 +439,9 @@ const MemberProfile: React.FC = () => {
                     no real household, so checking groupName here would leave
                     this blank instead of showing "None". */}
                 {!(member as any).householdRole && canEditMembers && (
-                  <span id="member-detail-household-role" style={{ color: "grey" }}>None</span>
+                  <span id="member-detail-household-role" style={{ color: "var(--color-text-secondary)" }}>None</span>
                 )}
+                {canEditMembers && !!(member as any).householdRole && <StaffHouseholdPanel memberId={member.id} />}
               </KeyValueItem>
             )}
             {isOwnProfile && <PreviewMemberContract />}
@@ -484,6 +493,7 @@ const MemberProfile: React.FC = () => {
             displayName: "Email Log",
             content: <MemberEmailLogTab memberId={memberId} />
           }] : [],
+          ...canViewEventbriteHistory ? [{ name: 'eventbrite', displayName: 'Eventbrite', content: <EventbriteBrowser memberId={memberId} /> }] : [],
         ]}
       />
       {notification && <NotificationModal
