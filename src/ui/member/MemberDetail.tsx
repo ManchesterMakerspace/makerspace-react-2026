@@ -1,3 +1,4 @@
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import * as React from "react";
 import { useNavigate, useParams } from 'react-router-dom';
 import { Link } from "react-router-dom";
@@ -63,11 +64,12 @@ const getCsrfToken = (): string => {
 };
 
 const Reset2FAButton: React.FC<{ memberId: string; onReset: () => void }> = ({ memberId, onReset }) => {
+  const confirm = useConfirmation();
   const [loading, setLoading] = React.useState(false);
   const [msg, setMsg]         = React.useState('');
 
   const handleReset = async () => {
-    if (!window.confirm('Reset this member\'s two-factor authentication? They will be signed out of all active sessions immediately.')) return;
+    if (!await confirm('Reset this member\'s two-factor authentication? They will be signed out of all active sessions immediately.', 'Reset two-factor authentication', 'Reset')) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/members/${memberId}/totp`, {
@@ -235,9 +237,9 @@ const MemberProfile: React.FC = () => {
           id="member-detail-deleted-warning"
           role="alert"
           style={{
-            color: "#555",
+            color: "var(--color-text-secondary)",
             fontWeight: 700,
-            border: "2px solid #555",
+            border: "2px solid var(--color-text-secondary)",
             borderRadius: 4,
             marginBottom: 16,
             padding: "12px 16px",
@@ -339,7 +341,7 @@ const MemberProfile: React.FC = () => {
                         : <SlackStatusIcon slack={(member as any).slack} />
                       }
                       {(member as any).slack && (
-                        <span style={{ fontSize: "0.8rem", color: "#555" }}>{(member as any).slack.name}</span>
+                        <span style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>{(member as any).slack.name}</span>
                       )}
                     </span>
                   </>
@@ -437,7 +439,7 @@ const MemberProfile: React.FC = () => {
                     no real household, so checking groupName here would leave
                     this blank instead of showing "None". */}
                 {!(member as any).householdRole && canEditMembers && (
-                  <span id="member-detail-household-role" style={{ color: "grey" }}>None</span>
+                  <span id="member-detail-household-role" style={{ color: "var(--color-text-secondary)" }}>None</span>
                 )}
                 {canEditMembers && !!(member as any).householdRole && <StaffHouseholdPanel memberId={member.id} />}
               </KeyValueItem>

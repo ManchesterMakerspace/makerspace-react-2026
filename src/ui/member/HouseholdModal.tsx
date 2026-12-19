@@ -349,7 +349,8 @@ const HouseholdModal: React.FC<Props> = ({ member, onUpdate }) => {
                           <ListItemSecondaryAction>
                             <IconButton
                               edge="end"
-                              aria-label="remove"
+                              aria-label={"Remove " + m.firstname + " " + m.lastname}
+                              title="Remove household member"
                               onClick={() => removeSecondaryMember(m.id)}
                               disabled={loading}
                             >

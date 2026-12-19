@@ -18,5 +18,5 @@ export default function ToolOutageAction({ tool, onSaved }: { tool: { id: string
         <Typography sx={{ mt: 2 }}><Link href={`/fix-tickets?mode=queue&tool_id=${tool.id}`}>Review open tickets for this tool</Link></Typography>
         {count !== undefined && <AffectedReservations reservations={affected} />}
       </DialogContent>
-      <DialogActions><Button onClick={() => setOpen(false)} disabled={busy}>Close</Button>{count === undefined && <Button variant="contained" disabled={busy} onClick={save}>Confirm</Button>}</DialogActions></Dialog></>;
+      <DialogActions>{count === undefined && <Button variant="contained" disabled={busy} onClick={save}>Confirm</Button>}<Button onClick={() => setOpen(false)} disabled={busy}>Close</Button></DialogActions></Dialog></>;
 }

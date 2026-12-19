@@ -141,7 +141,7 @@ const AccessCardForm: React.FC<{ memberId: string }> = ({ memberId }) => {
               {
                 candidate ?
                   <span> {candidate}</span>
-                  : <span style={{ color: "red" }}> No Card Found</span>
+                  : <span style={{ color: "var(--color-error)" }}> No Card Found</span>
               }
             </span>
           </li>

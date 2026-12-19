@@ -9,9 +9,6 @@ import { numberAsCurrency } from "ui/utils/numberAsCurrency";
 
 const PAST_DUE = "Past Due";
 
-// Amber, not the portal's default blue: a payment that did not go through needs attention.
-const amber = { backgroundColor: "#ed6c02", color: "#fff", "&:hover": { backgroundColor: "#c25a02" }, "&.Mui-disabled": { backgroundColor: "#f3c9a3", color: "#fff" } };
-
 const formatWhen = (iso?: string | null) => {
   if (!iso) return "";
   const when = new Date(iso);
@@ -127,7 +124,7 @@ const PayNowPanel: React.FC<Props> = ({ subscriptionId, variant, onPaid }) => {
       <Button
         variant="contained"
         disableElevation
-        sx={amber}
+        color="warning"
         disabled={paying || !!blocked}
         onClick={press}
         startIcon={paying ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : undefined}

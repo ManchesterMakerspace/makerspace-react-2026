@@ -18,6 +18,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import ZoomInMapIcon from "@mui/icons-material/ZoomInMap";
 
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import FormModal from "ui/common/FormModal";
 import { useCheckoutCatalog } from "./CheckoutCatalog";
 import useReadTransaction from "ui/hooks/useReadTransaction";
@@ -34,7 +35,7 @@ import {
 } from "./floorMapGeometry";
 import { boundingBoxOf, unionBoundingBox } from "./locationGeometry";
 import { containingParentId, descendantIds, shapeAnchor } from "./locationNesting";
-import { LOCATION_KIND_OPTIONS, KIND_LABELS, colorForKind, FALLBACK_NESTED_COLOR, TOOL_MARKER_COLOR } from "./locationKinds";
+import { LOCATION_KIND_OPTIONS, KIND_LABELS, KIND_COLORS, colorForKind, FALLBACK_NESTED_COLOR, TOOL_MARKER_COLOR } from "./locationKinds";
 import { MARKER_ICONS } from "./markerIcons";
 import FloorMap, { MapShape, MapMarker } from "./FloorMap";
 
@@ -149,8 +150,8 @@ const LocationFormModal: React.FC<{
         </Grid>
         {linkableTools && linkableTools.length > 0 && (
           <Grid size={{ xs: 12 }}>
-            <Typography variant="caption" color="textSecondary">Or place a specific tool here</Typography>
-            <Select native fullWidth value={toolId} onChange={e => {
+            <Typography component="label" htmlFor="location-toolId" variant="caption" color="text.secondary">Or place a specific tool here</Typography>
+            <Select native fullWidth id="location-toolId" value={toolId} onChange={e => {
               const id = (e.target as HTMLSelectElement).value;
               setToolId(id);
               const tool = linkableTools.find(t => t.id === id);
@@ -166,22 +167,22 @@ const LocationFormModal: React.FC<{
           </Grid>
         )}
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Typography variant="caption" color="textSecondary">Type</Typography>
-          <Select native fullWidth value={kind} onChange={e => setKind((e.target as HTMLSelectElement).value)}>
+          <Typography component="label" htmlFor="location-kind" variant="caption" color="text.secondary">Type</Typography>
+          <Select native fullWidth id="location-kind" value={kind} onChange={e => setKind((e.target as HTMLSelectElement).value)}>
             {LOCATION_KIND_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Typography variant="caption" color="textSecondary">Marker icon</Typography>
-          <Select native fullWidth value={icon} onChange={e => setIcon((e.target as HTMLSelectElement).value)}>
+          <Typography component="label" htmlFor="location-icon" variant="caption" color="text.secondary">Marker icon</Typography>
+          <Select native fullWidth id="location-icon" value={icon} onChange={e => setIcon((e.target as HTMLSelectElement).value)}>
             <option value="">Default (pin)</option>
             {MARKER_ICONS.filter(i => i.value !== "pin").map(i => <option key={i.value} value={i.value}>{i.label}</option>)}
           </Select>
         </Grid>
         {parentChoices && (
           <Grid size={{ xs: 12, sm: 6 }}>
-            <Typography variant="caption" color="textSecondary">Inside</Typography>
-            <Select native fullWidth value={parentId} onChange={e => setParentId((e.target as HTMLSelectElement).value)}>
+            <Typography component="label" htmlFor="location-parentId" variant="caption" color="text.secondary">Inside</Typography>
+            <Select native fullWidth id="location-parentId" value={parentId} onChange={e => setParentId((e.target as HTMLSelectElement).value)}>
               <option value="">— not inside anything —</option>
               {parentChoices.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </Select>
@@ -189,8 +190,8 @@ const LocationFormModal: React.FC<{
         )}
         {initialFloor !== undefined && !parentId && (
           <Grid size={{ xs: 12, sm: 6 }}>
-            <Typography variant="caption" color="textSecondary">Floor</Typography>
-            <Select native fullWidth value={floor} onChange={e => setFloor((e.target as HTMLSelectElement).value)}>
+            <Typography component="label" htmlFor="location-floor" variant="caption" color="text.secondary">Floor</Typography>
+            <Select native fullWidth id="location-floor" value={floor} onChange={e => setFloor((e.target as HTMLSelectElement).value)}>
               {FLOOR_NAMES.map(f => <option key={f} value={f}>{floorLabel(f)}</option>)}
             </Select>
           </Grid>
@@ -261,6 +262,7 @@ const ShopLocationMap: React.FC<{
   // it can refresh data that depends on it (a tool's location, for one).
   onChanged?: () => void;
 }> = ({ shopId, shopName, canEdit, onSelectTool, highlightToolId, preset, onPresetDone, onChanged }) => {
+  const confirm = useConfirmation();
   const { data: shops = [] } = useCheckoutCatalog("shops");
   const shop = shops.find(s => s.id === shopId);
   const shopFloor = shop?.floorName;
@@ -349,7 +351,7 @@ const ShopLocationMap: React.FC<{
   React.useEffect(() => {
     // Workshops focuses the combined photo and map result for Find tool.
     if (!presetToolId) return;
-    wrapperRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    wrapperRef.current?.scrollIntoView({ block: "center" });
   }, [highlightToolId, presetToolId]);
   React.useEffect(() => {
     if (!highlightToolId) return;
@@ -383,7 +385,7 @@ const ShopLocationMap: React.FC<{
     setFocus({ box: boundingBoxOf(holder), key: Date.now() });
   }, [highlightToolId, locations, floor, floorOf]);
 
-  const shopColor = (shop?.colorId && shopColors[shop.colorId]) || "#1976d2";
+  const shopColor = (shop?.colorId && shopColors[shop.colorId]) || KIND_COLORS.area;
   const selecting = canEdit && mode === "select";
 
   const changeMode = (next: Mode) => {
@@ -478,7 +480,7 @@ const ShopLocationMap: React.FC<{
     onPresetDone?.();
   };
 
-  const confirmDelete = (location: Location) => {
+  const confirmDelete = async (location: Location) => {
     const { descendantLines, toolNames } = describeDeletionImpact(location.id, locations);
     const lines = [`Delete "${location.name}"?`];
     if (descendantLines.length) {
@@ -487,7 +489,7 @@ const ShopLocationMap: React.FC<{
     if (toolNames.length) {
       lines.push("", `These tools will be unassigned (not deleted): ${toolNames.join(", ")}`);
     }
-    if (!window.confirm(lines.join("\n"))) return;
+    if (!(await confirm(lines.join("\n"), "Delete location", "Delete"))) return;
     remove.call({ id: location.id });
   };
 
@@ -505,7 +507,7 @@ const ShopLocationMap: React.FC<{
     changeMode("select");
     setSelectedId(location.id);
     setFocus(null);
-    wrapperRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    wrapperRef.current?.scrollIntoView({ block: "center" });
   };
 
   if (!shopFloor) return null;
@@ -534,7 +536,7 @@ const ShopLocationMap: React.FC<{
             )}
             {canEdit && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8, alignItems: "center" }}>
-                <ToggleButtonGroup size="small" exclusive value={mode} aria-label="Map tool" sx={{ "& .MuiToggleButton-root": touchTarget }}
+                <ToggleButtonGroup size="small" exclusive value={mode} aria-label="Map tool" sx={{ maxWidth: "100%", flexWrap: "wrap", "& .MuiToggleButton-root": touchTarget }}
                   onChange={(_e, value) => { if (value) changeMode(value); }}>
                   <ToggleButton value="select"><NearMeIcon fontSize="small" sx={{ mr: 0.5 }} />Select</ToggleButton>
                   <ToggleButton value="marker"><PlaceIcon fontSize="small" sx={{ mr: 0.5 }} />Add marker</ToggleButton>

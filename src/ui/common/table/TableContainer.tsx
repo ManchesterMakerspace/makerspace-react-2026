@@ -92,7 +92,7 @@ class TableContainer<T> extends React.Component<Props<T>, State> {
     return (
       <div className="table-container-wrapper" style={{width: "100%"}}>
         { (title || onSearchEnter) && (
-          <Toolbar>
+          <Toolbar sx={{ flexWrap: "wrap", gap: 1, py: 1 }}>
             {title && <Typography id={`${id}-title`} variant="h6" color="inherit" className="flex">
               {title}
             </Typography>}
@@ -101,13 +101,14 @@ class TableContainer<T> extends React.Component<Props<T>, State> {
                 id={`${id}-search-input`}
                 type="text"
                 disabled={loading}
-                placeholder="Search..."
+                label="Search"
                 onKeyPress={this.onSearchEnter}
               />
             }
           </Toolbar>
         )}
-        <div className="table-wrapper" style={{ overflowX: "auto" }}>
+        <div className="table-wrapper" style={{ overflowX: "auto" }} tabIndex={0} role="region"
+          aria-label={id?.replace(/[-_]/g, " ") || "Table"}>
           <Table
             id={id}
             page={pageNum}

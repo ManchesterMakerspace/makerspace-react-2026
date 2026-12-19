@@ -55,6 +55,7 @@ class EnhancedTable<T> extends React.Component<Props<T>, {}> {
     const checkbox = (
       <TableCell padding="checkbox">
         <Checkbox
+          slotProps={{ input: { "aria-label": "Select all rows" } }}
           id={`${id}-select-all`}
           color="primary"
           indeterminate={numSelected > 0 && numSelected < rowCount}
@@ -200,6 +201,7 @@ class EnhancedTable<T> extends React.Component<Props<T>, {}> {
         checkbox = (
           <TableCell padding="checkbox">
             <Checkbox
+              slotProps={{ input: { "aria-label": "Select row " + id } }}
               id={`${tableRowId}-select`}
               color="primary"
               checked={checked}
@@ -251,7 +253,7 @@ class EnhancedTable<T> extends React.Component<Props<T>, {}> {
     return (
       <>
         {loading && <LoadingOverlay id={`${id}`}/>}
-        <Table>
+        <Table aria-label={id?.replace(/[-_]/g, " ")}>
           {this.getHeaderRow()}
           <TableBody>
             {

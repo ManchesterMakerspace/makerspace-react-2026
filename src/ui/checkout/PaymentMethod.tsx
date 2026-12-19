@@ -1,6 +1,5 @@
 import * as React from 'react';
 import Typography from '@mui/material/Typography';
-import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
 
 import { CreditCard, PayPalAccount } from 'makerspace-ts-api-client';
@@ -32,7 +31,7 @@ const PaymentMethodComponent: React.FC<Props> = (props: Props) => {
     username,
     id
   } = props;
-  const image = imageUrl;
+  const [failedImage, setFailedImage] = React.useState<string>();
   const expiration = formatCardExpiration(expirationMonth, expirationYear);
   const expiresThisMonth = isCurrentCardExpiration(expirationMonth, expirationYear);
 
@@ -64,12 +63,18 @@ const PaymentMethodComponent: React.FC<Props> = (props: Props) => {
   }
 
   return (
-    <Grid container spacing={2}>
-      <Grid size={{ xs: 12 }} sx={{ border: '1px solid', borderColor: 'secondary.light', borderRadius: '4px', textAlign: 'center' }}>
-        <img style={{ float: 'left', marginRight: '2em' }} src={image} alt={cardType || (username ? 'Venmo' : 'PayPal')} />
-        <Typography style={{ lineHeight: '2.5em' }} variant='subtitle1' id={id}>{description}</Typography>
-      </Grid>
-    </Grid>
+    <Box component="span" sx={{
+      display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', p: 1,
+      border: 1, borderColor: 'secondary.light', borderRadius: 1, minWidth: 0,
+    }}>
+      {imageUrl && failedImage !== imageUrl && (
+        <Box component="img" src={imageUrl} alt="" onError={() => setFailedImage(imageUrl)}
+          sx={{ bgcolor: 'common.white', borderRadius: 1, p: 0.5, width: 44, height: 28, objectFit: 'contain' }} />
+      )}
+      <Typography component="span" variant="body1" id={id} sx={{ flex: '1 1 10rem', minWidth: 0, overflowWrap: 'anywhere' }}>
+        {description}
+      </Typography>
+    </Box>
   );
 };
 

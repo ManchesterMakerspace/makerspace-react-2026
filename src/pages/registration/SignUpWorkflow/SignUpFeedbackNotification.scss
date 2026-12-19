@@ -1,8 +1,5 @@
-.signup-feedback-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1500;
-  background: rgba(0, 0, 0, 0.35);
+.MuiBackdrop-root.signup-feedback-backdrop {
+  background: var(--color-backdrop);
 }
 
 .signup-feedback-notification {
@@ -15,8 +12,10 @@
   overflow-y: auto;
   padding: 1rem;
   border-radius: 0.75rem;
-  background: #fff;
-  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.3);
+  background: var(--color-elevated);
+  color: var(--color-text);
+  box-shadow: var(--color-shadow);
+  overflow-wrap: anywhere;
 }
 
 .signup-feedback-header {

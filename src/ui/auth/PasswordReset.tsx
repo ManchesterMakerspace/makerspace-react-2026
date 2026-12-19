@@ -8,7 +8,7 @@ import TextField from "@mui/material/TextField";
 import Grid from "@mui/material/Grid";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
-import RemoveRedEye from "@mui/icons-material/RemoveRedEye";
+import PasswordVisibility from "components/Form/inputs/PasswordVisibility";
 import Typography from "@mui/material/Typography";
 
 import { Routing } from "app/constants";
@@ -114,7 +114,7 @@ class PasswordReset extends React.Component<Props, State> {
     return (
       <Grid container spacing={3} justifyContent="center">
         <Grid size={{ xs: 12, md: 6 }}>
-          <Paper style={{ minWidth: 275, padding: "1rem" }}>
+          <Paper sx={{ minWidth: 0, p: 2 }}>
               <Form
                 ref={this.setFormRef}
                 id={passwordId}
@@ -143,7 +143,7 @@ class PasswordReset extends React.Component<Props, State> {
                         input: {
                           endAdornment: (
                             <InputAdornment position="end">
-                              <RemoveRedEye style={{ cursor: "pointer" }} onClick={this.togglePasswordMask} />
+                              <PasswordVisibility masked={passwordMask} onClick={this.togglePasswordMask} />
                             </InputAdornment>
                           )
                         }

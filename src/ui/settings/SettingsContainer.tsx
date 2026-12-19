@@ -13,7 +13,8 @@ import { Whitelists } from "app/constants";
 import { useAuthState } from "../reducer/hooks";
 import EditMember from "ui/member/EditMember";
 import SecuritySettings from "ui/settings/SecuritySettings";
-import { getMember, Member } from "makerspace-ts-api-client";
+import Alert from "@mui/material/Alert";
+import { getMember } from "makerspace-ts-api-client";
 import useReadTransaction from "ui/hooks/useReadTransaction";
 import LoadingOverlay from "ui/common/LoadingOverlay";
 import SubscriptionSettings from "ui/settings/SubscriptionSettings";
@@ -38,7 +39,8 @@ const SettingsContainer: React.FC = () => {
   const [selectedIndex, setIndex] = React.useState(0);
   const {
     isRequesting: loadingMember,
-    data: member = { id: targetMemberId } as Member,
+    data: member,
+    error: memberError,
   } = useReadTransaction(getMember, { id: targetMemberId });
   const changeResource = useSubresourcePath(Object.values(SubRoutes));
   React.useEffect(() => {
@@ -77,7 +79,7 @@ const SettingsContainer: React.FC = () => {
               <ListItemButton selected={selectedIndex === 2} onClick={onSelectItem(2, "payment-methods")}>
                 <ListItemText id="settings-payment-methods" primary="Payment Methods" />
               </ListItemButton>
-              {isOwnAccount && !!member.customerId && (
+              {isOwnAccount && !!member?.customerId && (
                 <ListItemButton onClick={() => navigate(`/members/${currentUserId}/transactions`)}>
                   <ListItemText id="settings-transactions" primary="Transactions" />
                 </ListItemButton>
@@ -97,7 +99,11 @@ const SettingsContainer: React.FC = () => {
                 {selectedIndex === 0 && (
                   <>
                     {loadingMember && <LoadingOverlay id="settings-loading" />}
-                    <EditMember formOnly={true} member={member} />
+                    {memberError && <Alert severity="error">{memberError}</Alert>}
+                    {/* Form takes its initial input values on mount. Wait for the requested profile. */}
+                    {member && member.id === targetMemberId && (
+                      <EditMember key={member.id} formOnly={true} member={member} />
+                    )}
                   </>
                 )}
                 {selectedIndex === 1 && (
@@ -111,7 +117,7 @@ const SettingsContainer: React.FC = () => {
                   <PaymentMethodsContainer title="Manage Payment Methods" managingMethods={true} />
                 )}
                 {selectedIndex === 3 && (
-                  <SecuritySettings memberId={targetMemberId} memberEmail={member.email} />
+                  <SecuritySettings memberId={targetMemberId} memberEmail={member?.email} />
                 )}
               </Grid>
             </Grid>

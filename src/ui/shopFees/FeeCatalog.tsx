@@ -1,5 +1,6 @@
 import * as React from "react";
 import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -114,23 +115,25 @@ const EditFeeItemRow: React.FC<EditFeeItemRowProps> = ({ item, onSave, onCancel,
   const [amount, setAmount] = React.useState(item.amount);
 
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+    <Stack direction={{ xs: "column", md: "row" }} sx={{ py: 1, gap: 1, flexWrap: "wrap" }}>
       <TextField size="small" value={name} onChange={e => setName(e.target.value)}
-        placeholder="Item name" style={{ flex: 2 }} autoFocus />
+        label="Item name" sx={{ flex: { md: "2 1 10rem" } }} autoFocus />
       <TextField size="small" value={description} onChange={e => setDescription(e.target.value)}
-        placeholder="Description" style={{ flex: 2 }} />
+        label="Description" sx={{ flex: { md: "2 1 10rem" } }} />
       <TextField size="small" value={amount} onChange={e => setAmount(e.target.value)}
-        placeholder="0.00" type="number" slotProps={{ htmlInput: { min: "0.01", step: "0.01" } }} style={{ flex: 1 }} />
-      <Tooltip title="Save changes"><span>
-        <IconButton size="medium" color="primary" disabled={saving || !name || !amount}
-          onClick={() => onSave(item.id, { name, description, amount })}>
-          <SaveIcon fontSize="medium" />
-        </IconButton>
-      </span></Tooltip>
-      <Tooltip title="Cancel">
-        <IconButton size="small" onClick={onCancel}><CancelIcon fontSize="small" /></IconButton>
-      </Tooltip>
-    </div>
+        label="Unit Price ($)" type="number" slotProps={{ htmlInput: { min: "0.01", step: "0.01" } }} sx={{ flex: { md: "1 1 8rem" } }} />
+      <Stack direction="row" sx={{ alignItems: "center" }}>
+        <Tooltip title="Save changes"><span>
+          <IconButton aria-label="Save changes" size="medium" color="primary" disabled={saving || !name || !amount}
+            onClick={() => onSave(item.id, { name, description, amount })}>
+            <SaveIcon fontSize="medium" />
+          </IconButton>
+        </span></Tooltip>
+        <Tooltip title="Cancel">
+          <IconButton aria-label="Cancel" onClick={onCancel}><CancelIcon /></IconButton>
+        </Tooltip>
+      </Stack>
+    </Stack>
   );
 };
 
@@ -213,30 +216,30 @@ const FeeCatalog: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h6">Fee Catalog</Typography>
+            <Typography variant="h6" component="h2">Fee Catalog</Typography>
             <Typography variant="body2" color="textSecondary" style={{ marginTop: 4 }}>
               Pre-defined items available when sending shop charges to members.
               Prices can be overridden at invoice time.
             </Typography>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap" }}>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />}
+              onClick={() => setAddOpen(true)}>
+              Add Item
+            </Button>
             {selectedItem && !editingId && (
               <>
                 <Button variant="outlined" color="primary" startIcon={<EditIcon />}
                   onClick={() => setEditingId(selectedItem.id)}>
                   Edit
                 </Button>
-                <Button variant="outlined" color="secondary" startIcon={<DeleteIcon />}
+                <Button variant="outlined" color="error" startIcon={<DeleteIcon />}
                   onClick={() => setDeleteTarget(selectedItem)}>
                   Delete
                 </Button>
               </>
             )}
-            <Button variant="contained" color="primary" startIcon={<AddIcon />}
-              onClick={() => setAddOpen(true)}>
-              Add Item
-            </Button>
-          </div>
+          </Stack>
         </Grid>
       </Grid>
 

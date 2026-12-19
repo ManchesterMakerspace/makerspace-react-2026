@@ -4,7 +4,7 @@ import Grid from "@mui/material/Grid";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
-import RemoveRedEye from "@mui/icons-material/RemoveRedEye";
+import PasswordVisibility from "components/Form/inputs/PasswordVisibility";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -132,7 +132,7 @@ const ChangePasswordForm: React.FC<Props> = ({ memberId, memberEmail, memberFirs
         <Grid size={{ xs: 12 }}>
           <FormControl component="fieldset">
             <FormLabel component="legend">Password Reset Method</FormLabel>
-            <RadioGroup
+            <RadioGroup aria-label="Password Reset Method"
               row
               value={adminMode}
               onChange={(e) => { setAdminMode(e.target.value as AdminMode); setError(""); setSuccess(""); }}
@@ -168,10 +168,7 @@ const ChangePasswordForm: React.FC<Props> = ({ memberId, memberEmail, memberFirs
                 input: {
                   endAdornment: (
                     <InputAdornment position="end">
-                      <RemoveRedEye
-                        style={{ cursor: "pointer" }}
-                        onClick={() => setShowPassword(v => !v)}
-                      />
+                      <PasswordVisibility masked={!showPassword} onClick={() => setShowPassword(v => !v)} />
                     </InputAdornment>
                   )
                 }

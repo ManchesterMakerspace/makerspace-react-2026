@@ -1,4 +1,5 @@
 import { daySlotCount, positionReservations } from "ui/reservations/DayAgenda";
+import { reservationStatusColor } from "ui/reservations/ReservationStatusNote";
 import { Reservation } from "app/entities/reservation";
 
 const reservation = (
@@ -44,6 +45,14 @@ describe("DayAgenda positioning", () => {
 
     expect(result.lanes).toBe(2);
     expect(result.items.find(item => item.reservation.id === "later")?.lane).toBe(0);
+  });
+
+  it("keeps closures visible beside reservations and marks unpaid bookings as warnings", () => {
+    const booking = reservation("booking", "2026-07-28T14:00:00Z", "2026-07-28T14:30:00Z");
+    const closure = { blackoutId: "closure", title: "Maintenance", startAt: booking.startAt, endAt: booking.endAt };
+    expect(positionReservations([booking, closure], "2026-07-28").lanes).toBe(2);
+    expect(reservationStatusColor("unpaid")).toBe("warning");
+    expect(reservationStatusColor("approved")).toBe("success");
   });
 
   it("uses the actual number of half-hours in DST transition days", () => {

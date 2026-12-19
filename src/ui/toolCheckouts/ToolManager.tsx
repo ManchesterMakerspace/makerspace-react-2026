@@ -68,7 +68,7 @@ const NotesCell: React.FC<NotesCellProps> = ({ tool, onSaved }) => {
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <Typography variant="body2" style={{ whiteSpace: "pre-wrap" }}>{tool.notes || "None"}</Typography>
         <Tooltip title="Edit notes">
-          <IconButton size="small" onClick={() => { setValue(tool.notes || ""); setEditing(true); }}>
+          <IconButton size="small" aria-label="Edit notes" onClick={() => { setValue(tool.notes || ""); setEditing(true); }}>
             <EditIcon fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -78,16 +78,16 @@ const NotesCell: React.FC<NotesCellProps> = ({ tool, onSaved }) => {
 
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
-      <TextField size="small" multiline value={value} autoFocus
+      <TextField size="small" multiline label="Notes" value={value} autoFocus
         placeholder="e.g. lock combo" onChange={e => setValue(e.target.value)} />
       <Tooltip title="Save"><span>
-        <IconButton size="medium" color="primary" disabled={isRequesting}
+        <IconButton aria-label="Save notes" size="medium" color="primary" disabled={isRequesting}
           onClick={() => saveNotes({ id: tool.id, notes: value })}>
           <SaveIcon fontSize="medium" />
         </IconButton>
       </span></Tooltip>
       <Tooltip title="Cancel">
-        <IconButton size="small" onClick={() => setEditing(false)}><CancelIcon fontSize="small" /></IconButton>
+        <IconButton size="small" aria-label="Cancel editing notes" onClick={() => setEditing(false)}><CancelIcon fontSize="small" /></IconButton>
       </Tooltip>
       {error && <ErrorMessage error={error} />}
     </div>
@@ -179,13 +179,13 @@ const ToolManager: React.FC<{ onPlaceOnMap?: (shopId: string, toolId: string) =>
     {
       id: "locationName", label: "Location",
       cell: (row: Tool) => (
-        <span style={{ color: row.locationName ? "inherit" : "#aaa" }}>{row.locationName || "—"}</span>
+        <span style={{ color: row.locationName ? "inherit" : "var(--color-text-secondary)" }}>{row.locationName || "—"}</span>
       ),
     },
     {
       id: "prerequisites", label: "Prerequisites",
       cell: (row: Tool) => (
-        <span style={{ color: row.prerequisiteNames?.length ? "inherit" : "#aaa" }}>
+        <span style={{ color: row.prerequisiteNames?.length ? "inherit" : "var(--color-text-secondary)" }}>
           {row.prerequisiteNames?.length ? row.prerequisiteNames.join(", ") : "None"}
         </span>
       ),
@@ -216,12 +216,16 @@ const ToolManager: React.FC<{ onPlaceOnMap?: (shopId: string, toolId: string) =>
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
           <div>
-            <Typography variant="h6">Tools</Typography>
+            <Typography component="h2" variant="h6">Tools</Typography>
             <Typography variant="body2" color="textSecondary">
               Manage tools within each shop. Tools with the same name in different shops are tracked independently.
             </Typography>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />}
+              disabled={!shops.length || isRequesting || shopsLoading || !!loadError || !!shopsError} onClick={() => setAddOpen(true)}>
+              Add Tool
+            </Button>
             {/* The API scopes this list to tools the user can manage or approve. */}
             {selectedTool && <ToolPhotosButton key={selectedTool.id} tool={selectedTool} onChanged={() => refreshRef.current()} />}
             {selectedTool && <CheckoutRequiredSheetButton key={`sheet-${selectedTool.id}`} kind="tool" resource={selectedTool} />}
@@ -237,23 +241,19 @@ const ToolManager: React.FC<{ onPlaceOnMap?: (shopId: string, toolId: string) =>
                   onClick={() => setEditingId(selectedTool.id)}>
                   Edit
                 </Button>
-                <Button variant="outlined" color="secondary" startIcon={<DeleteIcon />}
+                <Button variant="outlined" color="error" startIcon={<DeleteIcon />}
                   onClick={() => setDeleteTarget(selectedTool)}>
                   Delete
                 </Button>
               </>
             )}
-            <Button variant="contained" color="primary" startIcon={<AddIcon />}
-              disabled={!shops.length || isRequesting || shopsLoading || !!loadError || !!shopsError} onClick={() => setAddOpen(true)}>
-              Add Tool
-            </Button>
           </div>
         </Grid>
       </Grid>
 
       <Grid size={{ xs: 12, md: 4 }}>
-        <FormLabel style={{ fontSize: 12 }}>Filter by Shop</FormLabel>
-        <Select native fullWidth value={shopFilter}
+        <FormLabel htmlFor="tools-shopFilter">Filter by Shop</FormLabel>
+        <Select native fullWidth id="tools-shopFilter" value={shopFilter}
           onChange={e => setShopFilter((e.target as HTMLSelectElement).value)}>
           <option value="">All Shops</option>
           {(shops as Shop[]).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}

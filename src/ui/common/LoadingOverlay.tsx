@@ -5,13 +5,12 @@ interface LoadingProps {
   id?: string;
   contained?: boolean;
 }
-// TODO: This is weird that it mutates an 'id' prop
 const LoadingOverlay: React.FC<LoadingProps> = (props) => {
-  const id = `${props.id}-loading`
+  const id = props.id ? props.id + "-loading" : undefined;
   return (
-    <div id={id} className="loading-overlay" style={props.contained && {position: "relative"}}>
+    <div id={id} className="loading-overlay" style={props.contained ? {position: "relative"} : undefined}>
       <div className="spinner-container">
-        <CircularProgress />
+        <CircularProgress aria-label="Loading" />
       </div>
     </div>
   )
