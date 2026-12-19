@@ -165,7 +165,8 @@ export class MemberPage {
     // dateStr format: YYYY-MM-DD
     await this.page.getByRole('button', { name: 'Edit' }).click();
     await this.page.waitForSelector('[role="dialog"]', { timeout: 10_000 });
-    await this.page.getByRole('textbox', { name: 'Expiration Date' }).fill(dateStr);
+    await this.page.getByLabel('Expiration Date').fill(dateStr);
+    await this.page.locator('select[name="renewalReason"]').selectOption('complimentary');
     await this.page.getByRole('button', { name: 'Save' }).click();
     await this.page.waitForSelector('[role="dialog"]', { state: 'hidden', timeout: 15_000 });
     await this.reloadProfile();

@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { Card, CardContent, Grid, MenuItem, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import ActiveFobsTab from './ActiveFobsTab';
 import SpaceUsageTab from './SpaceUsageTab';
 import { AnalyticsChart, formatMonth, useAnalyticsData } from './AnalyticsChart';
 import {
@@ -125,10 +127,12 @@ function VolunteerAnalyticsTab() {
   </Grid>;
 }
 
-const tabs = { members: 'Membership', volunteer: 'Volunteer', space: 'Space Usage' };
+const tabs = { members: 'Membership', volunteer: 'Volunteer', space: 'Space Usage', fobs: 'Active Fobs' };
 
 export default function AdminAnalyticsPage() {
-  const [tab, setTab] = React.useState<keyof typeof tabs>('members');
+  const [query, setQuery] = useSearchParams();
+  const selected = query.get('tab');
+  const tab = Object.keys(tabs).includes(selected) ? selected : 'members';
   const { data: summary, status } = useAnalyticsData(getAnalyticsSummary, 'analytics summary');
 
   return (
@@ -136,7 +140,7 @@ export default function AdminAnalyticsPage() {
       <Grid size={{ xs: 12, md: 10 }}>
         <Typography component="h1" variant="h5" gutterBottom>Analytics</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Membership and volunteer activity over a rolling 30 day window.
+          {tab === 'fobs' ? 'Current fob access and upcoming expirations.' : 'Membership and volunteer activity over a rolling 30 day window.'}
         </Typography>
         {status}
         {/* Summary stat cards */}
@@ -163,7 +167,11 @@ export default function AdminAnalyticsPage() {
           </Grid>
         )}
 
-        <Tabs value={tab} onChange={(_, value) => setTab(value)} aria-label="Analytics sections"
+        <Tabs value={tab} onChange={(_, value) => {
+          if (value === 'members') query.delete('tab');
+          else query.set('tab', value);
+          setQuery(query, { replace: true });
+        }} aria-label="Analytics sections"
           variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}>
           {Object.entries(tabs).map(([key, label]) => <Tab key={key} id={`analytics-tab-${key}`}
             value={key} label={label} aria-controls="analytics-panel" />)}
@@ -171,6 +179,7 @@ export default function AdminAnalyticsPage() {
         <Paper role="tabpanel" id="analytics-panel" aria-labelledby={`analytics-tab-${tab}`} sx={{ p: { xs: 1.5, sm: 3 } }}>
           {tab === 'members' && <MemberGrowthTab />}
           {tab === 'volunteer' && <VolunteerAnalyticsTab />}
+          {tab === 'fobs' && <ActiveFobsTab />}
           {tab === 'space' && <SpaceUsageTab />}
         </Paper>
       </Grid>

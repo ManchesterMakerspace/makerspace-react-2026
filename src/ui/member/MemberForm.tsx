@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from "react";
+import { reasonFields, reasonPayload } from "./renewalReasons";
 import kebabCase from "lodash-es/kebabCase";
 import Grid from "@mui/material/Grid";
 import TextField from "@mui/material/TextField";
@@ -48,6 +49,8 @@ interface OwnProps {
 }
 
 interface State {
+  dateChanged: boolean;
+  reason: string;
   memberContractOnFile: boolean;
   subscription: boolean;
   silenceEmails: boolean;
@@ -66,6 +69,7 @@ class MemberForm extends React.Component<OwnProps, State> {
   public constructor(props: OwnProps) {
     super(props);
     this.state = {
+      dateChanged: false, reason: "",
       memberContractOnFile: false,
       subscription: false,
       silenceEmails: false,
@@ -96,8 +100,9 @@ class MemberForm extends React.Component<OwnProps, State> {
   public componentDidUpdate(prevProps: OwnProps) {
     const { isOpen, member } = this.props;
 
-    if ((isOpen && !prevProps.isOpen) || (member && member !== prevProps.member)) {
+    if ((isOpen && !prevProps.isOpen) || (member && member.id !== prevProps.member?.id)) {
       this.setState({ 
+        dateChanged: false, reason: "",
         memberContractOnFile: member && member.memberContractOnFile || false,
         subscription: member && member.subscription || false,
         silenceEmails: member && !!member.silenceEmails || false,
@@ -130,9 +135,13 @@ class MemberForm extends React.Component<OwnProps, State> {
     const { isAdmin, member } = this.props;
     const { silenceEmails, memberContractOnFile, subscription } = this.state;
     const fields = memberFormField(isAdmin, member);
+    const dateChanged = fields.expirationTime &&
+      form.getValues()[fields.expirationTime.name] !== (toDatePicker(member.expirationTime) || "");
     const updatedMember = await form.simpleValidate<Member>(fields);
     return {
       ...updatedMember,
+      ...(fields.expirationTime && { expirationTime: dateChanged ? updatedMember.expirationTime ?? null : undefined }),
+      ...(fields.expirationTime && await reasonPayload(form, dateChanged)),
       ...isAdmin && sourcePayload(this.state.signupSource, this.state.signupSourceDetail),
       silenceEmails,
       memberContractOnFile,
@@ -285,6 +294,7 @@ class MemberForm extends React.Component<OwnProps, State> {
                 value={toDatePicker(member.expirationTime)}
                 label={fields.expirationTime.label}
                 name={fields.expirationTime.name}
+                onChange={event => this.setState({ dateChanged: event.target.value !== (toDatePicker(member.expirationTime) || "") })}
                 placeholder={fields.expirationTime.placeholder}
                 type="date"
                 slotProps={{
@@ -293,6 +303,9 @@ class MemberForm extends React.Component<OwnProps, State> {
               />
             </Grid>
           )}
+          {this.state.dateChanged && <Grid size={{ xs: 12 }}>
+            {reasonFields(this.state.reason, reason => this.setState({ reason }))}
+          </Grid>}
           <Grid size={{ xs: 12 }}>
             <FormLabel htmlFor={fields.status.name}>{fields.status.label}</FormLabel>
             <Select

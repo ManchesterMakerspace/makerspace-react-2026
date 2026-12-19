@@ -45,7 +45,7 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
         onClick={openModal}
       />
       {isOpen && (
-        <RenewalForm
+        <RenewalForm membership
           ref={formRef}
           title="Renew Membership"
           entity={memberToRenewal(member)}
