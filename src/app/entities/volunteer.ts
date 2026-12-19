@@ -40,9 +40,10 @@ export type VolunteerTaskStatus =
   | 'repeatable'
   | 'recurring';
 
-export type VolunteerTaskWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type VolunteerTaskWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 7 = Sunday or Monday (recurring only)
 
 export interface VolunteerTask {
+  claimToken?: string;
   ticketId?: string;
   id: string;
   taskNumber: number;
@@ -53,6 +54,8 @@ export interface VolunteerTask {
   shopName: string | null;
   prerequisiteToolIds: string[];
   prerequisiteToolNames: string[];
+  affectedToolIds?: string[];
+  affectedToolNames?: string[];
   status: VolunteerTaskStatus;
   // Multi-use / recurrence fields
   days: number | null;          // Recurring tasks only — recurrence interval in days
@@ -111,4 +114,18 @@ export interface VolunteerSummary {
   is_earned_member: boolean;
   discount_active: boolean;
   message: string | null;
+}
+
+export interface VolunteerClaimReview {
+  id: string;
+  number: number;
+  title: string;
+  description: string;
+  credits: number;
+  shop: string | null;
+  tools: string[];
+  claimant: string | null;
+  claimedAt: string | null;
+  submittedAt: string | null;
+  claimToken: string;
 }

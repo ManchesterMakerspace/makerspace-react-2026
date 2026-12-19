@@ -1,5 +1,6 @@
 export interface ClientConfig {
   wiki_url: string;
+  background_hue?: number;
   app_domain?: string;
   firebase_api_key?: unknown;
   firebase_project_id?: unknown;
@@ -10,6 +11,16 @@ export interface ClientConfig {
 }
 
 let configRequest: Promise<ClientConfig> | undefined;
+
+const normalize = (config: ClientConfig) => ({
+  ...config,
+  wiki_url: String(config.wiki_url || "").replace(/\/+$/, ""),
+});
+
+/** Reuse the native session bootstrap before the first React render. */
+export function primeClientConfig(config: ClientConfig) {
+  configRequest = Promise.resolve(normalize(config));
+}
 
 /** Fresh reads bypass the shared snapshot without changing other callers' cache. */
 export const loadClientConfig = ({ refresh = false }: { refresh?: boolean } = {}): Promise<ClientConfig> => {
@@ -27,11 +38,7 @@ export const loadClientConfig = ({ refresh = false }: { refresh?: boolean } = {}
         throw new Error("Failed to load client configuration from server.");
       }
 
-      const config = await response.json() as ClientConfig;
-      return {
-        ...config,
-        wiki_url: String(config.wiki_url || "").replace(/\/+$/, ""),
-      };
+      return normalize(await response.json());
     })
     .catch(error => {
       // Allow a transient network/configuration failure to be retried later.

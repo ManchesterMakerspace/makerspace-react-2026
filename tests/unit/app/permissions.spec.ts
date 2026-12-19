@@ -34,6 +34,12 @@ describe("resource-scoped checkout capabilities", () => {
     expect(capabilities.canManageCheckouts).toBe(false);
   });
 
+  it("grants checkout approvers scoped volunteer review without staff management", () => {
+    const approver = computeCapabilities({ isCheckoutApprover: true } as any);
+    expect(approver.canReviewVolunteer).toBe(true);
+    expect(approver.canManageVolunteer).toBe(false);
+    expect(computeCapabilities({} as any).canReviewVolunteer).toBe(false);
+  });
   it("allows checkout UI for assigned RMs and ordinary checkout approvers", () => {
     expect(computeCapabilities({
       isResourceManager: true,

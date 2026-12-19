@@ -120,7 +120,7 @@ export const DocumentInternalFrame: React.FC<Props> = ({ id, src, style, fullHei
         src={nativeUrl ? content?.src : src}
         srcDoc={nativeUrl ? content?.srcDoc : undefined}
         sandbox={nativeUrl ? 'allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox' : undefined}
-        style={{ height, width: "100%", overflow: "scroll", ...style }}
+        style={{ height, colorScheme: "light", background: "white", width: "100%", overflow: "scroll", ...style }}
         onLoad={onLoad}
         frameBorder={0}
       />}

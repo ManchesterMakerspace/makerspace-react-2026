@@ -1,3 +1,4 @@
+import { primeClientConfig } from '../api/clientConfig';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { readPortalCookies } from './portalCookies';
 import axios, { AxiosError, AxiosHeaders } from 'axios';
@@ -64,4 +65,7 @@ export async function installNativeTransport() {
   // Public config establishes the remote session's CSRF cookie before any POST.
   const bootstrap = await window.fetch('/api/config');
   if (!bootstrap.ok) throw new Error('Cannot connect to the Makerspace server. Reopen the app to retry.');
+  const config = await bootstrap.json();
+  primeClientConfig(config);
+  return config;
 }

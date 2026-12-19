@@ -7,11 +7,14 @@ export type { SignupEvent, SignupAttribution } from 'makerspace-ts-api-client';
 type StaffEvent = { name?: string; startsAt?: string; endsAt?: string; timezone?: string };
 
 export interface EventbriteRecord extends StaffEvent {
-  id: string; name: string; email?: string; status?: string; organizationId: string; eventbriteId: string;
+  id: string; name: string; email?: string; status?: string; organizationId?: string; eventbriteId?: string;
   eventId?: string; event?: StaffEvent;
   invalidatedAt?: string; invalidationReason?: string; refundedAt?: string; refunded?: boolean;
   memberId?: string; memberIds?: string[]; linkConflict?: boolean; ticketClassId?: string;
   ticketClassName?: string;
+  source?: 'Google' | 'Eventbrite'; sources?: string[]; creatorName?: string; creatorId?: string;
+  editId?: string; portalState?: string; dateStart?: string; dateEnd?: string;
+  summary?: string; venueLabel?: string; publicUrl?: string; visibility?: string; etag?: string; shopId?: string;
   ticketClasses?: EventbriteRecord[]; attendees?: EventbriteRecord[];
 }
 const api = attachGlobalAuthInterceptor(axios.create({ withCredentials: true }));
@@ -31,6 +34,24 @@ export const listEventbrite = async (kind: string, params: Record<string, string
 };
 export const getEventbrite = async (kind: string, id: string): Promise<EventbriteRecord> =>
   (await api.get(`/api/admin/eventbrite/${kind}/${encodeURIComponent(id)}`)).data;
+const staffEvents = '/api/admin/staff_events';
+export const listStaffEvents = async (params: Record<string, string | number>) => {
+  const response = await api.get<EventbriteRecord[]>(staffEvents, { params });
+  return { records: response.data, total: Number(response.headers['total-items'] || 0) };
+};
+export const staffEventDetail = async (source: string, id: string, combined = false): Promise<EventbriteRecord> =>
+  (await api.get(`${staffEvents}/${source}/${encodeURIComponent(id)}`, { params: { combined } })).data;
+export const staffDrafts = async (): Promise<{ enabled: boolean; drafts: EventbriteRecord[]; shops: {id: string; name: string}[] }> =>
+  (await api.get(`${staffEvents}/drafts`)).data;
+export type Advisory = {source: string; name: string; startsAt: string; endsAt: string; location?: string};
+export async function changeCalendarEvent(operation: string, data: Record<string, unknown>, id?: string) {
+  const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+  const url = id ? `${staffEvents}/${encodeURIComponent(id)}/${operation}` : `${staffEvents}/drafts`;
+  const method = !id ? 'post' : ['cancel', 'delete'].includes(operation) ? 'delete' : 'patch';
+  return (await api.request<{event: EventbriteRecord; conflicts: Advisory[]}>({
+    url, method, data, headers: { 'X-XSRF-TOKEN': token ? decodeURIComponent(token[1]) : '' }
+  })).data;
+}
 export const sourcePayload = (value: string, detail?: string): SignupAttribution => value?.startsWith('event:')
   ? { signupSource: 'eventbrite', signupEventbriteEventId: value.slice(6) }
   : { signupSource: value || '', signupSourceDetail: detail || '' };

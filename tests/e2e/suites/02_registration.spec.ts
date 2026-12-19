@@ -144,7 +144,7 @@ test.describe('Registration via URL with discount code', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     // ── Step 4: Payment ──
-    await payment.openCreditCardAccordion();
+    await payment.selectCreditCard();
     await payment.waitForCreditCardForm();
     await payment.fillCreditCard(newMastercard);
     await page.getByRole('button', { name: 'Next' }).click();

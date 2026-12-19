@@ -26,7 +26,7 @@ async function createSubscription(page: any, card = newVisa) {
   if (hasSaved) {
     await savedVisa.click();
   } else {
-    await payment.openCreditCardAccordion();
+    await payment.selectCreditCard();
     await payment.waitForCreditCardForm();
     await payment.fillCreditCard(card);
   }
@@ -86,7 +86,7 @@ test.describe('Member subscription lifecycle', () => {
     await settings.clickCreateSubscription();
     await settings.selectMonthlyPlan();
     await settings.clickNextOnMembershipStep();
-    await payment.openCreditCardAccordion();
+    await payment.selectCreditCard();
     await payment.waitForCreditCardForm();
     await payment.fillCreditCard(newVisa);
     await page.getByRole('button', { name: 'Next' }).click();

@@ -25,6 +25,7 @@ import { ProviderSourcePrompt } from 'pages/registration/SignUpWorkflow/Provider
 
 const lazyRoute = <T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) => React.lazy(factory);
 const HomePage = lazyRoute(() => import(/* webpackChunkName: "member-home" */ 'ui/home/HomePage'));
+const TourPage = lazyRoute(() => import(/* webpackChunkName: "virtual-tour" */ 'ui/tour/TourPage'));
 
 const RentalsList = lazyRoute(() => import(/* webpackChunkName: "member-rentals", webpackPrefetch: true */ 'ui/rentals/RentalsList'));
 const EarnedMembershipsList = lazyRoute(() => import(/* webpackChunkName: "earned-memberships", webpackPrefetch: true */ 'ui/earnedMemberships/EarnedMembershipsList'));
@@ -39,6 +40,7 @@ const WorkshopsPage = lazyRoute(() => import(/* webpackChunkName: "member-worksh
 const MemberPortalSettings = lazyRoute(() => import(/* webpackChunkName: "admin-portal-settings", webpackPrefetch: true */ 'ui/admin/MemberPortalSettings'));
 const JoinHouseholdPage = lazyRoute(() => import(/* webpackChunkName: "household-join" */ 'ui/household/JoinHouseholdPage'));
 const SlackIdentityConflictsPage = lazyRoute(() => import(/* webpackChunkName: "admin-slack-identity-conflicts" */ 'ui/admin/SlackIdentityConflictsPage'));
+const VolunteerReviewsPage = lazyRoute(() => import('ui/volunteer/VolunteerReviewsPage'));
 const AdminVolunteerPage = lazyRoute(() => import(/* webpackChunkName: "admin-volunteer", webpackPrefetch: true */ 'ui/volunteer/AdminVolunteerPage'));
 const AdminAnalyticsPage = lazyRoute(() => import(/* webpackChunkName: "admin-analytics", webpackPrefetch: true */ 'ui/admin/AdminAnalyticsPage'));
 const FobIssuancePage = lazyRoute(() => import(/* webpackChunkName: "fob-issuance" */ 'ui/fobIssuance/FobIssuancePage'));
@@ -91,6 +93,7 @@ const PrivateRouting: React.FC<Props> = ({ currentUserId, permissions }) => {
     <React.Suspense fallback={<LoadingOverlay id="body" />}>
     <Routes>
       <Route path={Routing.Home} element={<HomePage />} />
+      <Route path={Routing.Tour} element={<TourPage />} />
       {/* App owns these authenticated handoffs, preventing competing redirects. */}
       <Route path={Routing.Root} element={null} />
       <Route path={Routing.Login} element={null} />
@@ -115,7 +118,7 @@ const PrivateRouting: React.FC<Props> = ({ currentUserId, permissions }) => {
       <Route path="/volunteer/tasks/:id" element={<FixBountyPage />} />
       <Route path={Routing.Workshops} element={<WorkshopsPage />} />
       {caps.canIssueFobs         && <Route path={Routing.IssueFob}         element={<FobIssuancePage />} />}
-      {caps.canManageVolunteer   && <Route path={Routing.Volunteer}        element={<AdminVolunteerPage />} />}
+      {caps.canReviewVolunteer && <Route path={Routing.Volunteer} element={caps.canManageVolunteer ? <AdminVolunteerPage /> : <VolunteerReviewsPage />} />}
       {caps.canViewAnalytics      && <Route path={Routing.Analytics}       element={<AdminAnalyticsPage />} />}
       {caps.canViewPortalSettings && <Route path={Routing.SystemSettings}  element={<MemberPortalSettings />} />}
       {caps.canViewPortalSettings && <Route path={Routing.SlackIdentityConflicts} element={<SlackIdentityConflictsPage />} />}

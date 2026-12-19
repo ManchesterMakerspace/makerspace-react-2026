@@ -25,7 +25,8 @@ jest.mock("api/workshops", () => ({ listWorkshops: jest.fn() }));
 jest.mock("api/volunteer", () => ({ claimVolunteerTask: jest.fn() }));
 
 import CheckoutMemberLinkPage from "ui/workshops/CheckoutMemberLinkPage";
-import { WorkshopTools } from "ui/workshops/WorkshopsPage";
+import WorkshopsPage, { WorkshopTools } from "ui/workshops/WorkshopsPage";
+import { listWorkshops } from "api/workshops";
 
 const Where: React.FC = () => <div data-testid="where">{useLocation().pathname + useLocation().search}</div>;
 
@@ -37,6 +38,22 @@ const render = async (element: React.ReactElement) => {
   await act(async () => root.render(element));
   return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
 };
+
+it("links to the public tour and separates affected tools from task prerequisites", async () => {
+  (listWorkshops as jest.Mock).mockResolvedValueOnce({ data: { workshops: [{
+    id: "metal", name: "Metal", tools: [], resourceManagers: [], upcomingVolunteerEvents: [],
+    volunteerTasks: [{ id: "one", taskNumber: 1, title: "Cleanup", eligible: true,
+      prerequisiteToolNames: ["Orientation"], affectedToolNames: ["Drill", "Lathe"] }],
+  }] } });
+  const { host, unmount } = await render(<MemoryRouter><WorkshopsPage /></MemoryRouter>);
+  try {
+    expect(host.querySelector('a[href="/tour"]')?.textContent).toBe("Virtual makerspace tour");
+    const tab = Array.from(host.querySelectorAll("button")).find(button => button.textContent === "Volunteer")!;
+    await act(async () => tab.click());
+    expect(host.textContent).toContain("Tools affected: Drill, Lathe");
+    expect(host.textContent).toContain("Prerequisites: Orientation");
+  } finally { unmount(); }
+});
 
 describe("the public tool page's sign-in link for approvers", () => {
   it("sends the signed-in visitor to that tool in Workshops with the checkout option", async () => {
@@ -73,6 +90,17 @@ describe("opening Check Out Member from the link", () => {
     mockDialog.mockClear();
     // jsdom has no scrollIntoView; the page scrolls the scanned tool into view.
     Element.prototype.scrollIntoView = jest.fn();
+  });
+
+  it("offers Find tool for an unmapped tool without checkout authority", async () => {
+    const find = jest.fn();
+    const { host, unmount } = await render(tools(false, { onFindTool: find }));
+    try {
+      const button = Array.from(host.querySelectorAll("button")).find(b => b.textContent === "Find tool");
+      await act(async () => button!.click());
+      expect(find).toHaveBeenCalledWith("t1");
+      expect(host.textContent).not.toContain("Place on map");
+    } finally { unmount(); }
   });
 
   it("opens the dialog once for an approver and then marks the link handled", async () => {

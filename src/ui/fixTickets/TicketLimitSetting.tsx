@@ -16,7 +16,7 @@ export default function TicketLimitSetting() {
   }, [retry]);
   const canSave = loaded && !loading && !busy && /^[1-9]\d*$/.test(value);
   const save = async () => { if (!canSave) return; setBusy(true); setSaved(false); setError(''); try { await fixRequest('/api/admin/system_configs/update_setting', { key: 'ticket_open_limit', value }, 'PUT'); setSaved(true); } catch (e: any) { setError(e.message); } finally { setBusy(false); } };
-  return <Stack spacing={2} sx={{ my: 3 }}><Typography variant="h6">Repair tickets</Typography>{error && <Alert severity="error">{error}</Alert>}{saved && <Alert severity="success">Ticket limit saved.</Alert>}
+  return <Stack spacing={2} sx={{ my: 3 }}><Typography variant="h6" component="h2">Repair tickets</Typography>{error && <Alert severity="error">{error}</Alert>}{saved && <Alert severity="success">Ticket limit saved.</Alert>}
     {loading && <CircularProgress aria-label="Loading ticket limit" size={24} />}
     {!loading && !loaded && <Button onClick={() => setRetry(n => n + 1)}>Retry loading ticket limit</Button>}
     <TextField disabled={!loaded || loading || busy} label="Open ticket limit per reporter" type="number" value={value} onChange={e => { setValue(e.target.value); setSaved(false); }} helperText="Admins and board are exempt while holding those roles." />

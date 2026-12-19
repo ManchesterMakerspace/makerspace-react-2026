@@ -43,6 +43,7 @@ export interface UserCapabilities {
   canManageCheckouts:          boolean; // admin, board, rm, checkoutApprover
   canViewShopQrCodes:         boolean; // admin, board, rm
   canManageCheckoutApprovers:  boolean; // admin, board
+  canReviewVolunteer:          boolean;
   canManageVolunteer:          boolean; // admin, board, rm
   canDeleteVolunteerRecords:   boolean; // admin, board
 
@@ -93,6 +94,7 @@ export const computeCapabilities = (user: AuthMember): UserCapabilities => {
     canManageCheckouts:          privileged || managesShops || approver,
     canViewShopQrCodes:         privileged || rm,
     canManageCheckoutApprovers:  privileged,
+    canReviewVolunteer:          privileged || rm || approver,
     canManageVolunteer:          privileged || rm,
     canDeleteVolunteerRecords:   privileged,
 

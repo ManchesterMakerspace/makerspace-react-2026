@@ -1,8 +1,13 @@
 import { sourcePayload, eventLabel, staffEventLabel, defaultEventbriteDates } from '../../src/api/eventbrite';
+import { easternOptions } from '../../src/ui/eventbrite/CalendarEventEditor';
 import { SIGNUP_SOURCES, signupSourceDetailPrompt } from '../../src/ui/member/signupSources';
 import { computeCapabilities } from '../../src/app/permissions';
 
 describe('Eventbrite attribution and visibility', () => {
+  it('resolves both fall-back occurrences and rejects a spring-forward gap', () => {
+    expect(easternOptions('2027-11-07T01:30').map(m => m.utcOffset())).toEqual([-240, -300]);
+    expect(easternOptions('2027-03-14T02:30')).toEqual([]);
+  });
   it('starts on the Eastern date and clamps the sixth calendar month at month end', () => {
     expect(defaultEventbriteDates(new Date('2026-08-31T23:30:00-04:00'))).toEqual({
       from_date: '2026-08-31', to_date: '2027-02-28'

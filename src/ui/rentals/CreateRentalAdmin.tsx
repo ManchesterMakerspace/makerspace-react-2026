@@ -1,7 +1,9 @@
 import * as React from "react";
+import Paper from "@mui/material/Paper";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
+import ListSubheader from "@mui/material/ListSubheader";
 import MenuItem from "@mui/material/MenuItem";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
@@ -119,7 +121,7 @@ const CreateRentalAdmin: React.FC<Props> = ({ member, onCreate }) => {
               </Typography>
             ) : (
               <MemberSearchInput
-                name="admin-create-rental-member-search"
+                name="admin-create-rental-member-search" ariaLabel="Rental member"
                 placeholder="Search by name or email"
                 onChange={selection => setMemberId(selection?.value || "")}
               />
@@ -140,12 +142,11 @@ const CreateRentalAdmin: React.FC<Props> = ({ member, onCreate }) => {
             >
               <MenuItem value="">— Choose a spot —</MenuItem>
               {Object.entries(spotsByType).map(([typeName, typeSpots]) => [
-                <MenuItem key={`header-${typeName}`} disabled
-                  style={{ fontWeight: "bold", opacity: 1, color: "#333" }}>
+                <ListSubheader key={`header-${typeName}`} sx={{ fontWeight: "bold", color: "text.primary" }}>
                   {typeName}
-                </MenuItem>,
+                </ListSubheader>,
                 ...(typeSpots as RentalSpot[]).map((spot: RentalSpot) => (
-                  <MenuItem key={spot.id} value={spot.id} style={{ paddingLeft: "24px" }}>
+                  <MenuItem key={spot.id} value={spot.id} sx={{ pl: 3, whiteSpace: "normal", overflowWrap: "anywhere" }}>
                     {spot.number} — {spot.location}
                     {spot.invoiceOptionAmount != null && ` (${formatBillingAmount(spot.invoiceOptionAmount, spot.invoiceOptionQuantity, !!spot.invoiceOptionPlanId)})`}
                     {!spot.available && " (unavailable)"}
@@ -158,7 +159,7 @@ const CreateRentalAdmin: React.FC<Props> = ({ member, onCreate }) => {
           {/* Spot details */}
           {selectedSpot && (
             <Grid size={{ xs: 12 }}>
-              <div style={{ padding: "8px 12px", backgroundColor: "#f5f5f5", borderRadius: "4px" }}>
+              <Paper variant="outlined" sx={{ py: 1, px: 1.5, overflowWrap: "anywhere" }}>
                 <Typography variant="body2"><strong>Number:</strong> {selectedSpot.number}</Typography>
                 <Typography variant="body2"><strong>Location:</strong> {selectedSpot.location}</Typography>
                 <Typography variant="body2"><strong>Type:</strong> {selectedSpot.rentalTypeDisplayName}</Typography>
@@ -170,7 +171,7 @@ const CreateRentalAdmin: React.FC<Props> = ({ member, onCreate }) => {
                     <strong>Billing:</strong> {formatBillingAmount(selectedSpot.invoiceOptionAmount, selectedSpot.invoiceOptionQuantity, !!selectedSpot.invoiceOptionPlanId)} — {selectedSpot.invoiceOptionName}
                   </Typography>
                 )}
-              </div>
+              </Paper>
             </Grid>
           )}
 

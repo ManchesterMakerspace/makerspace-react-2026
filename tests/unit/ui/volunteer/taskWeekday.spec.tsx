@@ -1,7 +1,14 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-jest.mock('ui/hooks/useReadTransaction', () => ({ __esModule: true, default: () => ({ data: [], refresh: jest.fn() }) }));
+jest.mock('ui/hooks/useReadTransaction', () => ({ __esModule: true, default: (_api, _args, _delay, key) => ({
+  data: key === 'volunteer-managed-shops' ? [{ id: 'wood', name: 'Wood' }, { id: 'art', name: 'Art' }] : [
+    { id: 'a', name: 'Saw', shopId: 'wood' },
+    { id: 'b', name: 'Press', shopId: 'wood', outOfService: true },
+    { id: 'c', name: 'Secret', shopId: 'wood', disabled: true },
+    { id: 'd', name: 'Kiln', shopId: 'art' },
+  ], refresh: jest.fn(),
+}) }));
 jest.mock('ui/common/MemberSearchInput', () => () => null);
 jest.mock('api/clientConfig', () => ({ loadClientConfig: jest.fn() }));
 import { loadClientConfig } from 'api/clientConfig';
@@ -39,8 +46,42 @@ describe('volunteer task weekdays and credit guidance', () => {
     return field;
   };
 
+  it('selects multiple affected tools independently and filters hidden and other-shop tools', async () => {
+    const save = await renderCreate();
+    const label = 'Tool affected (optional)';
+    expect(select(label)?.getAttribute('aria-disabled')).toBe('true');
+    expect(document.querySelector('[aria-label="About affected tools and prerequisites"]')).toBeTruthy();
+    await setField('Title', 'Check tools');
+    await setField('Description', 'Check the floor');
+    await choose('Shop (optional)', 'Wood');
+    await choose(label, 'Saw');
+    expect(Array.from(document.querySelectorAll('[role="option"]')).map(node => node.textContent))
+      .toEqual(['Saw', 'Press - Out of service']);
+    await act(async () => (document.querySelectorAll('[role="option"]')[1] as HTMLElement).click());
+    await act(async () => document.querySelector('[role="listbox"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(select('Prerequisite tool checkouts (optional)')?.textContent).not.toContain('Saw');
+    await act(async () => document.getElementById('create-volunteer-task-submit')!.click());
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ affectedToolIds: ['a', 'b'], prerequisiteToolIds: [] }));
+  });
+
+  it('restores overlapping fields for editing and clears both on a shop change', async () => {
+    const task = { id: 'edit', title: 'Task', description: 'Inspect', status: 'available', creditValue: 1,
+      shopId: 'wood', prerequisiteToolIds: ['a'], affectedToolIds: ['a', 'b'] } as any;
+    const save = jest.fn();
+    await act(async () => root.render(<EditTaskModal task={task} canEditCredits onSave={save}
+      onClose={jest.fn()} loading={false} error="" />));
+    expect(select('Tool affected (optional)')?.textContent).toContain('Saw, Press');
+    expect(select('Prerequisite tool checkouts (optional)')?.textContent).toContain('Saw');
+    await choose('Shop (optional)', 'Art');
+    await act(async () => document.getElementById('edit-volunteer-task-submit')!.click());
+    expect(save).toHaveBeenCalledWith('edit', expect.objectContaining({
+      shopId: 'art', affectedToolIds: [], prerequisiteToolIds: [],
+    }));
+  });
+
   it('offers Any day plus Monday through Sunday only for multi-use task types and clears Standard selections', async () => {
-    await renderCreate();
+    const save = await renderCreate();
     expect(select('Day of week')).toBeUndefined();
     for (const type of ['Reusable (any member once)', 'Repeatable (any member, unlimited)', 'Recurring (repeatable with cooldown)']) {
       await choose('Task Type', type);
@@ -48,9 +89,15 @@ describe('volunteer task weekdays and credit guidance', () => {
     }
     await act(async () => select('Day of week')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
     expect(Array.from(document.querySelectorAll('[role="option"]')).map(node => node.textContent)).toEqual([
-      'Any day', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+      'Any day', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Sunday or Monday',
     ]);
-    await act(async () => (Array.from(document.querySelectorAll('[role="option"]')).find(node => node.textContent === 'Sunday') as HTMLElement).click());
+    await act(async () => (Array.from(document.querySelectorAll('[role="option"]')).find(node => node.textContent === 'Sunday or Monday') as HTMLElement).click());
+    await setField('Title', 'Clean');
+    await setField('Description', 'Clean benches');
+    await act(async () => (document.getElementById('create-volunteer-task-submit') as HTMLButtonElement).click());
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ dayOfWeek: '7', taskType: 'recurring' }));
+    await choose('Task Type', 'Repeatable (any member, unlimited)');
+    expect(select('Day of week')?.textContent).toContain('Any day');
     await choose('Task Type', 'Standard (one-time)');
     expect(select('Day of week')).toBeUndefined();
     await choose('Task Type', 'Reusable (any member once)');
@@ -68,6 +115,16 @@ describe('volunteer task weekdays and credit guidance', () => {
     expect(save).toHaveBeenCalledWith('parent', expect.objectContaining({ dayOfWeek: null }));
   });
 
+  it('loads and saves Sunday or Monday when editing a recurring task', async () => {
+    const save = jest.fn();
+    const task = { id: 'parent', title: 'Clean', description: 'Clean benches', status: 'recurring',
+      days: 7, dayOfWeek: 7, creditValue: 1, prerequisiteToolIds: [] } as any;
+    await act(async () => root.render(<EditTaskModal task={task} canEditCredits onClose={jest.fn()} onSave={save} loading={false} error='' />));
+    expect(select('Day of week')?.textContent).toBe('Sunday or Monday');
+    await act(async () => (document.getElementById('edit-volunteer-task-submit') as HTMLButtonElement).click());
+    expect(save).toHaveBeenCalledWith('parent', expect.objectContaining({ dayOfWeek: 7, days: 7 }));
+  });
+
   it('uses the configured task creation maximum in inline guidance and prevents an excessive submission', async () => {
     const save = await renderCreate();
     await setField('Title', 'Clean');
@@ -78,7 +135,7 @@ describe('volunteer task weekdays and credit guidance', () => {
     expect(credit.getAttribute('aria-invalid')).toBe('true');
     expect(document.body.textContent).toContain('configured maximum of 3.5 credits');
     expect((document.getElementById('create-volunteer-task-submit') as HTMLButtonElement).disabled).toBe(true);
-    await setField('Credit Value', '3.5');
+    await setField('Credit Value', '3.41');
     await act(async () => (document.getElementById('create-volunteer-task-submit') as HTMLButtonElement).click());
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ creditValue: '3.5' }));
   });

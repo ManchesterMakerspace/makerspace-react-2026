@@ -14,9 +14,11 @@ Rails links are pinned to the reviewed revision. React links point to source in
 this repository. Material differences between portal and Slack behavior are
 identified explicitly.
 
-The weekday task option, ordered Home opportunities, effective creation-limit
-guidance, and concise validation errors described below are newer coordinated
-Rails/React changes, absent from the historical Rails revision linked above.
+The weekday options, task credit rounding, release of approved one-time tasks,
+ordered Home opportunities, creation-limit guidance, and concise validation
+errors described below require newer versions of both Rails and React.
+The [updated Rails task model](https://github.com/ManchesterMakerspace/makerspace-rails-2026/blob/bf9f83452b593fbca208ee8145a670b99edb7564/app/models/volunteer_task.rb)
+defines the weekday, rounding, and release rules.
 Deploy the matching Rails API before the React bundle. The four corresponding
 wiki-page updates remain unpublished in the
 [held wiki patch](../../makerspace-rails-2026/docs/wiki-volunteer-weekdays.patch)
@@ -62,7 +64,7 @@ credits for a future month or change the ledger's date calculations.
 | Does a task claim need approval? | No. An eligible claim is recorded immediately. Review starts after the claimant submits completion. |
 | Who hears about submitted completion? | The configured pending-volunteer channel, default `general`. **After rollout**, eligible RMs assigned to the task's shop also receive one DM per completion submission, with a direct review link; the claimant is excluded from task-review DMs. Tasks without a shop send no RM review DMs. |
 | What happens if review waits more than five days? | The reminder job updates one saved channel message as the wait grows. **After rollout**, new reminders use **Members Relations Channel**, default `members_relations`; existing receipts retain their original channel. Events receive one message per event. Approval, denial, or event closure updates a saved message with the outcome and elapsed wait; the proposed update also finalizes cancellation/status edits. |
-| How does the claimant hear the decision? | Task verification sends an award DM; release or rejection sends a DM with the reason, if the member has a current linked Slack identity. |
+| How does the claimant hear the decision? | Task verification sends an award DM. A staff release or rejection sends a DM with the reason, if the member has a current linked Slack identity. |
 | How does event attendance earn credit? | An authorized staff member closes the event, issuing approved credits to its eligible recorded attendees. There is no individual attendance-approval stage. |
 | When should I expect activity credits? | Volunteer approvers apply credits in the month following the activity date: an April task completion is reflected in May credit totals. This is a monthly processing policy followed by approvers, not an automatic scheduling rule. |
 | How are points cashed in? | Normal award/approval flows automatically evaluate configured subscription-discount thresholds. There is no member cash-in button. |
@@ -107,7 +109,8 @@ shops; seeing a record does not authorize changing it.
 | --- | --- | --- | --- |
 | Create or manage task/event | Any shop or no shop | Assigned shops only | No |
 | Move opportunity to another shop or remove its shop | Allowed for ordinary opportunities | Destination must also be assigned; cannot remove shop | No |
-| Verify task completion, release claim, reject completion | Globally; cannot review own claim | Assigned shop; cannot review own claim | No |
+| Verify task completion or release a task | Another member's claim in any shop or with no shop | Another member's claim in an assigned shop | No |
+| Reject pending task completion | Any pending claim, including own | Any pending claim in an assigned shop, including own | No |
 | Add/remove event attendees or close event | Globally | Assigned shop | Only own check-in/removal through self-service |
 | Edit task credit value in portal | Yes; positive value, no update maximum | Field is not offered | No |
 | Award standalone credit in portal | Another eligible member | Another eligible member; not shop-scoped | No |
@@ -138,13 +141,13 @@ and [portal capabilities][react-permissions].
 The model's `active_membership_status?` accepts both `activeMember` and `pending`.
 That name does not mean all volunteer actions require the same membership status
 or an unexpired paid term. **Privileged** below means admin, board member, or RM.
-Required checkouts are non-revoked `ToolCheckout` records for every prerequisite.
+Required checkouts must be current, unrevoked and unsuperseded for every prerequisite.
 
 | Path | Membership and expiration | Prerequisites and other restrictions |
 | --- | --- | --- |
 | Ordinary task claim, portal or Slack | Exactly `activeMember`; no membership-expiration check | Required checkouts for ordinary members; privileged roles bypass ordinary-task prerequisites. Task must be claimable. |
 | Linked repair-bounty claim | Fully active and unexpired | Actual required checkouts for every role; ticket reporter cannot claim; linked ticket must still allow claiming. |
-| Task detail page | Fully active and unexpired, or linked-ticket read authority for viewing | Its Claim capability requires an available task and fully active/unexpired member, even for ordinary tasks. Multi-use parents are claimed through the lists/Slack. |
+| Task detail page and signed-in tour offers | Claiming from the detail page requires fully active, unexpired membership. Linked-ticket read authority also allows viewing the detail page. | Offers follow the task's checkout and repair restrictions, weekday, cooldown and prior reusable claims. Claiming a multi-use parent opens the new child claim. |
 | Submit task completion | Current claimant of a `claimed` task | No new membership/prerequisite test in the completion transition. |
 | Verify task through portal API | Claimant must still exist and be `activeMember` or `pending` | Authorized staff different from claimant; task must be pending. |
 | Verify task through Slack | Rejects an existing claimant outside those statuses | Same staff/shop/self-review rules; missing-claimant handling differs from portal API. |
@@ -188,27 +191,32 @@ preselected.
 | Setting | Behavior |
 | --- | --- |
 | Title and description | Required. |
-| Credit value | Defaults to 1; positive finite fractions allowed. Creation maximum is `volunteer_task_max_credit`, then `VOLUNTEER_TASK_MAX_CREDIT`, then 2. Each time the creation form opens, the portal reads the effective maximum from public configuration and shows it beside the field. An excessive value displays the maximum and prevents submission. If configuration cannot load, saving still uses server validation with the actionable error. |
+| Credit value | Defaults to 1. Enter a positive, finite number. The form rounds up to the nearest tenth of a credit (1.21 becomes 1.3 and 1.2 stays 1.2). The rounded value must fit the creation maximum, set by `volunteer_task_max_credit`, then `VOLUNTEER_TASK_MAX_CREDIT`, then 2. The form reads and shows the effective maximum each time it opens. An excessive value displays the maximum and prevents submission. If configuration cannot load, the server checks the value when you save. |
 | Shop | Optional for admin/board; must be an assigned shop for an RM. |
 | Prerequisite tools | Optional; require a shop, and every selected tool must belong to it. |
+| Tool affected | Choose one or more visible physical tools in the selected shop, or leave blank. This associates the work with tools on the tour. Only the prerequisite list sets checkout requirements for claiming and review. A tool can appear in both. Changing shops clears both lists. |
 | Recurrence interval | Required positive whole number of days for recurring tasks. Portal starts with 7 days. |
-| Day of week | Optional for Reusable, Repeatable, and Recurring parent tasks. **Any day** is the default; otherwise select Monday through Sunday. The parent appears in claimable lists and accepts claims only on that weekday in Eastern time. Existing child claims can still be completed and reviewed on any day. Standard tasks and events have no weekday control. |
+| Day of week | When creating or editing a Reusable, Repeatable, or Recurring task, choose **Any day** (the default) or a single weekday. Recurring tasks also offer **Sunday or Monday**. The task appears and accepts new claims on either selected day in Eastern time once its shared cooldown has elapsed. Existing child claims can be completed and reviewed on any day. Standard tasks and events have no weekday control. |
 
 | Type | What a claim does | Repeat rules |
 | --- | --- | --- |
-| Standard (`available`) | Changes that task to `claimed` | One claimant for this record; completion retires it. |
+| Standard (`available`) | Changes that task to `claimed` | One member claims it at a time. After verification, staff can release the completed task for another claim. |
 | Reusable (`reusable`) | Creates a numbered child claim; parent stays available as a template | Each member may have one claimed, pending, or completed child. A denied/cancelled attempt permits another claim. |
 | Repeatable (`repeatable`) | Creates a numbered child claim; parent stays on the board | Repeated and simultaneous claims are permitted. |
 | Recurring (`recurring`) | Creates a child and sets the parent's next-available date | Shared cooldown begins at claim, across all members, not at completion. |
 
-Each child copies its parent's title, description, credit value, shop, and
-prerequisites. Parent edits do not update existing children. Recurring parents
+Each child copies its parent's title, description, credit value, shop,
+prerequisites and current affected tools. Parent edits do not update existing children. Recurring parents
 retain status `recurring` during cooldown but disappear from claimable listings.
-**Reset Cooldown** clears the timing fields; releasing/rejecting a child does not.
+For example, a **Sunday or Monday** task with a seven-day interval claimed on
+Sunday becomes available at midnight Eastern the following Sunday. The Monday
+immediately after the claim is still within that cooldown. **Reset Cooldown** clears the
+timing fields. Releasing or rejecting a child leaves the cooldown in place.
 
 In the portal, **Edit** is offered for available, claimed, and multi-use parent
-statuses. Admin/board can change positive credit values without the creation
-maximum, and API edits record credit-value changes in the audit log. The generic
+statuses. Admin and board members can edit a task's credit value without a
+maximum. Edits use the same upward rounding to tenths as creation, and the API
+records credit-value changes in the audit log. The generic
 ordinary-task API accepts broader lifecycle edits than the portal exposes.
 Task and event create/edit forms display the server's validation message,
 including the configured maximum when a task creation credit value is too high.
@@ -216,6 +224,20 @@ Event credits and privileged task credit edits retain their existing uncapped be
 
 Source: [task model][rails-task], [task administration][rails-admin-tasks],
 and [task forms][react-admin].
+
+### Tour bounties
+
+In the [Virtual makerspace tour](user-experience.MD#virtual-makerspace-tour),
+**Bounty available** lists current parent tasks explicitly assigned to the
+selected tool. Keep the title suitable for public display. Visitors see
+titles even with **Require Token** enabled. When protection is off each
+title opens the public bounty board. The tour never includes a token.
+
+Signed-in members see only tasks they can open and claim. The detail page
+requires active, unexpired membership for ordinary tasks. Weekdays, cooldowns,
+prior reusable claims and the linked-ticket rules still apply. **Claim bounty**
+opens the individual claim for multi-use tasks so **Submit completion for
+verification** acts on that claim. Only repair bounties assign a ticket.
 
 ### Ordinary events
 
@@ -266,6 +288,8 @@ authorized admin/board member or assigned-shop RM, different from the reporter,
 can turn an active ticket into a bounty. This creates an available task, fixes
 its shop to the ticket's shop, makes the ticket public read-only, and records the
 bounty event. A prior cancelled bounty can be replaced while preserving history.
+**Make this a bounty** preselects the ticket's visible catalog tool. Remove
+it or select additional tools from the same shop before saving.
 
 Claiming a linked bounty also assigns the claimant to the ticket, allowing
 ticket notes and status updates. The reporter cannot claim it, and even
@@ -283,7 +307,7 @@ do not establish ordinary task/event publication broadcasts.
 
 While an available, claimed, or pending bounty is active, ticket public
 visibility is locked. Generic bounty edits are limited to title, description,
-credits, and prerequisites; only admin/board can change linked credits. Linked
+credits, prerequisites and affected tools. Only admin/board can change linked credits. Linked
 bounties cannot be deleted. A claimed bounty must be released, or pending
 completion rejected, before direct cancellation so ticket assignment/access is
 cleaned up. Closing/withdrawing the ticket cancels an unclaimed
@@ -337,11 +361,11 @@ stateDiagram-v2
     [*] --> Available: Staff creates standard task
     Available --> Claimed: Eligible member claims
     Claimed --> Pending: Claimant submits completion
-    Pending --> Completed: Other authorized staff verifies
-    Claimed --> Available: Staff releases with reason
+    Pending --> Completed: Other authorized staff verifies and awards credit
+    Claimed --> Available: Claimant or staff releases with reason
     Pending --> Available: Staff rejects with reason
     Available --> Cancelled: Staff cancels
-    Completed --> [*]: Approved credit issued
+    Completed --> Available: Staff releases verified task for reuse
 ```
 
 The diagram shows the ordinary standard workflow. Multi-use claims start as
@@ -353,9 +377,10 @@ also apply the ticket rules above.
 
 On `/volunteer` → **Bounty Tasks**, filter for **Pending Verification**, select
 the claim, and use **Verify** or **Reject**. For multi-use parents, choose
-**View** to manage their individual claims. An admin/board member can review
-globally; an RM can review only a claim in an assigned shop. The claimant cannot
-verify, release, or reject their own claim, including a staff claimant.
+**View** to manage their individual claims. Admins and board members can review
+globally. RMs can review claims in their assigned shops. Within that scope,
+staff can reject their own pending submission. Verification and release require
+an authorized staff member other than the claimant.
 
 **Verify** changes pending to completed, records the verifier, creates an
 approved credit at the claim's value, DMs the claimant, evaluates subscription
@@ -363,12 +388,19 @@ discounts, and posts confirmation to the pending-volunteer channel.
 If an overdue channel reminder exists, its message is updated in place
 with the approval outcome and the total review wait.
 
-**Release** is for a claimed task; **Reject** is for pending completion. Both
-require a reason and DM the former claimant. A standard task returns to available
-and clears claimant fields; a child becomes denied. Members have no ordinary
-self-release action, so contact authorized staff if you cannot finish a task.
-Rejecting pending completion also updates an existing overdue reminder with the
-denial, reviewer, reason, and elapsed review wait. The notification receipt is
+Select a **Claimed** task and choose **Release** to clear the active claim.
+A standard task returns to **Available**. A child claim becomes **Denied**.
+To offer an approved one-time task again, select its **Completed** row and
+choose **Release**. The status tooltip reads “Claimed and approved, release
+the task to allow future claims”. The task returns to **Available** and the
+member keeps the approved credit. Completed child claims stay in the member's
+history. Release requires a reason. A staff release sends the reason to the former claimant by DM.
+After this rollout, release your own unfinished claim in Slack with `/volunteer release <task#> <reason>`. Use the child number if you hold several claims. The release announcement omits the reason.
+
+Choose **Reject** for a **Pending Verification** submission. Enter a reason,
+which is sent to the claimant by DM. A standard task returns to **Available**,
+and a child claim becomes **Denied**. Rejection updates an existing overdue
+reminder with the denial, reviewer, reason, and elapsed review wait. The notification receipt is
 retained if the ordinary task becomes available or is claimed again.
 
 Cancelling/deleting an ordinary task does not automatically reverse an existing
@@ -386,11 +418,15 @@ record cannot participate in future retry scans.
 Slack also provides `/volunteer verify 42`, `/volunteer release 42 reason`, and
 `/volunteer reject 42 reason`. For a multi-use parent number, Slack selects a
 matching child: an invoker's claimed child for `done`, a pending child for
-`verify`, or the oldest applicable child for release/reject. Use the specific
+`verify`, your own unfinished child for `release`, or the oldest applicable child for a staff release/reject. Use the specific
 child number when several claims exist.
 
 Sources: [member APIs][rails-member-api], [task transitions][rails-task],
 [review controller][rails-admin-tasks], and [Slack commands][rails-slack].
+
+### Reviewing a submitted task after rollout
+
+Use **Review claim** in a Slack completion notice, or open its portal link. Read the task, claimant, tools, credit and submission time. **Verify** awards credit. **Release** frees the claim without credit. **Reject** records a denial. Supply a reason for release or rejection. The portal's **Volunteer** entry opens a scoped list for checkout approvers. A stale link asks you to refresh after the claim changes.
 
 ## Joining and closing events
 
@@ -496,9 +532,11 @@ channel; this is separate from configured channel notifications.
 | --- | --- | --- |
 | Ordinary task/event create, edit, delete | Existing shop volunteer canvas | No new channel post or attendee DM. Refresh only when there is a shop; initial canvas creation requires the rebuild path. |
 | Ordinary task claim | No staff channel post or member DM | Slack command gives an ephemeral acknowledgment with completion instructions, monthly timing, and unpaid-approver guidance; shop canvas sync can reflect claim. Linked bounty claims additionally use ticket assignment notifications. |
-| Claimant submits completion | Pending channel; assigned shop RM DMs **after rollout** | Claimant, task number/title, and pending-verification notice. Proposed RM DMs are once per reviewer per submission, contain a direct task-claim review link, and exclude the claimant. Slack also acknowledges privately with monthly timing and unpaid-approver guidance. |
+| Unfinished claim older than five hours | Claimant DM on the next daily 08:00 scan | Shows the elapsed time, task number and title, and the done and release commands. Later runs edit that DM. Submission or release closes it. |
+| Claimant submits completion | Pending channel and eligible reviewer DMs **after rollout** | The **Review claim** button opens the exact submission in Slack. Shop RMs and checkout approvers covering every prerequisite receive one DM per submission across their roles. Slack also acknowledges privately with monthly timing and unpaid-approver guidance. |
 | Task verified | Member DM and pending channel; existing overdue channel message | Credit awarded notice and reviewer confirmation; discount check follows. An existing reminder is updated with approval and elapsed review days. Slack `verify` additionally replies publicly in its originating channel. |
-| Task released or completion rejected | Former claimant DM; rejection updates existing overdue channel message | Includes reason. No new pending-channel post. Pending rejection updates the saved reminder with denial, reviewer, reason, and elapsed review days. Slack commands also reply publicly in originating channel. |
+| Claim released | Originating Slack channel, or pending-volunteer channel for DM/portal releases | Announces availability and the task number. A staff release DMs the former claimant the reason. A self-release closes the existing claimant reminder. |
+| Completion rejected | Former claimant DM and any existing overdue channel message | The claimant receives the reason. The overdue notice records the denial and elapsed time. The Slack reject command also replies in its originating channel. |
 | Standalone credit created in portal | None | Pending credit only; no automatic pending-channel message. Staff must inspect the Credits tab. |
 | Standalone credit approved | Recipient DM | Award notice, then discount evaluation. |
 | Standalone credit rejected | None | Status changes without a rejection DM. Member can see it in history. |
@@ -817,7 +855,7 @@ specification][rails-swagger] for full contracts. This guide does not add endpoi
 | Event self-service | `GET /api/volunteer/events`; `POST /api/volunteer/events/:id/checkin`; `DELETE /api/volunteer/events/:id/checkin`. |
 | Staff credit list/create | `GET /api/admin/volunteer_credits` with `member_id`, `status`; `POST` with `member_id`, `description`, `credit_value`. Ticket-associated rewards are excluded. |
 | Staff credit review/correction | `POST /api/admin/volunteer_credits/:id/approve`, `/reject`, `/reverse` (reverse requires `reason`); `DELETE /api/admin/volunteer_credits/:id`. |
-| Staff task list/create/edit | `GET /api/admin/volunteer_tasks` with `status`, `parent_task_id`, `children_only=true`, `parents_only=true`; `POST` to collection; `PUT`/`PATCH` to `/:id`. Fields: `title`, `description`, `credit_value`, `shop_id`, `status`, `days`, `prerequisite_tool_ids`. Linked edits are narrower. |
+| Staff task list/create/edit | `GET /api/admin/volunteer_tasks` with `status`, `parent_task_id`, `children_only=true`, `parents_only=true`. Use `POST` to create and `PUT`/`PATCH` to `/:id` to edit. Fields include `title`, `description`, `credit_value`, `shop_id`, `status`, `days`, `day_of_week`, `prerequisite_tool_ids` and `affected_tool_ids`. Omit the last field to preserve assignments or send an empty list to clear them. Responses include `affectedToolIds` and `affectedToolNames`. Linked edits are narrower. |
 | Staff task actions | `POST /api/admin/volunteer_tasks/:id/complete`, `/cancel`, `/release`, `/reject_pending`, `/reset_cooldown`; release/reject require `reason`. `DELETE /api/admin/volunteer_tasks/:id` for ordinary tasks. |
 | Staff events | `GET /api/admin/volunteer_events` with `status`; `GET /:id`; collection `POST`; `PUT`/`PATCH /:id`; `POST /:id/close`, `/add_attendee` with `member_id`; `DELETE /:id/remove_attendee` with `member_id`; `DELETE /:id`. Prefix all `/:id` paths here with `/api/admin/volunteer_events`. |
 | Event create/edit fields | `title`, `description`, `credit_value`, `event_date`, `shop_id`, `prerequisite_tool_ids`. No publish/reopen/status field. |
@@ -848,12 +886,12 @@ command names a member.
 | `/volunteer events` | List up to ten open events, including past-dated open events. |
 | `/volunteer checkin E7` | Join an event; confirmation includes closure, monthly timing, and unpaid-approver guidance. |
 | `/volunteer award @member reason` | Staff: award exactly one approved credit. |
-| `/volunteer verify 42` | Authorized staff: verify pending task. |
-| `/volunteer release 42 reason` | Authorized staff: release claimed task. |
-| `/volunteer reject 42 reason` | Authorized staff: reject pending completion. |
+| `/volunteer verify 42` | Eligible reviewer: verify another member’s pending task. |
+| `/volunteer release 42 reason` | Release your unfinished claim or a claim you manage, with a reason. |
+| `/volunteer reject 42 reason` | Eligible reviewer: reject pending completion with a reason. |
 | `/volunteer close E7` | Authorized staff: close event and issue attendee credits. |
 
-There are no ordinary task/event creation, self-release, event self-removal,
+There are no ordinary task/event creation, event self-removal,
 manual-credit rejection, or cash-in subcommands. See [SlackVolunteerJob][rails-slack]
 for parent/child selection and response behavior.
 
@@ -906,14 +944,14 @@ and [seed defaults][rails-seeds].
 
 | Component | Stored information / work |
 | --- | --- |
-| `volunteer_tasks` | Parent/child tasks, displayed numbers, shop/prerequisites, claim and verification state, cooldown, optional linked ticket, private overdue-reminder receipt and notification history. Proposed rollout also stores per-submission/per-RM DM state in `approver_notifications`. |
+| `volunteer_tasks` | Parent/child tasks, displayed numbers, shop, prerequisites, affected tools, claim and verification state, cooldown, optional linked ticket, private overdue-reminder receipt and notification history. Proposed rollout also stores per-submission/per-reviewer DM state in `approver_notifications` and claimant DM receipts in `claimant_reminders`. |
 | `volunteer_events` | Displayed event number, date, attendees/removals, shop/prerequisites, open/closed state and closer, private overdue-reminder receipt and notification history. Proposed rollout also stores per-event/per-RM DM state in `approver_notifications`. |
 | `volunteer_credits` | Recipient/issuer, value/status, task or restricted ticket/checkout provenance, discount-use markers, earned-membership exclusion, reversal history. |
 | `VolunteerSlackCanvasSyncJob` | Refreshes an existing shop volunteer canvas; does not provision a missing canvas. |
 | `reservations:rebuild_slack_canvases` | Operational rebuild also processes volunteer canvases and can provision qualifying missing canvases. |
-| `VolunteerEventReminderJob` | Daily 08:00 schedule template; posts or updates channel reminders for task completions/events waiting more than five days and retries saved final updates. **After rollout**, retries failed task-review DMs and sends/retries dated-event closure DMs independently of the five-day escalation. Exposed as `volunteer_event_reminder` in admin system-config job listing/run action. |
+| `VolunteerEventReminderJob` | Daily 08:00 schedule template; updates claimant DMs for unfinished work older than five hours; posts or updates channel reminders for task completions/events waiting more than five days and retries saved final updates. **After rollout**, retries failed task-review DMs and sends/retries dated-event closure DMs independently of the five-day escalation. Exposed as `volunteer_event_reminder` in admin system-config job listing/run action. |
 | `Service::VolunteerApprovalReminder` | Saves Slack message receipts, updates waiting-day counts in place, and finalizes or retries approval/denial/event-closure messages. |
-| `VolunteerApproverNotification` | **After rollout**, sends assigned shop RMs one task-submission/event-closure-review DM per recipient, tracks a five-minute sending lease and Slack receipt, and retries failures through the reminder job. |
+| `VolunteerApproverNotification` | **After rollout**, sends shop RMs and eligible all-tool approvers one task-submission DM per recipient, and assigned RMs one event-closure-review DM, tracks a five-minute sending lease and Slack receipt, and retries failures through the reminder job. |
 | `SlackVolunteerJob` | Processes slash-command requests asynchronously. |
 
 The `config/schedule.rb` entry is an intended schedule; the repository does not
@@ -997,7 +1035,7 @@ for indexes and the unique checkout-credit constraint.
 | Symptom | What staff should inspect |
 | --- | --- |
 | New event did not appear as a channel announcement | Ordinary creation sends no announcement. Check portal eligibility and an existing shop canvas; provision/rebuild canvas if needed. |
-| No reviewer DM after a member claims or finishes work | Claiming alone sends no reviewer notice. Before notification rollout, submitted completion goes only to the pending channel. After rollout, check task's pending status, shop assignment, eligible assigned RMs, linked Slack identities, and per-recipient receipt/error state. The task claimant is excluded. |
+| No reviewer DM after a member claims or finishes work | Claiming alone sends no reviewer notice. Before notification rollout, submitted completion goes only to the pending channel. After rollout, check task's pending status, shop assignment, assigned RMs or approvers covering all prerequisite tools, linked Slack identities, and per-recipient receipt/error state. The task claimant is excluded. |
 | No award/rejection DM | Check current linked Slack identity, message routing, and error reports. Standalone credit rejection intentionally sends no DM. Inspect history before repeating a mutation. |
 | Event attendee has no credit | Confirm event closed, attendee was recorded, current status was eligible at closure, and no per-attendee failure occurred. Correct the ledger through authorized manual review. |
 | Past event is missing from member profile but still open in staff/Slack | Portal date filtering differs. Staff must reconcile and close it explicitly. |
