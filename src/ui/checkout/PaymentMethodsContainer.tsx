@@ -2,6 +2,7 @@ import * as React from "react";
 
 import Grid from "@mui/material/Grid";
 import FormControl from "@mui/material/FormControl";
+import Button from "@mui/material/Button";
 import RadioGroup from "@mui/material/RadioGroup";
 import Radio from "@mui/material/Radio";
 import Typography from "@mui/material/Typography";
@@ -241,18 +242,6 @@ class PaymentMethodsContainer extends React.Component<Props, State> {
     const { managingMethods } = this.props;
 
     return [
-      ...(managingMethods
-        ? [
-            {
-              color: "secondary",
-              variant: "outlined",
-              id: "delete-payment-button",
-              disabled: isRequesting || !selectedPaymentMethodId,
-              onClick: this.openDeleteModal,
-              label: "Delete Payment Method"
-            }
-          ]
-        : []),
       {
         color: "primary",
         variant: "contained",
@@ -260,7 +249,19 @@ class PaymentMethodsContainer extends React.Component<Props, State> {
         id: "add-payment-button",
         onClick: this.addNewPaymentMethod,
         label: "Add New Payment Method"
-      }
+      },
+      ...(managingMethods
+        ? [
+            {
+              color: "error",
+              variant: "outlined",
+              id: "delete-payment-button",
+              disabled: isRequesting || !selectedPaymentMethodId,
+              onClick: this.openDeleteModal,
+              label: "Delete Payment Method"
+            }
+          ]
+        : [])
     ] as ActionButtonProps[];
   };
 
@@ -294,14 +295,17 @@ class PaymentMethodsContainer extends React.Component<Props, State> {
                   </RadioGroup>
                 </FormControl>
               </Grid>
-            )) || (
+            )) || (!error && (
               <Grid size={{ xs: 12 }}>
                 <Typography variant="body1" color="inherit" id="none-found">
                   No payment methods found. Click "Add New Payment Method" to add one.
                 </Typography>
               </Grid>
-            )}
+            ))}
           <ErrorMessage id={`get-payment-methods-error`} error={!isRequesting && error} />
+          {!isRequesting && error && !paymentMethods.length && (
+            <Button onClick={() => this.fetchPaymentMethods()}>Retry</Button>
+          )}
           <Grid size={{ xs: 12 }}>
             <ButtonRow actionButtons={this.getActionButtons()} />
           </Grid>

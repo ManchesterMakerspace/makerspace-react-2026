@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from "react";
+import { useTheme } from "@mui/material/styles";
 import { ActionMeta, OnChangeValue } from "react-select";
 import AsyncSelect from "react-select/async";
 import Creatable from "react-select/creatable";
@@ -35,8 +36,27 @@ function ModifiedSelect<OptionType>(props: any) {
   };
 
   const formDialog = document.getElementsByClassName(formDialogClass)[0];
+  const { palette, shadows } = useTheme();
   const modifiedProps = {
     ...rest,
+    "aria-label": rest["aria-label"] || rest.placeholder || name,
+    theme: base => ({ ...base, colors: { ...base.colors,
+      neutral0: palette.background.paper, neutral5: palette.action.disabledBackground,
+      neutral10: palette.action.selected, neutral20: palette.text.secondary,
+      neutral30: palette.text.primary, neutral40: palette.text.secondary,
+      neutral50: palette.text.secondary, neutral60: palette.text.secondary,
+      neutral70: palette.text.primary, neutral80: palette.text.primary, neutral90: palette.text.primary,
+      primary: palette.primary.main, primary25: palette.action.hover,
+      primary50: palette.action.selected, primary75: palette.action.focus,
+      danger: palette.error.main, dangerLight: palette.action.hover,
+    } }),
+    styles: {
+      menu: base => ({ ...base, backgroundColor: palette.background.elevated || palette.background.paper, boxShadow: shadows[4] }),
+      option: (base, state) => ({ ...base, color: state.isDisabled ? palette.text.disabled
+        : state.isSelected ? palette.primary.contrastText : palette.text.primary,
+        outline: state.isFocused ? "2px solid " + palette.primary.main : undefined, outlineOffset: -2 }),
+      ...rest.styles,
+    },
     name,
     ...(formDialog && { menuPortalTarget: formDialog as HTMLElement }),
     onChange,

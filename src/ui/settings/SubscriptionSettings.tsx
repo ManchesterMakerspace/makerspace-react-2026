@@ -77,8 +77,8 @@ const SubscriptionSettings: React.FC = () => {
           <Grid size={{ xs: 12 }} key={rental.subscriptionId}>
             {/* Spot identifier header */}
             <div style={{
-              padding: "8px 12px", backgroundColor: "#f0f4f8",
-              borderRadius: "4px 4px 0 0", borderBottom: "1px solid #ddd",
+              padding: "8px 12px", backgroundColor: "var(--color-subtle)",
+              borderRadius: "4px 4px 0 0", borderBottom: "1px solid var(--color-divider)",
               display: "flex", alignItems: "center", gap: "8px"
             }}>
               <Typography variant="subtitle1" style={{ fontWeight: 600 }}>
@@ -97,7 +97,7 @@ const SubscriptionSettings: React.FC = () => {
                 </Typography>
               )}
             </div>
-            <div style={{ border: "1px solid #ddd", borderTop: "none", borderRadius: "0 0 4px 4px", padding: "12px" }}>
+            <div style={{ border: "1px solid var(--color-divider)", borderTop: "none", borderRadius: "0 0 4px 4px", padding: "12px" }}>
               <SubscriptionDetails
                 onLoad={reportLoad(rental.subscriptionId)}
                 subscriptionId={rental.subscriptionId}

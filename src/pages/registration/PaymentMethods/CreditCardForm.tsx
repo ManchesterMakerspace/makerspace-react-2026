@@ -187,13 +187,13 @@ export const CreditCardForm: React.FC<{ active?: boolean }> = ({ active = true }
   return (
     <Grid container spacing={8} justifyContent='center'>
       <Grid size={{ xs: 12 }}>
-        <form id='cc-form' className={`scale-down ${cardType?.type}`}>
+        <div id="cc-form" role="group" aria-label="Card details">
           <div className='cardinfo-card-number'>
             <label className='cardinfo-label' htmlFor={CreditCardFields[EmittedBy.Number].name}>
               {CreditCardFields[EmittedBy.Number].label}
+              <span aria-live="polite" className={`card-brand ${cardType?.type || ''}`}>{cardType?.niceType}</span>
             </label>
             <div className='input-wrapper' id={CreditCardFields[EmittedBy.Number].name}></div>
-            <div className={cardType?.type} id='card-image'></div>
           </div>
 
           <div className='cardinfo-wrapper'>
@@ -225,7 +225,7 @@ export const CreditCardForm: React.FC<{ active?: boolean }> = ({ active = true }
             </label>
             <div className='input-wrapper' id={CreditCardFields[EmittedBy.PostalCode].name}></div>
           </div>
-        </form>
+        </div>
         {active && error && <ErrorMessage error={typeof error === 'string' ? error : error.message} />}
       </Grid>
     </Grid>

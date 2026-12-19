@@ -75,6 +75,10 @@ This document records the user-interface conventions currently used by the
 Manchester Makerspace member portal. It is both an inventory of the existing
 application and the standard to follow when adding or changing UI.
 
+## WelcomePi station administration
+
+The admin-only WelcomePi Stations tab in Member Portal Settings manages station names, shop and tool grants, one-time credentials, and irreversible station deletion. Generate or enter a token in the add or replacement dialog and copy it before saving. Station changes are recorded in the settings audit log.
+
 ## Design foundation
 
 The application uses [Material UI (MUI)](https://mui.com/material-ui/) as its
@@ -86,8 +90,8 @@ dialogs, and actions use familiar Material buttons and icons.
 
 The persistent visual elements are:
 
-- a light, static MUI `AppBar` with the Manchester Makerspace logo, contextual
-  help, account identity, and a compact menu;
+- a static MUI `AppBar` with the Manchester Makerspace logo, Appearance, Help,
+  account identity, and a compact menu;
 - content with 12 px horizontal page padding;
 - a centered footer containing icon links to the public site, wiki, calendar,
   Slack, and email;
@@ -106,6 +110,9 @@ icon-only control has an `aria-label` and tooltip/title.
 
 Editor save actions use MUI's `medium` icon-button and icon sizes on desktop so
 the primary commit control remains prominent and has a comfortable target.
+
+See the [appearance audit](appearance-audit.md) for the affected screens, exceptions,
+regression checks and deployment order.
 
 ## Typography and fonts
 
@@ -139,28 +146,53 @@ use semantic headings in order.
 
 ## Color choices
 
-The application uses MUI's default light theme. The only theme override is the
-Manchester Makerspace red-brown `secondary` palette:
+Use `portalTheme(mode, hue)` in [theme.ts](../src/app/theme.ts) for the portal.
+The Appearance icon beside Help opens a keyboard-accessible menu on public,
+sign-in, verification, enrollment and signed-in pages. **System** follows
+`prefers-color-scheme: dark` on startup and when it changes. **Light** and
+**Dark** override the system until the person picks System again. Keep the
+selection through navigation and sign-out. Store it in `makerspace.appearance`
+on this device, scoped to the browser origin or app WebView. Tabs sharing
+storage follow each other. An unreadable or invalid choice uses System.
+Without media queries the system fallback is light. If storage is blocked,
+a change still applies to the current page.
 
-| Role | Color | Current use |
+| Role | Light | Dark |
 | --- | --- | --- |
-| Primary main | `#1976d2` | MUI default primary actions, links, focus, and selection |
-| Secondary light | `#9E3321` | Light secondary emphasis |
-| Secondary main | `#791100` | Brand/action emphasis |
-| Secondary dark | `#510B00` | Dark secondary emphasis |
-| Secondary contrast | `#FFFFFF` | Text/icons on secondary surfaces |
-| Text primary | `rgba(0, 0, 0, 0.87)` | Main copy and hosted input text |
-| Text secondary | `rgba(0, 0, 0, 0.54)` | Supporting and filled-field labels |
-| Divider/input border | `rgba(0, 0, 0, 0.26)` | Legacy input rules |
-| Surface | `#FFFFFF` | Papers, cards, forms, and notifications |
-| Error main | `#d32f2f` | MUI `error.main`; invalid fields, failures, and destructive states |
-| Warning main | `#ed6c02` | MUI `warning.main`; warnings and attention states |
-| Info main | `#0288d1` | MUI `info.main`; neutral informational states |
-| Success main | `#2e7d32` | MUI `success.main`; successful and active states |
+| Primary action, link, selection | `#1976d2` on neutral, `#1565c0` on tinted surfaces | `#90caf9` |
+| Brand emphasis | `#791100` | `#ffb4a5` |
+| Text | MUI primary black at 87%, secondary at 65% | `#f5f5f5`, `#bdbdbd` |
+| Untinted page / paper / dialog | `#ffffff` | `#121212` / `#1e1e1e` / `#272727` |
+| Error | `#c62828` | `#ff9992` |
+| Warning | `#a44800` | `#ffb74d` |
+| Information | `#01649b` | `#81d4fa` |
+| Success | `#2e7d32` | `#81c784` |
 
-Neutral surfaces also use MUI's default grey scale. Existing overlays use
-translucent black or grey, such as `rgba(0, 0, 0, 0.35)` for a modal backdrop
-and `rgba(200, 200, 200, 0.5)` for loading.
+### Deployment tint and launch
+
+Rails converts the optional `BGCOLOR` into a hue. CSS color names, `#RGB`,
+`#RRGGBB` and six unprefixed hex digits are accepted. Quote leading hashes in
+environment files, for example `BGCOLOR="#336699"`. Missing, invalid, or
+achromatic settings leave neutral surfaces. The server sends an integer from
+0 through 359 in `meta[name="background-hue"]` and `GET /api/config` as
+`background_hue`. Red (0) is a valid hue. No raw CSS enters the client.
+
+| Surface | Light saturation / lightness | Dark saturation / lightness |
+| --- | --- | --- |
+| Page | 55% / 97% | 22% / 9% |
+| Paper, cards and forms | 45% / 99% | 9% / 13% |
+| Dialogs and popovers | 45% / 99% | 6% / 16% |
+
+The server HTML, the static webpack shell and the cached offline page resolve
+the choice before React starts. Keep their page calculations in sync with
+`surfaces()`. React sets the document color scheme, background, and browser
+theme color for the effective mode. A successful public configuration read
+updates or clears the optional cached `makerspace.backgroundHue`. On failure
+keep the initial hue. Capacitor reuses its CSRF bootstrap response. The
+platform's initial launch screen appears before browser storage or remote
+configuration can be read. See [mobile startup](nfc-mobile.md#appearance-at-startup).
+
+### Applying the palette
 
 Status colors are read from the theme (`src/app/theme.ts`) everywhere; do not
 write a status color as a hex literal. Use a MUI `color` prop, a theme path such
@@ -220,6 +252,20 @@ images alternative text; decorative images should use empty alternative text.
 Do not use emoji as application icons. Keep icon size aligned with MUI's
 `small`, `medium`, or `large` sizing and the adjacent typography.
 
+Use the original burgundy SVG in light mode. The `makerspace-logo` class
+renders the same opaque shapes in white in dark mode. Apply it to the header,
+landing, login, maintenance and loading artwork only. The loading mark overlays
+its two images and stops rotating when reduced motion is requested. Favicons
+and launcher icons use a white mark on an opaque burgundy tile.
+
+| Area | Appearance and accessibility rules |
+| --- | --- |
+| Shared components | Theme menus, form fields, search suggestions, tooltips, tables, notifications and loading overlays. Give fields names, preserve visible focus and expose status in words. Use the shared confirmation dialog for destructive prompts. Cancel on dismissal, page change or owner unmount. |
+| Member and administrative pages | Wrap account actions, let long tabs scroll, and confine wide data to its table. Theme settings, audit detail, role badges and status icons. Analytics charts have matching text tables under **View data** and error recovery. |
+| Signup, billing and checkout | Keep form state when switching. Turnstile starts in the resolved mode and keeps a live challenge until its next render. Hosted card fields use light input wells with dark text, themed outer labels, validation and focus. Keep branded wallet buttons and card marks legible and provide payment text without the image. |
+| Maps, workshops, reservations and tour | Theme surrounding panels, controls, legends, popups and agenda entries. Preserve the light floor plan, calendar colors, marker meanings, and original tool photos. Never invert arbitrary uploaded content. |
+| Print, QR, signatures and documents | Keep QR backgrounds and margins white and the signature pad on white with dark ink. Resize the pad without discarding strokes. Treat document frames, labels, Checkout Required sheets and exported graphics as independent light content. Preserve their colors and geometry. |
+
 ## Responsive design
 
 The UI is mobile-first and primarily uses MUI `Grid` and responsive `sx`
@@ -254,6 +300,12 @@ When implementing responsive behavior:
   representative desktop width; and
 - account for touch targets, zoomed text, long names, validation messages,
   reduced-motion preferences, keyboard focus, and mobile safe-area insets.
+
+## Active Fobs
+
+Keep the full **Braintree non-recurring pre-paid** and **Cash/check** labels visible on separate bars. Allow long labels to wrap on narrow screens. Show each count and its estimated portion beside the label. Make the whole row a keyboard-accessible link to Members with a removable reason filter. Return to Active Fobs on Back.
+
+Only mount the Personal Information editor after the requested member record loads. Keep unsaved field values across re-renders for the same member.
 
 ## Slack channel labels
 
@@ -292,6 +344,35 @@ for their shops and tools.
 
 ## Floor maps
 
+### Virtual makerspace tour
+
+The **Virtual makerspace tour** link on Home and Workshops opens `/tour`
+without requiring a login. Start on **1st floor** and offer **2nd floor**.
+Selecting a colored area or a shop button frames that shop. Keep the full
+color key below the map and tool list. Each named button refits its shop,
+even after panning, and switches floors when necessary. **Show entire floor**
+restores the overview.
+
+Use Workshops glyphs with text-only name tooltips and keyboard focus. A
+shared marker opens **Choose a tool**. Include unmapped tools in the named
+list. Selecting a tool opens a modal above the map. **Close** or Escape
+returns to the same shop. A failed photo must leave tool details usable.
+
+The tour always excludes hidden tools and shops, private Notes and outage
+notes. Show the public daily photo, description, requester annotation
+(shop default when blank), service and reservation status, and separate
+checkout and reservation prerequisites. Training plans, Wiki links and
+authorized Google Drive folders open in a new tab. Signed-in viewers see
+their checkout status and a link to request checkout when applicable.
+The request page rechecks eligibility. Only members whose Google Drive
+provisioning is complete receive a folder ID.
+
+See [Bounty Tasks](VolunteerCredit.MD#tour-bounties) for guest and member
+links. The tour uses local API wrappers for `/api/tour` and
+`/api/tour/tools/:id`. Deploy Rails before the full portal bundle.
+
+### Shop Map and Workshops
+
 Shop and tool locations are drawn on a [Leaflet](https://leafletjs.com/) map
 (`FloorMap`, used by `ShopLocationMap` and `ShopMapView`) over the floor-plan
 SVGs in `app/assets/images/shopFloorPlans` (`floor-B`, `floor-1`, `floor-2`).
@@ -320,12 +401,13 @@ The plan is a plain image, so positions are stored as percentages of it and
   (`min(420px, 90vw)`), a documented exception to the no-fixed-size guidance
   because a map needs a definite height. The page does not capture the scroll
   wheel; zoom with the +/- buttons, pinch, or double-click.
-- On the Workshops Tools tab, each tool's location line carries the map
-  action beside it: "Find tool" (zooms the map to the tool, rings it and
-  labels it) when the tool has a spot, or "Place on map" (resource managers
-  and above) when it does not, which opens the map ready to place that tool.
-  Anything saved on the map refreshes the page's data, so the Tools tab never
-  lags behind the map.
+- In **Workshops** > **Tools**, **Find tool** opens Details at that tool's
+  photo gallery for every signed-in member who can see the tool. A mapped
+  tool also gets a ring and label on the map. Unmapped tools show **Not on
+  the map yet** and still offer **Place on map** to managers. Changes refresh
+  Workshops without interrupting map editing. The deep link is
+  `/workshops?findTool=<tool-id>`.
+
 - Shop colors are Google Calendar's 11 event colors, so shops can share one.
   The color picker offers every color, marks the ones other shops already use,
   and warns (without blocking) when a shared color is chosen: shops that share
@@ -335,7 +417,26 @@ The plan is a plain image, so positions are stored as percentages of it and
   webpack configs) and injected once, instead of going through the Rails
   stylesheet pipeline.
 
+## Gallery controls
+
+Select a thumbnail, **Previous**, or **Next**, then choose the large
+image to enlarge it. **Retry** refreshes the gallery after a failed read.
+Managers, board members, admins and eligible checkout approvers can use
+**Choose photo**, preview a still JPEG or PNG (10 MiB and 25 megapixels
+maximum), then **Upload photo**. A failed upload can be retried. The
+management Tools tab also offers **Photos** for the selected tool.
+
+Every photo may appear on the public tool page. Leave people and private
+information out. Only admins, board members and the shop's managers can
+use **Remove photo** and confirm **Remove**. Slack keeps its private file
+and cached public copies may last up to seven days. Rails supplies opaque
+photo IDs and enforces both capabilities again for each write. The portal
+uses authenticated API requests for photo bytes on web and native clients.
+
 ## Checklist for UI changes
+
+Check both modes, a tinted deployment, keyboard navigation, reduced motion,
+blocked device storage and the [appearance browser check](../tests/browser/README.md#appearance-and-responsive-layout).
 
 Before considering a UI change complete, confirm that it:
 
@@ -397,12 +498,41 @@ sources, Other with free text, an explicit decline and Referral from Member.
 Event loading failure leaves other answers available and offers Retry; Refresh
 event choices recovers a stale selection. Existing event snapshots survive edits.
 
-Resource Managers, Board and Admins see Eventbrite in the menu and member profile.
-The read-only browser uses Events/Orders/Attendees tabs, labeled filters, responsive
+Resource Managers, Board and Admins see **Events** in the menu and Eventbrite history in the member profile.
+The Events, Orders and Attendees tabs filter by event start date in Eastern
+time, from today through six calendar months ahead. **From** and **To** accept
+one-sided ranges. **Show all dates** clears both. Titles containing Open House
+are initially hidden. **Show Open House** and **Hide Open House** toggle those
+events independently. Switching tabs retains the filters and starts on page one.
+Event titles show each local date once, including dates already written in the
+title. Multi-day events show both dates. Orders sort by Eastern event day then
+buyer email, and attendees sort by email.
+Member profiles open with the member's full linked history.
+The staff browser uses Events/Orders/Attendees tabs, labeled filters, responsive
 cards, paging, and a details dialog for tickets/attendees. Loading, empty, error/
 Retry, invalid, refunded and email-link mismatch states are explicit. Ordinary
 members do not fetch imported history. Details use text and existing MUI styling;
 no private URLs, credentials or raw API payloads appear in the UI.
+
+The Events tab defaults both Google and Eventbrite on. A linked occurrence appears once
+with both badges and the Eventbrite details. Select one source for its own details or
+clear both to empty the list. A venue of **silent reminder** on either linked copy hides
+that date from staff Events, even with a single source selected. The marker matches the
+whole venue after trimming whitespace, ignoring case. Other dates in the series remain eligible.
+All-day Google entries show dates through the last included day. Timed entries use Eastern time.
+
+**Create New** accepts an Eastern start and 1–24 whole hours. For a repeated time, select the
+first or second occurrence. **Next** places a private hold and opens the details form. Shop
+defaults to All. Timing and shop edits refresh scheduling warnings. Enter Summary (title),
+Description and Location. Publish becomes available once the hold refresh succeeds for the
+current draft, including when it returns warnings. If the refresh fails, use **Retry hold**.
+The editor locks its fields while Publish or Save changes is pending. If the request
+fails, the fields reopen with the submitted values. Publish confirms the same event and makes it public. Cancel draft
+removes the hold. The creator can resume from Create New. If publication already started,
+**Retry publication** finishes it using the saved details. After publication, the creator or
+an admin can use Edit in event details, including visibility or a confirmed deletion.
+**Portal Settings → Jobs → Sync Google Calendar** refreshes stored occurrences. Deploy Rails,
+indexes, writer access and the initial sync before releasing this bundle and its wiki instructions.
 
 The generated client 2.11.0 is temporarily a tested local package in `vendor/`
 (including the Eventbrite and paid membership contracts).
@@ -419,10 +549,14 @@ handles the additive field without a generated-client release.
 ## Header menu groups
 
 The right-hand menu keeps everyday navigation and Logout ahead of a final group,
-separated by a divider: Analytics, Audit Log, Billing, Eventbrite, Portal Settings.
+separated by a divider: Analytics, Audit Log, Billing, Events, Portal Settings.
 Use the shared capabilities to hide inaccessible items; Billing also requires its
 feature flag. Portal Settings remains admin-only. Hide the final divider when none
 of these items is available. Tool Checkouts remains available to all signed-in
 members for self-service, regardless of checkout-management capabilities.
 Navigation links use MUI MenuItem so arrow-key navigation, focus styling, Escape
 and keyboard activation work consistently with the other menu actions.
+
+### Volunteer claim review
+
+After rollout, checkout approvers open **Volunteer** to see submitted tasks for which they cover every prerequisite. A Slack **Review claim** button opens the same decision in Slack. Both interfaces show the claimant and task, offer **Verify**, **Release**, and **Reject**, and require a reason for release or rejection. Staff use the existing Volunteer management screen.

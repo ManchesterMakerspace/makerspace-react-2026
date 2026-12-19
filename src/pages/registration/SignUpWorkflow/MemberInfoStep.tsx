@@ -115,7 +115,7 @@ export const MemberInfoStep: React.FC<{ children?: React.ReactNode }> = ({ child
     <>
     <Grid container justifyContent="center" spacing={2}>
       <Grid size={{ xs: 12 }}>
-        <Paper style={{ minWidth: 275, padding: "1rem" }}>
+        <Paper sx={{ minWidth: 0, p: 2 }}>
           <Form
             id={signUpPrefix}
             loading={isRequesting}

@@ -1,0 +1,71 @@
+import { expect, Page } from '@playwright/test';
+import { AuthPage } from '../pages/AuthPage';
+import { adminMember } from './testData';
+
+export async function manageWelcomePiStation(page: Page) {
+  await new AuthPage(page).signIn(adminMember.email, adminMember.password);
+  await page.goto('/admin/system-settings');
+  await page.getByRole('tab', { name: 'WelcomePi Stations' }).click();
+  const catalog = await (await page.request.get('/api/admin/tools')).json();
+  const shops = await (await page.request.get('/api/admin/shops')).json();
+  const tool = catalog.find(t => !t.disabled && shops.some(s => !s.disabled && s.id === t.shopId));
+  expect(tool, 'an enabled catalog tool').toBeTruthy();
+  const shop = shops.find(s => s.id === tool.shopId);
+  const name = 'WelcomePi E2E ' + Date.now();
+  for (const width of [320, 600, 900, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.getByRole('button', { name: 'Add station' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Station name').fill(name);
+    await dialog.getByRole('button', { name: 'Generate' }).click();
+    expect(await dialog.getByLabel('Station token').inputValue()).toMatch(/^[a-f0-9]{64}$/);
+    await expect(dialog.getByText(/copy this token now/i)).toBeVisible();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
+  await page.getByRole('button', { name: 'Add station' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Station name').fill(name);
+  await dialog.getByLabel('Station token').fill('invalid');
+  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Generate' }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  const row = page.getByText(name, { exact: true }).locator('..');
+  await row.getByRole('button', { name: 'Edit station' }).click();
+  await dialog.getByRole('combobox', { name: 'Shop' }).click();
+  await page.getByRole('option', { name: shop.name, exact: true }).first().click();
+  await dialog.getByLabel(tool.name, { exact: true }).first().check();
+  await dialog.getByRole('button', { name: 'Add grant' }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await row.getByRole('button', { name: 'Edit station' }).click();
+  const grant = dialog.getByRole('button', { name: shop.name + ' · ' + tool.name, exact: true });
+  await expect(grant).toBeVisible();
+  await grant.focus();
+  await page.keyboard.press('Delete');
+  await expect(grant).toBeHidden();
+  const selectShop = async () => {
+    await dialog.getByRole('combobox', { name: 'Shop' }).click();
+    await page.getByRole('option', { name: shop.name, exact: true }).first().click();
+  };
+  await selectShop();
+  await dialog.getByLabel('Entire shop', { exact: true }).check();
+  await dialog.getByRole('button', { name: 'Add grant' }).click();
+  await selectShop();
+  await dialog.getByLabel(tool.name, { exact: true }).first().check();
+  await dialog.getByRole('button', { name: 'Add grant' }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await row.getByRole('button', { name: 'Edit station' }).click();
+  await expect(dialog.getByRole('button', { name: shop.name + ' · Entire shop', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await row.getByRole('button', { name: 'Replace token' }).click();
+  await expect(dialog.getByLabel('Station token')).toHaveValue('');
+  await dialog.getByRole('button', { name: 'Generate' }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await row.getByRole('button', { name: 'Delete station' }).click();
+  await expect(dialog.getByText(/irreversible/i)).toContainText(name);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await row.getByRole('button', { name: 'Delete station' }).click();
+  await dialog.getByRole('button', { name: 'Delete station' }).click();
+  await expect(page.getByText(name, { exact: true })).toBeHidden();
+}

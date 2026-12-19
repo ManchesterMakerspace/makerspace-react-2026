@@ -19,6 +19,7 @@ jest.mock("api/toolCheckouts", () => ({
   listManagedShops: (...args: unknown[]) => mockListManagedShops(...args),
 }));
 
+import { ConfirmationProvider } from "ui/common/ConfirmDialog";
 import ReservationBlackouts from "ui/reservations/ReservationBlackouts";
 
 const blackout = {
@@ -71,7 +72,7 @@ describe("ReservationBlackouts", () => {
 
   const render = async () => {
     await act(async () => {
-      root.render(<ReservationBlackouts />);
+      root.render(<ConfirmationProvider><ReservationBlackouts /></ConfirmationProvider>);
     });
   };
 
@@ -117,11 +118,14 @@ describe("ReservationBlackouts", () => {
 
   it("refreshes after deleting a blackout", async () => {
     mockListBlackouts.mockResolvedValue({ data: [blackout] });
-    jest.spyOn(window, "confirm").mockReturnValue(true);
     await render();
 
     await act(async () => button("Delete").click());
 
+    expect(mockDeleteBlackout).not.toHaveBeenCalled();
+    expect(document.getElementById("confirm-message")?.textContent).toContain("Open House");
+    const confirm = document.querySelector<HTMLButtonElement>(".MuiDialog-root button.MuiButton-contained");
+    await act(async () => confirm!.click());
     expect(mockDeleteBlackout).toHaveBeenCalledWith({ id: "blackout-1" });
     expect(mockListBlackouts).toHaveBeenCalledTimes(2);
   });

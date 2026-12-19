@@ -1,4 +1,6 @@
 import * as React from "react";
+import Button from "@mui/material/Button";
+import { useTheme } from "@mui/material/styles";
 import { loadClientConfig } from "api/clientConfig";
 
 export const TURNSTILE_ACTION = "turnstile-spin-v2";
@@ -15,6 +17,8 @@ interface TurnstileApi {
     options: {
       sitekey: string;
       action: string;
+      theme: "light" | "dark";
+      size: "compact" | "normal";
       callback(token: string): void;
       "expired-callback"(): void;
       "error-callback"(): void;
@@ -95,6 +99,10 @@ interface ConfiguredProps extends Props {
 const ConfiguredTurnstileWidget = React.forwardRef<TurnstileWidgetHandle, ConfiguredProps>(
   ({ onTokenChange, siteKey }, forwardedRef) => {
     const containerRef = React.useRef<HTMLDivElement>(null);
+    const { palette } = useTheme();
+    // A running challenge and its token must survive an appearance change.
+    const renderMode = React.useRef(palette.mode);
+    renderMode.current = palette.mode;
     const widgetIdRef = React.useRef<string | undefined>(undefined);
     const [retryGeneration, setRetryGeneration] = React.useState(0);
     const [manualRetryAvailable, setManualRetryAvailable] = React.useState(false);
@@ -124,6 +132,8 @@ const ConfiguredTurnstileWidget = React.forwardRef<TurnstileWidgetHandle, Config
               widgetIdRef.current = turnstile.render(containerRef.current, {
                 sitekey: siteKey,
                 action: TURNSTILE_ACTION,
+                theme: renderMode.current,
+                size: containerRef.current.clientWidth < 300 ? "compact" : "normal",
                 callback: token => onTokenChange(token),
                 "expired-callback": () => onTokenChange(undefined),
                 "error-callback": () => onTokenChange(undefined)
@@ -176,7 +186,8 @@ const ConfiguredTurnstileWidget = React.forwardRef<TurnstileWidgetHandle, Config
           data-action={TURNSTILE_ACTION}
         />
         {manualRetryAvailable && (
-          <button
+          <Button
+            variant="outlined"
             type="button"
             onClick={() => {
               setManualRetryAvailable(false);
@@ -184,7 +195,7 @@ const ConfiguredTurnstileWidget = React.forwardRef<TurnstileWidgetHandle, Config
             }}
           >
             Retry verification
-          </button>
+          </Button>
         )}
       </>
     );

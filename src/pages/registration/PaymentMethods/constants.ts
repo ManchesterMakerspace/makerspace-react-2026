@@ -1,4 +1,5 @@
 import { CollectionOf } from 'app/interfaces';
+import { theme as lightTheme } from 'app/theme';
 
 const formPrefix = 'credit-card-form';
 
@@ -83,27 +84,30 @@ export const CreditCardFields = {
   }
 };
 
+// Braintree reads these values once when it creates its cross-origin frames.
+// Keep opaque light field wells in both modes so entered card data survives a switch.
+const hostedPalette = lightTheme.palette;
 export const hostedFieldStyles = {
   'input': {
-    color: '#282c37',
+    color: hostedPalette.text.primary,
     'font-size': '16px',
-    transition: 'color 0.1s',
+    'font-family': lightTheme.typography.fontFamily,
     'line-height': '3'
   },
   'input.invalid': {
-    color: '#E53A40'
+    color: hostedPalette.error.main
   },
   '::-webkit-input-placeholder': {
-    color: 'rgba(0,0,0,0.6)'
+    color: hostedPalette.text.secondary
   },
   ':-moz-placeholder': {
-    color: 'rgba(0,0,0,0.6)'
+    color: hostedPalette.text.secondary
   },
   '::-moz-placeholder': {
-    color: 'rgba(0,0,0,0.6)'
+    color: hostedPalette.text.secondary
   },
   ':-ms-input-placeholder': {
-    color: 'rgba(0,0,0,0.6)'
+    color: hostedPalette.text.secondary
   },
   'input::-ms-clear': {
     opacity: '0'

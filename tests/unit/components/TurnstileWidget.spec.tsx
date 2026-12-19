@@ -1,6 +1,8 @@
 import * as React from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
+import { ThemeProvider } from "@mui/material/styles";
+import { portalTheme } from "app/theme";
 import { loadClientConfig } from "api/clientConfig";
 import {
   TURNSTILE_ACTION,
@@ -103,6 +105,25 @@ describe("TurnstileWidget", () => {
 
     expect(container.querySelector(".cf-turnstile")).toBeNull();
     expect(document.getElementById("cloudflare-turnstile-script")).toBeNull();
+  });
+
+  it("starts in the chosen mode and preserves a live challenge when the theme changes", async () => {
+    const render = jest.fn().mockReturnValue("widget");
+    const remove = jest.fn();
+    const onTokenChange = jest.fn();
+    (window as any).turnstile = { render, reset: jest.fn(), remove };
+    const widget = (mode: "light" | "dark") => (
+      <ThemeProvider theme={portalTheme(mode)}>
+        <TurnstileWidget onTokenChange={onTokenChange} />
+      </ThemeProvider>
+    );
+    await act(async () => { root.render(widget("dark")); });
+    expect(render.mock.calls[0][1]).toMatchObject({ theme: "dark", size: "compact" });
+    act(() => render.mock.calls[0][1].callback("issued-token"));
+    await act(async () => { root.render(widget("light")); });
+    expect(onTokenChange).toHaveBeenLastCalledWith("issued-token");
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("retries loading Turnstile after a transient script error", async () => {

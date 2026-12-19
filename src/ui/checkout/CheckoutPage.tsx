@@ -7,6 +7,7 @@ import CardContent from "@mui/material/CardContent";
 import Stepper from "@mui/material/Stepper";
 import Step from "@mui/material/Step";
 import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 import StepLabel from "@mui/material/StepLabel";
 
 import PaymentMethodsContainer from "ui/checkout/PaymentMethodsContainer";
@@ -59,8 +60,8 @@ const CheckoutPage: React.FC = () => {
     <Grid container justifyContent="center" spacing={2}>
       <Grid size={{ xs: 12, sm: 10 }}>
         <Stepper activeStep={activeStep} alternativeLabel>
-          {steps.map((label, index) => (
-            <Step key={label} onClick={() => setActiveStep(index)}>
+          {steps.map(label => (
+            <Step key={label}>
               <StepLabel>{label}</StepLabel>
             </Step>
           ))}
@@ -74,24 +75,19 @@ const CheckoutPage: React.FC = () => {
                 paymentMethodToken={paymentMethod && paymentMethod.id}
                 onPaymentMethodChange={onSelect}
               />
-              <p>
+              <Typography variant="body2" sx={{ mt: 2 }}>
                 *The payment method used when creating a subscription will be the default payment method used for
                 subscription payments unless changed through Settings.
-              </p>
+              </Typography>
               {paymentMethodError && <ErrorMessage error={paymentMethodError} />}
             </CardContent>
           </Card>
         )}
 
-        {activeStep === 1 && <CartList paymentMethod={paymentMethod} />}
+        {activeStep === 1 && <CartList paymentMethod={paymentMethod} onBack={onBack} />}
       </Grid>
 
       <Grid size={{ xs: 12, sm: 10 }}>
-        {activeStep === 1 && (
-          <Button variant="contained" onClick={onBack} id="checkout-page-back">
-            Back
-          </Button>
-        )}
         {activeStep === 0 && (
           <Button variant="contained" color="primary" onClick={onNext} id="checkout-page-next">
             Next

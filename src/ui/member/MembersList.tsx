@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { Link, useNavigate} from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import Chip from '@mui/material/Chip';
+import { fobReasonLabel } from './renewalReasons';
 import Grid from "@mui/material/Grid";
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
@@ -53,7 +55,7 @@ const nameColumn: Column<MemberSummary> = {
   id: 'lastname',
   label: 'Name',
   cell: (row: MemberSummary) => (
-    <span style={(row as any).mergedAt ? { color: '#888' } : undefined}>
+    <span style={(row as any).mergedAt ? { color: 'var(--color-text-secondary)' } : undefined}>
       <Link to={`/members/${row.id}`}>{row.firstname} {row.lastname}</Link>
       {(row as any).mergedAt && (
         <span
@@ -61,8 +63,8 @@ const nameColumn: Column<MemberSummary> = {
             marginLeft: 6,
             fontSize: '0.7rem',
             fontWeight: 700,
-            color: '#555',
-            border: '1px solid #999',
+            color: 'var(--color-text-secondary)',
+            border: '1px solid var(--color-text-secondary)',
             borderRadius: 4,
             padding: '1px 4px',
           }}
@@ -118,7 +120,7 @@ const slackStatusColumn: Column<MemberSummary> = {
           ? <SlackProvisioningIcon provisioning={provisioning} fallbackLinkedName={slack?.name} />
           : <SlackStatusIcon slack={slack} />
         }
-        {slack && <span style={{ fontSize: '0.8rem', color: '#555' }}>{slack.name}</span>}
+        {slack && <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{slack.name}</span>}
       </>
     );
 
@@ -183,11 +185,12 @@ const notesColumn: Column<MemberSummary> = {
           >
             <span
               aria-label={`${householdName} household ${householdRole} member`}
+              tabIndex={0}
               style={{
                 alignItems: 'center',
-                backgroundColor: '#fdd835',
+                backgroundColor: 'var(--color-warning)',
                 borderRadius: '50%',
-                color: '#3e2723',
+                color: 'var(--color-warning-contrast)',
                 display: 'inline-flex',
                 fontSize: 12,
                 fontWeight: 700,
@@ -227,7 +230,16 @@ const rowId = (member: MemberSummary) => member.id;
 const MembersList: React.FC = () => {
   const [selectedId, setSelectedId] = React.useState<string>();
   const navigate = useNavigate();
-  const { params, setParam } = useQueryContext();
+  const [query, setQuery] = useSearchParams();
+  const fobExpiresOn = query.get('fobExpiresOn');
+  const fobReason = query.get('fobReason');
+  const { params, setParam, changePage } = useQueryContext();
+  const clearFobFilter = (key: 'fobExpiresOn' | 'fobReason') => {
+    query.delete(key);
+    setQuery(query);
+    changePage(0);
+    setSelectedId(undefined);
+  };
   useAuthState(); // required for auth context
   const caps = useCapabilities();
   const canViewAll = caps.canViewAllMembers;
@@ -250,7 +262,7 @@ const MembersList: React.FC = () => {
 
   const { isRequesting, data: members = [], response, refresh, error } = useReadTransaction(
     listMembersWithDeleted,
-    { ...params }
+    { ...params, ...(fobExpiresOn && { fobExpiresOn }), ...(fobReason && { fobReason }) }
   );
 
   const onRenew = React.useCallback(() => { refresh(); }, [refresh]);
@@ -265,6 +277,11 @@ const MembersList: React.FC = () => {
           <Grid>
             <CreateMember onCreate={onCreate} />
             <RenewMember member={selectedMember} onRenew={onRenew} />
+            {fobExpiresOn && <Chip sx={{ m: 1 }} label={`Fobs expiring ${fobExpiresOn}`}
+              onDelete={() => clearFobFilter('fobExpiresOn')} />}
+            {fobReason && <Chip sx={{ m: 1, maxWidth: '95%', height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 1 } }}
+              label={`Active fobs · ${fobReasonLabel(fobReason)}`} onDelete={() => clearFobFilter('fobReason')} />}
+            {!fobExpiresOn && !fobReason && <>
             <FormControlLabel
               control={<Checkbox color='primary' value='true' checked={!!params.currentMembers} onChange={updateFilter} />}
               label='View only current members'
@@ -273,6 +290,7 @@ const MembersList: React.FC = () => {
               control={<Checkbox color='primary' value='true' checked={!!params.showDeleted} onChange={updateShowDeleted} />}
               label='Show deleted accounts'
             />
+            </>}
           </Grid>
         )}
         {canViewAll && !caps.canCreateMembers && (

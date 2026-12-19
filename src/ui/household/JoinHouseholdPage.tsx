@@ -22,7 +22,7 @@ const useToken = () => {
 };
 
 const Page: React.FC<{ title: string; children?: React.ReactNode }> = ({ title, children }) => (
-  <Stack component="main" spacing={2} sx={{ maxWidth: 640, mx: "auto", my: 4, px: 2 }}>
+  <Stack component="section" spacing={2} sx={{ maxWidth: 640, mx: "auto", my: 4, px: 2 }}>
     <Paper sx={{ p: { xs: 2, sm: 3 } }}>
       <Typography component="h1" variant="h5" sx={{ mb: 2 }}>{title}</Typography>
       {children}

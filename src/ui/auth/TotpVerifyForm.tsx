@@ -33,7 +33,7 @@ const TotpVerifyForm: React.FC<Props> = ({ onSubmit, onCancel, isRequesting, err
     <form onSubmit={handleSubmit}>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12 }} style={{ textAlign: 'center' }}>
-          <Typography variant='h6' gutterBottom>
+          <Typography variant='h6' component='h1' gutterBottom>
             Two-Factor Authentication
           </Typography>
           <Typography variant='body2' color='textSecondary'>
@@ -67,15 +67,7 @@ const TotpVerifyForm: React.FC<Props> = ({ onSubmit, onCancel, isRequesting, err
           </Grid>
         )}
 
-        <Grid size={{ xs: 12 }} style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Button
-            id='totp-cancel'
-            variant='outlined'
-            onClick={onCancel}
-            disabled={isRequesting}
-          >
-            Back
-          </Button>
+        <Grid size={{ xs: 12 }} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Button
             id='totp-submit'
             type='submit'
@@ -84,6 +76,14 @@ const TotpVerifyForm: React.FC<Props> = ({ onSubmit, onCancel, isRequesting, err
             disabled={isRequesting || code.length !== 6}
           >
             {isRequesting ? <CircularProgress size={20} /> : 'Verify'}
+          </Button>
+          <Button
+            id='totp-cancel'
+            variant='outlined'
+            onClick={onCancel}
+            disabled={isRequesting}
+          >
+            Back
           </Button>
         </Grid>
       </Grid>

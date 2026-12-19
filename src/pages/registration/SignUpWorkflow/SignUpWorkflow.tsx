@@ -140,6 +140,7 @@ const SignUpWorkflowContent: React.FC = () => {
             <>
               <Typography component="span" variant="body1">Membership already exists</Typography>
               <Link
+                color="inherit"
                 style={{ marginLeft: "1em" }}
                 href={Routing.Settings.replace(Routing.PathPlaceholder.MemberId, currentUser.id)}
               >
@@ -217,22 +218,12 @@ const SignUpWorkflowContent: React.FC = () => {
 
             <Grid size={{ xs: 12, md: 10 }}>
               <Stack
-                direction={{ xs: "column-reverse", sm: "row" }}
+                direction={{ xs: "column", sm: "row" }}
                 justifyContent="flex-end"
                 alignItems={{ xs: "stretch", sm: "center" }}
                 spacing={2}
                 sx={{ mt: 2, mb: { xs: 3, sm: 0 } }}
               >
-                {isSignUpEditable && (
-                  <Button
-                    disabled={prevDisabled ?? disableBack}
-                    variant="contained"
-                    onClick={onBack}
-                    id="sign-up-back"
-                  >
-                    Back
-                  </Button>
-                )}
                 <Button
                   disabled={nextDisabled ?? activeStep === 5}
                   variant="contained"
@@ -242,6 +233,16 @@ const SignUpWorkflowContent: React.FC = () => {
                 >
                   {nextLabel}
                 </Button>
+                {isSignUpEditable && (
+                  <Button
+                    disabled={prevDisabled ?? disableBack}
+                    variant="outlined"
+                    onClick={onBack}
+                    id="sign-up-back"
+                  >
+                    Back
+                  </Button>
+                )}
               </Stack>
             </Grid>
           </Grid>

@@ -189,21 +189,23 @@ export const MembershipPreview: React.FC<Props> = ({ readOnly }) => {
             </Grid>
 
             <Grid size={{ xs: 12 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 <Typography variant='h6' paragraph={false} id='total'>
                   <strong>Total Due: </strong>
                   {total}
                 </Typography>
-                <Button
-                  disabled={nextDisabled}
-                  variant='contained'
-                  color='primary'
-                  onClick={goNext}
-                  id='cart-preview-checkout'
-                  sx={{ px: 3, minWidth: 'fit-content' }}
-                >
-                  Checkout
-                </Button>
+                {!readOnly && (
+                  <Button
+                    disabled={nextDisabled}
+                    variant='contained'
+                    color='primary'
+                    onClick={goNext}
+                    id='cart-preview-checkout'
+                    sx={{ px: 3 }}
+                  >
+                    Checkout
+                  </Button>
+                )}
               </Box>
             </Grid>
           </>
@@ -225,9 +227,8 @@ export const CartPreview: React.FC<Props> = ({ readOnly }) => {
       sx={{
         position: { xs: 'static', md: 'sticky' },
         top: { md: 16 },
-        width: { xs: '100%', md: 'max-content' },
-        minWidth: { md: 'fit-content' },
-        maxWidth: '100%',
+        width: '100%',
+        overflowWrap: 'anywhere',
         boxSizing: 'border-box',
         p: 2,
       }}

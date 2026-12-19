@@ -2,10 +2,9 @@ import * as React from "react";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import Box from "@mui/material/Box";
+import BrandLogo from "ui/common/BrandLogo";
 import { contactMailto as buildContactMailto } from "ui/common/contact";
 
-const logoUrl = "/assets/FilledLaserableLogo.svg";
 
 const contactMailto = buildContactMailto("Notify me when signup reopens");
 
@@ -17,21 +16,15 @@ const contactMailto = buildContactMailto("Notify me when signup reopens");
 const MaintenancePage: React.FC = () => {
   return (
     <Grid container spacing={3} justifyContent="center">
-      <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-        <Grid size={{ lg: 6 }}>
-          <img
-            src={logoUrl}
-            style={{ width: "100%", height: "200px", objectFit: "contain" }}
-            alt="Manchester Makerspace"
-          />
-        </Grid>
-      </Box>
+      <Grid size={{ xs: 12, md: 6 }} sx={{ display: { xs: "none", sm: "block" } }}>
+        <BrandLogo />
+      </Grid>
 
       <Grid size={{ xs: 12, md: 6 }}>
-        <Paper style={{ minWidth: 275, padding: "1rem" }}>
+        <Paper sx={{ minWidth: 0, p: 2 }}>
           <Grid container spacing={3} justifyContent="center">
             <Grid size={{ xs: 12 }}>
-              <Typography align="center" variant="h5" gutterBottom>
+              <Typography align="center" variant="h5" component="h1" gutterBottom>
                 We'll be right back
               </Typography>
             </Grid>

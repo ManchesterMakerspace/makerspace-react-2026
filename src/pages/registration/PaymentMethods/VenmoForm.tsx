@@ -2,7 +2,6 @@ import * as React from 'react';
 import * as Braintree from 'braintree-web';
 import Grid from "@mui/material/Grid";
 import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
 
 import { usePaymentMethodsContext } from './PaymentMethodsContext';
 import { FormContextProvider, useFormContext } from 'components/Form/FormContext';
@@ -159,15 +158,13 @@ export const VenmoForm: React.FC<{ active?: boolean }> = ({ active = true }) => 
             id='venmo-button'
             onClick={tokenize}
             disabled={loading || !ready}
-            style={{
-              backgroundColor: loading || !ready ? undefined : '#008CFF',
-              color: '#ffffff',
-              fontWeight: 'bold',
-              width: '100%',
-              height: '36px',
-              borderRadius: '4px',
-              textTransform: 'none',
-              fontSize: '14px',
+            variant="contained"
+            fullWidth
+            sx={{
+              fontWeight: 'bold', textTransform: 'none',
+              // Venmo's blue needs dark foreground text for normal-sized labels.
+              '&:not(.Mui-disabled)': { bgcolor: '#008CFF', color: 'common.black' },
+              '&:not(.Mui-disabled):hover': { bgcolor: '#008CFF', textDecoration: 'underline' },
             }}
           >
             Pay with Venmo

@@ -25,11 +25,11 @@ const server = http.createServer((req, res) => {
   }
 });
 const cases = [
-  { role: 'admin', billing: true, footer: ['Analytics', 'Audit Log', 'Billing', 'Eventbrite', 'Portal Settings'] },
-  { role: 'board_member', billing: true, footer: ['Analytics', 'Audit Log', 'Billing', 'Eventbrite'] },
-  { role: 'resource_manager', billing: true, footer: ['Eventbrite'] },
+  { role: 'admin', billing: true, footer: ['Analytics', 'Audit Log', 'Billing', 'Events', 'Portal Settings'] },
+  { role: 'board_member', billing: true, footer: ['Analytics', 'Audit Log', 'Billing', 'Events'] },
+  { role: 'resource_manager', billing: true, footer: ['Events'] },
   { role: 'member', billing: true, footer: [] },
-  { role: 'admin', billing: false, footer: ['Analytics', 'Audit Log', 'Eventbrite', 'Portal Settings'] },
+  { role: 'admin', billing: false, footer: ['Analytics', 'Audit Log', 'Events', 'Portal Settings'] },
 ];
 
 (async () => {
