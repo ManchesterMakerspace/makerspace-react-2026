@@ -1,12 +1,11 @@
 import * as React from "react";
+import CheckIcon from "@mui/icons-material/Check";
 import Grid from "@mui/material/Grid";
 import TextField from "@mui/material/TextField";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
-import Tooltip from "@mui/material/Tooltip";
 import Chip from "@mui/material/Chip";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
@@ -28,10 +27,6 @@ export interface ReservationSettingsValue {
   reservationRequiresApproval?: boolean;
   reservationPrerequisiteToolIds?: string[];
 }
-
-const Help: React.FC<{ text: string }> = ({ text }) => (
-  <Tooltip title={text}><InfoOutlinedIcon fontSize="inherit" style={{ marginLeft: 4 }} /></Tooltip>
-);
 
 const ReservationSettingsFields: React.FC<{
   value: ReservationSettingsValue;
@@ -73,8 +68,9 @@ const ReservationSettingsFields: React.FC<{
       <Grid size={{ xs: 12 }}>
         <FormControlLabel
           control={<Checkbox checked={!!value.reservable} onChange={event => set("reservable", event.target.checked)} />}
-          label={<>Reservable <Help text="Allow active members with the required checkouts to reserve this resource." /></>}
+          label="Reservable"
         />
+        <Typography variant="body2" color="text.secondary">Allow active members with the required checkouts to reserve this resource.</Typography>
       </Grid>
       {value.reservable && (
         <>
@@ -117,7 +113,7 @@ const ReservationSettingsFields: React.FC<{
           <Grid size={{ xs: 12 }}>
             {feeError && <Alert severity="warning" action={<Button onClick={() => setFeeLoadRevision(value => value + 1)}>Retry</Button>}>{feeError}</Alert>}
             {rules.map((rule, index) => <div key={index} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              <TextField select label="Shop fee" value={rule.invoiceOptionId} style={{ minWidth: 200 }}
+              <TextField select label="Shop fee" value={rule.invoiceOptionId} sx={{ minWidth: 0, width: { xs: "100%", sm: 240 }, maxWidth: "100%" }}
                 onChange={event => updateRule(index, { invoiceOptionId: event.target.value })}>
                 {!fees.some(fee => fee.id === rule.invoiceOptionId) && rule.invoiceOptionId &&
                   <MenuItem value={rule.invoiceOptionId}>Unavailable fee — select a replacement</MenuItem>}
@@ -144,15 +140,14 @@ const ReservationSettingsFields: React.FC<{
             <FormControlLabel
               control={<Checkbox checked={!!value.reservationRequiresApproval}
                 onChange={event => set("reservationRequiresApproval", event.target.checked)} />}
-              label={<>Reservation requires RM approval <Help text="Pending requests consume capacity until approved, denied, or canceled." /></>}
+              label="Reservation requires RM approval"
             />
+            <Typography variant="body2" color="text.secondary">Pending requests consume capacity until approved, denied, or canceled.</Typography>
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel style={{ fontSize: 12 }}>
-              Required checkout tools
-              <Help text="Members must hold active checkouts for every selected tool. A tool always requires its own checkout." />
-            </FormLabel>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+            <FormLabel component="span" id="required-checkout-tools">Required checkout tools</FormLabel>
+            <Typography variant="body2" color="text.secondary">Members must hold active checkouts for every selected tool. A tool always requires its own checkout.</Typography>
+            <div role="group" aria-labelledby="required-checkout-tools" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
               {tools.map(tool => (
                 <Chip key={tool.id} label={`${tool.name}${tool.id === lockedToolId ? " (required)" : ""}${tool.outOfService ? " - Out of service" : ""}`}
                   size="small" clickable={tool.id !== lockedToolId} disabled={disabled}
@@ -162,6 +157,7 @@ const ReservationSettingsFields: React.FC<{
                     toggle(tool.id);
                   }}
                   aria-pressed={effectiveSelected.includes(tool.id)}
+                  icon={effectiveSelected.includes(tool.id) ? <CheckIcon /> : undefined}
                   color={effectiveSelected.includes(tool.id) ? "primary" : "default"}
                   variant={effectiveSelected.includes(tool.id) ? "filled" : "outlined"} />
               ))}

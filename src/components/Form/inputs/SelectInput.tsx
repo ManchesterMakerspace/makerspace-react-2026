@@ -33,7 +33,7 @@ export const SelectInput: React.FC<Props<any>> = ({
     >
       {(value, onChange, error) => (
         <>
-          <FormLabel component="legend">{label}</FormLabel>
+          <FormLabel htmlFor={fieldName}>{label}</FormLabel>
           <Select
             name={fieldName}
             id={fieldName}

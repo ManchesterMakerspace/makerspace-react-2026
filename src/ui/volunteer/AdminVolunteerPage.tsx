@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from 'react';
+import AffectedToolsField from './AffectedToolsField';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Grid from "@mui/material/Grid";
 import Typography from '@mui/material/Typography';
@@ -48,6 +49,7 @@ import { SelectOption } from 'ui/common/AsyncSelect';
 import useReadTransaction from 'ui/hooks/useReadTransaction';
 import useWriteTransaction from 'ui/hooks/useWriteTransaction';
 import extractTotalItems from 'ui/utils/extractTotalItems';
+import { loadClientConfig } from 'api/clientConfig';
 import { useCapabilities } from 'app/permissions';
 
 import { VolunteerCredit, VolunteerTask, VolunteerTaskStatus, VolunteerEvent } from 'app/entities/volunteer';
@@ -129,6 +131,14 @@ const taskStatusLabel = (status: string): { label: string; color: Status } => {
   }
 };
 
+const approvedOneTimeTask = (task: VolunteerTask) =>
+  task.status === 'completed' && !!task.verifiedById && !task.parentTaskId;
+
+function roundedTaskCredit(input: string): number {
+  const value = Number(input);
+  return Number.isInteger(value) ? value : Math.ceil(value * 10) / 10;
+}
+
 const eventStatusLabel = (status: string): { label: string; color: Status } => {
   switch (status) {
     case 'open':   return { label: 'Open',   color: Status.Success };
@@ -141,7 +151,28 @@ const MULTI_USE_STATUSES: VolunteerTaskStatus[] = ['reusable', 'repeatable', 're
 const CANCELLABLE_STATUSES: VolunteerTaskStatus[] = ['available', 'reusable', 'repeatable', 'recurring'];
 const EDITABLE_STATUSES: VolunteerTaskStatus[]    = ['available', 'claimed', 'reusable', 'repeatable', 'recurring'];
 
+const WEEKDAYS = [
+  { value: 1, label: 'Monday' }, { value: 2, label: 'Tuesday' },
+  { value: 3, label: 'Wednesday' }, { value: 4, label: 'Thursday' },
+  { value: 5, label: 'Friday' }, { value: 6, label: 'Saturday' },
+  { value: 0, label: 'Sunday' },
+];
+
+const TaskWeekdayField = ({ value, recurring, onChange }: { value: string; recurring: boolean; onChange: (value: string) => void }) => (
+  <Grid size={{ xs: 12, sm: 6 }}>
+    <TextField select label='Day of week' value={value} onChange={event => onChange(event.target.value)}
+      fullWidth slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+      helperText='Uses Eastern time. Recurring tasks must also finish their cooldown.'>
+      <MenuItem value=''>Any day</MenuItem>
+      {WEEKDAYS.map(day => <MenuItem key={day.value} value={String(day.value)}>{day.label}</MenuItem>)}
+      {recurring && <MenuItem value='7'>Sunday or Monday</MenuItem>}
+    </TextField>
+  </Grid>
+);
+
 interface VolunteerShopFieldsProps {
+  affectedToolIds?: string[];
+  onAffectedChange?: (ids: string[]) => void;
   shopLocked?: boolean;
   shopId: string;
   prerequisiteToolIds: string[];
@@ -150,6 +181,8 @@ interface VolunteerShopFieldsProps {
 }
 
 const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
+  affectedToolIds,
+  onAffectedChange,
   shopId,
   prerequisiteToolIds,
   onShopChange,
@@ -159,7 +192,7 @@ const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
   const { data: shops = [] } = useReadTransaction(
     listManagedShops, {}, undefined, 'volunteer-managed-shops'
   );
-  const { data: tools = [] } = useReadTransaction(
+  const { data: tools = [], error: toolsError, refresh: retryTools } = useReadTransaction(
     listTools, {}, undefined, 'volunteer-managed-tools'
   );
   const availableTools = (tools as Tool[]).filter(tool => tool.shopId === shopId);
@@ -181,6 +214,11 @@ const VolunteerShopFields: React.FC<VolunteerShopFieldsProps> = ({
           </Select>
         </FormControl>
       </Grid>
+      {onAffectedChange && <Grid size={{ xs: 12 }}>
+        {toolsError ? <Alert severity="error" action={<Button onClick={retryTools}>Retry</Button>}>
+          Unable to load tools.
+        </Alert> : <AffectedToolsField tools={tools} shopId={shopId} value={affectedToolIds || []} onChange={onAffectedChange} />}
+      </Grid>}
       <Grid size={{ xs: 12 }}>
         <FormControl fullWidth disabled={!shopId}>
           <InputLabel id='volunteer-prerequisites-label'>Prerequisite tool checkouts (optional)</InputLabel>
@@ -274,7 +312,7 @@ const AwardCreditModal: React.FC<AwardCreditModalProps> = ({ isOpen, onClose, on
       onSubmit={() => canSubmit && onSubmit(selectedMember.id, description.trim(), numericValue)}
       submitText='Award' loading={loading} error={error}>
       <div style={{ marginBottom: 16 }}>
-        <MemberSearchInput name='award-credit-member-search' placeholder='Search by name or email'
+        <MemberSearchInput name='award-credit-member-search' ariaLabel='Member receiving credit' placeholder='Search by name or email'
           initialSelection={selectedMember} onChange={setSelectedMember} />
       </div>
       <TextField label='Credit Value' type='number' value={creditValue}
@@ -404,8 +442,8 @@ const CreditsTabInner: React.FC = () => {
       <Grid size={{ xs: 12 }}>
         <Grid container spacing={2} alignItems='center'>
           <Grid size={{ xs: 12, sm: 3 }}>
-            <FormLabel>Filter by Status</FormLabel>
-            <Select value={statusFilter}
+            <FormLabel id='volunteer-credits-status-label'>Filter by Status</FormLabel>
+            <Select labelId='volunteer-credits-status-label' value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value as string); setSelectedIds([]); }}
               fullWidth displayEmpty>
               <MenuItem value=''>All</MenuItem>
@@ -518,14 +556,16 @@ interface TaskFormState {
   description: string;
   creditValue: string;
   taskType: TaskType;
+  affectedToolIds: string[];
   days: string;
+  dayOfWeek: string;
   shopId: string;
   prerequisiteToolIds: string[];
 }
 
 const emptyTaskForm = (shopId = ''): TaskFormState => ({
-  title: '', description: '', creditValue: '1', taskType: 'available', days: '7',
-  shopId, prerequisiteToolIds: [],
+  title: '', description: '', creditValue: '1', taskType: 'available', days: '7', dayOfWeek: '',
+  shopId, prerequisiteToolIds: [], affectedToolIds: [],
 });
 
 interface CreateTaskModalProps {
@@ -537,25 +577,45 @@ interface CreateTaskModalProps {
   error: string;
 }
 
-const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
+export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   isOpen, initialShopId = '', onClose, onSave, loading, error
 }) => {
   const [form, setForm] = React.useState<TaskFormState>(
     () => emptyTaskForm(initialShopId)
   );
+  const [maxCredit, setMaxCredit] = React.useState<number | null>(null);
   React.useEffect(() => {
     if (!isOpen) setForm(emptyTaskForm(initialShopId));
   }, [isOpen, initialShopId]);
+  React.useEffect(() => {
+    if (!isOpen) return;
+    let current = true;
+    setMaxCredit(null);
+    loadClientConfig({ refresh: true }).then(config => {
+      const maximum = Number(config.volunteer_task_max_credit);
+      if (current && Number.isFinite(maximum) && maximum > 0) setMaxCredit(maximum);
+    }).catch(() => {
+      // Saving still uses authoritative server validation if configuration cannot load.
+    });
+    return () => { current = false; };
+  }, [isOpen]);
 
   const set = (key: keyof TaskFormState) => (e: React.ChangeEvent<HTMLInputElement | { value: unknown }>) =>
     setForm(prev => ({ ...prev, [key]: e.target.value as string }));
 
-  const valid = form.title.trim() && form.description.trim() &&
-    (form.taskType !== 'recurring' || parseInt(form.days, 10) > 0);
+  const numericCredit = roundedTaskCredit(form.creditValue);
+  const creditTooHigh = maxCredit !== null && numericCredit > maxCredit;
+  const invalidCredit = !Number.isFinite(numericCredit) || numericCredit <= 0 || creditTooHigh;
+  const valid = form.title.trim() && form.description.trim() && !invalidCredit &&
+    (form.taskType !== 'recurring' || (Number.isSafeInteger(Number(form.days)) && Number(form.days) > 0));
+  const creditHelper = creditTooHigh
+    ? `Credit value cannot exceed the configured maximum of ${maxCredit} credits.`
+    : invalidCredit ? 'Enter a positive credit value.'
+      : maxCredit !== null ? `Maximum ${maxCredit} credits.` : 'Enter a positive credit value. The configured maximum is checked when you save.';
 
   return (
     <FormModal id='create-volunteer-task' title='Create Bounty Task' isOpen={isOpen} closeHandler={onClose}
-      onSubmit={() => valid && onSave(form)} loading={loading} error={error}>
+      onSubmit={() => valid && onSave({ ...form, creditValue: String(numericCredit) })} submitDisabled={!valid} loading={loading} error={error}>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12 }}>
           <TextField label='Title' value={form.title} onChange={set('title')} fullWidth required autoFocus />
@@ -566,13 +626,16 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField label='Credit Value' value={form.creditValue} onChange={set('creditValue')}
-            type='number' slotProps={{ htmlInput: { min: 0.5, max: 2, step: 0.5 } }} fullWidth required helperText='Max 2 credits' />
+            type='number' slotProps={{ htmlInput: { min: 0, ...(maxCredit !== null && { max: maxCredit }), step: 'any' } }}
+            fullWidth required error={invalidCredit} helperText={creditHelper} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <FormControl fullWidth>
             <InputLabel id='task-type-label'>Task Type</InputLabel>
             <Select labelId='task-type-label' value={form.taskType} label='Task Type'
-              onChange={e => setForm(prev => ({ ...prev, taskType: e.target.value as TaskType }))}>
+              onChange={e => setForm(prev => ({ ...prev, taskType: e.target.value as TaskType,
+                ...(e.target.value === 'available' || (prev.dayOfWeek === '7' && e.target.value !== 'recurring')
+                  ? { dayOfWeek: '' } : {}) }))}>
               <MenuItem value='available'>Standard (one-time)</MenuItem>
               <MenuItem value='reusable'>Reusable (any member once)</MenuItem>
               <MenuItem value='repeatable'>Repeatable (any member, unlimited)</MenuItem>
@@ -580,6 +643,8 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </Select>
           </FormControl>
         </Grid>
+        {form.taskType !== 'available' && <TaskWeekdayField value={form.dayOfWeek} recurring={form.taskType === 'recurring'}
+          onChange={dayOfWeek => setForm(prev => ({ ...prev, dayOfWeek }))} />}
         {form.taskType === 'recurring' && (
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField label='Recurrence Interval (days)' value={form.days} onChange={set('days')}
@@ -589,10 +654,13 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         )}
         <VolunteerShopFields
           shopId={form.shopId}
+          affectedToolIds={form.affectedToolIds}
+          onAffectedChange={affectedToolIds => setForm(prev => ({ ...prev, affectedToolIds }))}
           prerequisiteToolIds={form.prerequisiteToolIds}
           onShopChange={shopId => setForm(prev => ({
             ...prev,
             shopId,
+            affectedToolIds: [],
             prerequisiteToolIds: [],
           }))}
           onPrerequisitesChange={prerequisiteToolIds => setForm(prev => ({
@@ -628,8 +696,10 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
   const [title, setTitle]             = React.useState('');
   const [description, setDescription] = React.useState('');
   const [days, setDays]               = React.useState('');
+  const [dayOfWeek, setDayOfWeek]     = React.useState('');
   const [shopId, setShopId]           = React.useState('');
   const [prerequisiteToolIds, setPrerequisiteToolIds] = React.useState<string[]>([]);
+  const [affectedToolIds, setAffectedToolIds] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     if (task) {
@@ -637,16 +707,20 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
       setTitle(task.title);
       setDescription(task.description);
       setDays(task.days != null ? String(task.days) : '');
+      setDayOfWeek(task.dayOfWeek != null ? String(task.dayOfWeek) : '');
       setShopId(task.shopId || '');
       setPrerequisiteToolIds(task.prerequisiteToolIds || []);
+      setAffectedToolIds(task.affectedToolIds || []);
     } else {
-      setTitle(''); setDescription(''); setDays('');
+      setAffectedToolIds([]);
+      setTitle(''); setDescription(''); setDays(''); setDayOfWeek('');
       setShopId(''); setPrerequisiteToolIds([]);
     }
   }, [task]);
 
   if (!task) return null;
   const isRecurring = task.status === 'recurring';
+  const hasWeekday = MULTI_USE_STATUSES.includes(task.status) && !task.parentTaskId && !task.isChildTask && !task.ticketId;
   const numericDays = Number(days);
   const invalidDays = isRecurring && (!days.trim() || !Number.isSafeInteger(numericDays) || numericDays <= 0);
   const invalidCredit = canEditCredits && (!Number.isFinite(Number(creditValue)) || Number(creditValue) <= 0);
@@ -656,9 +730,11 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
       submitDisabled={invalidDays || invalidCredit}
       onSubmit={() => !invalidDays && !invalidCredit && task && title.trim() && onSave(task.id, {
         title, description,
-        ...(canEditCredits ? { creditValue: Number(creditValue) } : {}),
+        ...(canEditCredits ? { creditValue: roundedTaskCredit(creditValue) } : {}),
         ...(!task.ticketId ? { days: isRecurring ? numericDays : undefined, shopId: shopId || null } : {}),
+        ...(hasWeekday ? { dayOfWeek: dayOfWeek === '' ? null : Number(dayOfWeek) } : {}),
         prerequisiteToolIds,
+        affectedToolIds,
       })}
       loading={loading} error={error}>
       <Grid container spacing={2}>
@@ -669,6 +745,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
           <TextField label='Description' value={description} onChange={e => setDescription(e.target.value)}
             fullWidth multiline rows={3} />
         </Grid>
+        {hasWeekday && <TaskWeekdayField value={dayOfWeek} recurring={isRecurring} onChange={setDayOfWeek} />}
         {isRecurring && (
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField label='Recurrence Interval (days)' value={days} onChange={e => setDays(e.target.value)}
@@ -685,10 +762,13 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose, onS
         </Grid>}
         <VolunteerShopFields
           shopLocked={!!task.ticketId}
+          affectedToolIds={affectedToolIds}
+          onAffectedChange={setAffectedToolIds}
           shopId={shopId}
           prerequisiteToolIds={prerequisiteToolIds}
           onShopChange={value => {
             setShopId(value);
+            setAffectedToolIds([]);
             setPrerequisiteToolIds([]);
           }}
           onPrerequisitesChange={setPrerequisiteToolIds}
@@ -709,8 +789,8 @@ interface ChildTasksViewProps {
 
 const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack, onActionSuccess, isAdmin }) => {
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  const [releaseTarget, setRelease]   = React.useState<string | null>(null);
-  const [rejectTarget, setReject]     = React.useState<string | null>(null);
+  const [releaseTarget, setRelease]   = React.useState<VolunteerTask | null>(null);
+  const [rejectTarget, setReject]     = React.useState<VolunteerTask | null>(null);
 
   const { isRequesting, data: children = [], response, refresh, error: loadError } =
     useReadTransaction(
@@ -797,29 +877,29 @@ const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack
               <Grid>
                 <Button variant='contained' color='primary' size='small' startIcon={<CheckIcon />}
                   disabled={completing}
-                  onClick={() => completeTask({ id: selectedChild.id })}>
+                  onClick={() => completeTask({ id: selectedChild.id, claimToken: selectedChild.claimToken })}>
                   Verify
                 </Button>
               </Grid>
               <Grid>
                 <Button variant='outlined' color='secondary' size='small' startIcon={<CloseIcon />}
-                  onClick={() => setReject(selectedChild.id)}>
+                  onClick={() => setReject(selectedChild)}>
                   Reject
                 </Button>
               </Grid>
             </>
           )}
-          {selectedChild?.status === 'claimed' && (
+          {selectedChild && ['claimed', 'pending'].includes(selectedChild.status) && (
             <Grid>
               <Button variant='outlined' color='secondary' size='small'
-                onClick={() => setRelease(selectedChild.id)}>
+                onClick={() => setRelease(selectedChild)}>
                 Release
               </Button>
             </Grid>
           )}
           {canDeleteChildren && (
             <Grid>
-              <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+              <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                 onClick={() => { if (canDeleteChildren) selectedChildren.forEach(task => deleteTask({ id: task.id })); }}>
                 Delete ({selectedIds.length})
               </Button>
@@ -851,11 +931,11 @@ const ChildTasksViewInner: React.FC<ChildTasksViewProps> = ({ parentTask, onBack
       </Grid>
 
       <ReasonModal title='Release Claim' isOpen={!!releaseTarget} onClose={() => setRelease(null)}
-        onSubmit={reason => releaseTask({ id: releaseTarget, reason })}
+        onSubmit={reason => releaseTask({ id: releaseTarget.id, claimToken: releaseTarget.claimToken, reason })}
         loading={releasing} error={releaseError} />
 
       <ReasonModal title='Reject Claim Completion' isOpen={!!rejectTarget} onClose={() => setReject(null)}
-        onSubmit={reason => rejectTask({ id: rejectTarget, reason })}
+        onSubmit={reason => rejectTask({ id: rejectTarget.id, claimToken: rejectTarget.claimToken, reason })}
         loading={rejecting} error={rejectError} />
     </Grid>
   );
@@ -883,8 +963,8 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
     query.get('createTask') === 'true'
   );
   const [editTarget, setEditTarget]     = React.useState<VolunteerTask | null>(null);
-  const [releaseTarget, setRelease]     = React.useState<string | null>(null);
-  const [rejectTarget, setReject]       = React.useState<string | null>(null);
+  const [releaseTarget, setRelease]     = React.useState<VolunteerTask | null>(null);
+  const [rejectTarget, setReject]       = React.useState<VolunteerTask | null>(null);
   // When set, renders the child drill-down view instead of the main table
   const [drillParent, setDrillParent]   = React.useState<VolunteerTask | null>(null);
 
@@ -966,6 +1046,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
               Shop: {row.shopName}
             </Typography>
           )}
+          {row.affectedToolNames?.length > 0 && (
+            <Typography variant='caption' color='textSecondary' sx={{ display: 'block' }}>
+              Affected tools: {row.affectedToolNames.join(', ')}
+            </Typography>
+          )}
           {row.prerequisiteToolNames?.length > 0 && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
               Requires: {row.prerequisiteToolNames.join(', ')}
@@ -979,12 +1064,14 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
           )}
           {MULTI_USE_STATUSES.includes(row.status) && (
             <Typography variant='caption' color='textSecondary' style={{ display: 'block' }}>
-              <RepeatIcon style={{ fontSize: 12, verticalAlign: 'middle', marginRight: 2 }} />
+              <RepeatIcon fontSize='small' sx={{ verticalAlign: 'middle', mr: 0.5 }} />
               {row.status === 'recurring' && row.days != null
                 ? `Every ${row.days} day${row.days !== 1 ? 's' : ''}`
                 : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
               {row.isCoolingDown && row.nextAvailable && (
-                <> — available {new Date(row.nextAvailable).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</>
+                <> — cooldown ends {new Date(row.nextAvailable).toLocaleDateString('en-US', {
+                  month: 'short', day: 'numeric', timeZone: 'UTC',
+                })} at midnight Eastern</>
               )}
             </Typography>
           )}
@@ -1008,7 +1095,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
         const s = taskStatusLabel(row.status);
         return (
           <div>
-            <StatusLabel label={s.label} color={s.color} />
+            {approvedOneTimeTask(row) ? (
+              <Tooltip title='Claimed and approved, release the task to allow future claims' describeChild>
+                <span tabIndex={0}><StatusLabel label={s.label} color={s.color} /></span>
+              </Tooltip>
+            ) : <StatusLabel label={s.label} color={s.color} />}
             {row.isCoolingDown && (
               <div><StatusLabel label='Cooling Down' color={Status.Warn} /></div>
             )}
@@ -1092,22 +1183,22 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
                   <Grid>
                     <Button variant='contained' color='primary' size='small' startIcon={<CheckIcon />}
                       disabled={completing}
-                      onClick={() => completeTask({ id: selectedTask.id })}>
+                      onClick={() => completeTask({ id: selectedTask.id, claimToken: selectedTask.claimToken })}>
                       Verify
                     </Button>
                   </Grid>
                   <Grid>
                     <Button variant='outlined' color='secondary' size='small' startIcon={<CloseIcon />}
-                      onClick={() => setReject(selectedTask.id)}>
+                      onClick={() => setReject(selectedTask)}>
                       Reject
                     </Button>
                   </Grid>
                 </>
               )}
-              {selectedTask?.status === 'claimed' && (
+              {selectedTask && (['claimed', 'pending'].includes(selectedTask.status) || approvedOneTimeTask(selectedTask)) && (
                 <Grid>
                   <Button variant='outlined' color='secondary' size='small'
-                    onClick={() => setRelease(selectedTask.id)}>
+                    onClick={() => setRelease(selectedTask)}>
                     Release
                   </Button>
                 </Grid>
@@ -1133,7 +1224,7 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
               )}
               {canDeleteTasks && (
                 <Grid>
-                  <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+                  <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                     onClick={() => { if (canDeleteTasks) selectedTasks.forEach(task => deleteTask({ id: task.id })); }}>
                     Delete ({selectedIds.length})
                   </Button>
@@ -1173,7 +1264,9 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
           creditValue: parseFloat(form.creditValue) || 1,
           status: form.taskType as VolunteerTaskStatus,
           days: form.taskType === 'recurring' ? parseInt(form.days, 10) || null : null,
+          dayOfWeek: form.taskType !== 'available' && form.dayOfWeek !== '' ? Number(form.dayOfWeek) : null,
           shopId: form.shopId || null,
+          affectedToolIds: form.affectedToolIds,
           prerequisiteToolIds: form.prerequisiteToolIds,
         }})}
         loading={creating} error={createError} />
@@ -1183,11 +1276,11 @@ const TasksTabInner: React.FC<{ search: string }> = ({ search }) => {
         loading={updating} error={updateError} />
 
       <ReasonModal title='Release Task' isOpen={!!releaseTarget} onClose={() => setRelease(null)}
-        onSubmit={reason => releaseTask({ id: releaseTarget, reason })}
+        onSubmit={reason => releaseTask({ id: releaseTarget.id, claimToken: releaseTarget.claimToken, reason })}
         loading={releasing} error={releaseError} />
 
       <ReasonModal title='Reject Task Completion' isOpen={!!rejectTarget} onClose={() => setReject(null)}
-        onSubmit={reason => rejectTask({ id: rejectTarget, reason })}
+        onSubmit={reason => rejectTask({ id: rejectTarget.id, claimToken: rejectTarget.claimToken, reason })}
         loading={rejecting} error={rejectError} />
     </Grid>
   );
@@ -1213,7 +1306,7 @@ interface CreateEventModalProps {
   error: string;
 }
 
-const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, event, onSave, loading, error }) => {
+export const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, event, onSave, loading, error }) => {
   const [title, setTitle]             = React.useState('');
   const [description, setDescription] = React.useState('');
   const [creditValue, setCreditValue] = React.useState('1');
@@ -1233,14 +1326,17 @@ const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, ev
       setShopId(''); setPrerequisiteToolIds([]);
     }
   }, [isOpen, event]);
+  const numericCredit = Number(creditValue);
+  const invalidCredit = !Number.isFinite(numericCredit) || numericCredit <= 0;
   return (
     <FormModal id={event ? 'edit-volunteer-event' : 'create-volunteer-event'}
       title={event ? 'Edit Volunteer Event' : 'Create Volunteer Event'}
       isOpen={isOpen} closeHandler={onClose}
-      onSubmit={() => title && onSave({
+      submitDisabled={!title.trim() || invalidCredit}
+      onSubmit={() => title.trim() && !invalidCredit && onSave({
         title,
         description,
-        creditValue: parseFloat(creditValue) || 1,
+        creditValue: numericCredit,
         eventDate,
         shopId: shopId || null,
         prerequisiteToolIds,
@@ -1254,11 +1350,12 @@ const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, ev
           <TextField label='Description' value={description} onChange={e => setDescription(e.target.value)}
             fullWidth multiline rows={2} />
         </Grid>
-        <Grid size={{ xs: 6 }}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField label='Credit Value' value={creditValue} onChange={e => setCreditValue(e.target.value)}
-            type='number' slotProps={{ htmlInput: { min: 0.5, step: 0.5 } }} fullWidth required />
+            type='number' slotProps={{ htmlInput: { min: 0, step: 'any' } }} fullWidth required
+            error={invalidCredit} helperText='Enter a positive credit value.' />
         </Grid>
-        <Grid size={{ xs: 6 }}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField label='Event Date' value={eventDate} onChange={e => setEventDate(e.target.value)}
             type='date' fullWidth slotProps={{ inputLabel: { shrink: true } }} />
         </Grid>
@@ -1291,7 +1388,7 @@ const AddAttendeeModal: React.FC<AddAttendeeModalProps> = ({ eventId, onClose, o
     <FormModal id='add-event-attendee' title='Add Attendee' isOpen={!!eventId} closeHandler={onClose}
       onSubmit={() => selectedMember?.id && onAdd(selectedMember.id)}
       loading={loading} error={error}>
-      <MemberSearchInput name='event-attendee-search' placeholder='Search by name or email'
+      <MemberSearchInput name='event-attendee-search' ariaLabel='Event attendee' placeholder='Search by name or email'
         initialSelection={selectedMember} onChange={setSelectedMember} />
     </FormModal>
   );
@@ -1320,7 +1417,7 @@ const ManageAttendeesModal: React.FC<ManageAttendeesModalProps> = ({ event, onCl
               <ListItemText primary={event.attendeeNames[index] || id} />
               {event.status === 'open' && (
                 <ListItemSecondaryAction>
-                  <IconButton edge='end' size='small' disabled={removing} onClick={() => onRemove(id)} title='Remove check-in'>
+                  <IconButton edge='end' size='small' disabled={removing} onClick={() => onRemove(id)} title='Remove check-in' aria-label={`Remove check-in for ${event.attendeeNames[index] || id}`}>
                     <RemoveCircleIcon fontSize='small' color='error' />
                   </IconButton>
                 </ListItemSecondaryAction>
@@ -1494,7 +1591,7 @@ const EventsTabInner: React.FC<{ search: string }> = ({ search }) => {
               )}
               {canDeleteEvents && (
                 <Grid>
-                  <Button variant='outlined' color='secondary' size='small' startIcon={<DeleteIcon />}
+                  <Button variant='outlined' color='error' size='small' startIcon={<DeleteIcon />}
                     onClick={() => { if (canDeleteEvents) selectedEvents.forEach(event => deleteEvent({ id: event.id })); }}>
                     Delete ({selectedIds.length})
                   </Button>
@@ -1557,18 +1654,18 @@ const AdminVolunteerPage: React.FC = () => {
   return (
     <Grid container spacing={3} justifyContent='center'>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant='h5' gutterBottom>Volunteer</Typography>
+        <Typography component='h1' variant='h5' gutterBottom>Volunteer</Typography>
         <Typography variant='body2' color='textSecondary'>
           Manage volunteer credits, bounty tasks, and events.
         </Typography>
       </Grid>
       <Grid size={{ xs: 12, md: 10 }}>
-        <Tabs value={activeTab} onChange={(_, val) => setActiveTab(val as TabKey)}
+        <Tabs aria-label='Volunteer sections' value={activeTab} onChange={(_, val) => setActiveTab(val as TabKey)}
           indicatorColor='primary' textColor='primary' variant='scrollable' scrollButtons='auto'>
-          {TABS.map(t => <Tab key={t.key} id={`volunteer-tab-${t.key}`} value={t.key} label={t.label} />)}
+          {TABS.map(t => <Tab key={t.key} aria-controls='volunteer-panel' id={`volunteer-tab-${t.key}`} value={t.key} label={t.label} />)}
         </Tabs>
       </Grid>
-      <Grid size={{ xs: 12, md: 10 }}>
+      <Grid size={{ xs: 12, md: 10 }} role='tabpanel' id='volunteer-panel' aria-labelledby={`volunteer-tab-${activeTab}`}>
         {activeTab === 'credits' && <CreditsTab />}
         {activeTab === 'tasks'   && <TasksTab key={search} search={search} />}
         {activeTab === 'events'  && <EventsTab key={search} search={search} />}

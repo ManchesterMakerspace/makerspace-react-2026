@@ -171,7 +171,7 @@ const AdminRentalSpots: React.FC = () => {
           {row.number}
           {row.parentNumber && (
             <Chip size="small" label={`sub of ${row.parentNumber}`}
-              style={{ marginLeft: "6px", fontSize: "10px" }} />
+              sx={{ ml: 1 }} />
           )}
         </span>
       ),
@@ -214,8 +214,11 @@ const AdminRentalSpots: React.FC = () => {
     <Grid container spacing={3}>
       <Grid size={{ xs: 12 }}>
         <Grid container justifyContent="space-between" alignItems="center" sx={{ columnGap: 2, rowGap: 1.5 }}>
-          <Typography variant="h6">Rental Spots</Typography>
+          <Typography variant="h6" component="h2">Rental Spots</Typography>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={openCreate}>
+              Add Spot
+            </Button>
             {selectedSpot && (
               <>
                 <Button variant="outlined" color="primary" startIcon={<ContentCopyIcon />}
@@ -234,7 +237,7 @@ const AdminRentalSpots: React.FC = () => {
                   onClick={() => openEdit(selectedSpot)}>
                   Edit
                 </Button>
-                <Button variant="outlined" color="secondary" startIcon={<DeleteIcon />}
+                <Button variant="outlined" color="error" startIcon={<DeleteIcon />}
                   onClick={() => setDeleteTarget(selectedSpot)}>
                   Delete
                 </Button>
@@ -245,9 +248,6 @@ const AdminRentalSpots: React.FC = () => {
                 Labels ({selectedSpots.length})
               </Button>
             )}
-            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={openCreate}>
-              Add Spot
-            </Button>
           </div>
         </Grid>
       {linkError && <div role="alert">

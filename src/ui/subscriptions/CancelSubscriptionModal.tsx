@@ -86,7 +86,7 @@ const CancelSubscriptionModal: React.FC<Props> = ({ subscription, onSuccess }) =
     <>
      <ActionButton
         id="subscription-option-cancel"
-        color="secondary"
+        color="error"
         variant="outlined"
         disabled={disableButton}
         label="Cancel Subscription"

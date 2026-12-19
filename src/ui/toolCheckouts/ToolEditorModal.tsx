@@ -1,4 +1,5 @@
 import * as React from "react";
+import CheckIcon from "@mui/icons-material/Check";
 import { Box, Button, Checkbox, Chip, FormControlLabel, Grid, Radio, RadioGroup, TextField, Typography } from "@mui/material";
 import { Shop, Tool } from "app/entities/toolCheckout";
 import { adminCreateTool, adminUpdateTool, saveToolGroup } from "api/toolCheckouts";
@@ -239,7 +240,8 @@ const ToolEditorModal: React.FC<ToolEditorModalProps> = ({ tool, shops, tools, i
             <Typography variant="body2" sx={{ mb: 1 }}>Checkout prerequisites (warning shown if not met)</Typography>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
               {prerequisites.map(candidate => <Chip key={candidate.id} label={candidate.name} clickable disabled={saving}
-                onClick={() => togglePrerequisite(candidate.id)} aria-pressed={value.prerequisiteIds?.includes(candidate.id)}
+                onClick={() => togglePrerequisite(candidate.id)} aria-pressed={!!value.prerequisiteIds?.includes(candidate.id)}
+                icon={value.prerequisiteIds?.includes(candidate.id) ? <CheckIcon /> : undefined}
                 color={value.prerequisiteIds?.includes(candidate.id) ? "primary" : "default"}
                 variant={value.prerequisiteIds?.includes(candidate.id) ? "filled" : "outlined"} />)}
               {!prerequisites.length && <Typography variant="caption" color="textSecondary">No other tools in this shop.</Typography>}

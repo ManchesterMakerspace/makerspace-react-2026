@@ -212,7 +212,7 @@ class EarnedMembershipList extends React.Component<Props, State> {
         }, {
           id: "membership-list-edit",
           variant: "contained",
-          color: "default",
+          color: "primary",
           onClick: this.openEditForm,
           label: "Edit Membership",
           disabled: !selectedId

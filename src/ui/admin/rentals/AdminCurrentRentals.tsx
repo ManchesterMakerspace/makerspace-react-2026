@@ -100,8 +100,8 @@ const AdminCurrentRentalsInner: React.FC = () => {
           const match  = notes.match(/(?:Denied|Agreement declined)[:\s]+(.+?)(\s*\|.*)?$/i);
           const reason = match ? match[1].trim() : "No reason provided";
           return (
-            <Tooltip title={`Reason: ${reason}`} placement="top">
-              <span><StatusLabel label={label} color={color} /></span>
+            <Tooltip describeChild title={`Reason: ${reason}`} placement="top">
+              <span tabIndex={0}><StatusLabel label={label} color={color} /></span>
             </Tooltip>
           );
         }

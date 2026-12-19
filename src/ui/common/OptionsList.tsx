@@ -46,6 +46,7 @@ const OptionsList: React.FC<Props<unknown, unknown>> = ({
 
   return (
     <Select
+      inputProps={{ "aria-label": placeholder || fieldname }}
       onChange={internalOnChange}
       name={fieldname}
       id={fieldname}

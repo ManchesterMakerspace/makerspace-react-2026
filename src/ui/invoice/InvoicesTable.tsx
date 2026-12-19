@@ -2,6 +2,8 @@ import * as React from "react";
 import { useParams } from 'react-router-dom';
 import { Link } from "react-router-dom";
 import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
+import { useConfirmation } from "ui/common/ConfirmDialog";
 import Alert from "@mui/material/Alert";
 
 import { adminListInvoices, listInvoices, getMember, Invoice } from "makerspace-ts-api-client";
@@ -47,6 +49,7 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
   const { memberId } = useParams();
   const { currentUser: { id: currentUserId } } = useAuthState();
   const { canManageInvoices: isAdmin } = useCapabilities();
+  const confirm = useConfirmation();
   const viewingOwnInvoices = memberId === currentUserId;
 
   const { params } = useQueryContext({
@@ -92,11 +95,13 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
   }, [refresh, refreshMember]);
 
   const handleForceCancel = React.useCallback(async (invoice: Invoice) => {
-    if (!window.confirm(
+    if (!await confirm(
       `Clean up orphaned invoices for subscription ${invoice.subscriptionId}?\n\n` +
       `This will destroy all unsettled invoices tied to this subscription and clear ` +
       `the member's subscription fields. Only do this if the Braintree subscription ` +
-      `is already cancelled.`
+      `is already cancelled.`,
+      "Clean up orphaned invoices?",
+      "Clean Up"
     )) return;
 
     setCleanupLoading(true);
@@ -109,7 +114,7 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
     } finally {
       setCleanupLoading(false);
     }
-  }, [onSuccess]);
+  }, [confirm, onSuccess]);
 
   const rowId = React.useCallback(invoice => invoice.id, []);
   const fields: Column<Invoice>[] = [
@@ -172,7 +177,7 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
           <Button
             size="small"
             variant="outlined"
-            color="secondary"
+            color="error"
             disabled={cleanupLoading}
             onClick={() => handleForceCancel(row)}
           >
@@ -188,24 +193,27 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
 
   return (
     <>
-    {isAdmin && (
-      <>
-        <CreateInvoiceModal memberId={memberId} onSuccess={onSuccess}/>
-        <DeleteInvoiceModal invoice={selectedInvoice} onSuccess={onSuccess}/>
-        <InvoiceFilters onChange={refresh}/>
-      </>
+    {(isAdmin || viewingOwnInvoices) && (
+      <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: 1, mb: 1, flexWrap: "wrap" }}>
+        {viewingOwnInvoices && (
+          <ActionButton
+            id="invoices-list-payNow"
+            variant="contained"
+            color="primary"
+            disabled={!payNow}
+            onClick={goToCheckout}
+            label="Pay Selected Dues"
+          />
+        )}
+        {isAdmin && (
+          <>
+            <CreateInvoiceModal memberId={memberId} onSuccess={onSuccess}/>
+            <DeleteInvoiceModal invoice={selectedInvoice} onSuccess={onSuccess}/>
+          </>
+        )}
+      </Stack>
     )}
-    {viewingOwnInvoices && (
-      <ActionButton
-        id="invoices-list-payNow"
-        style={{ float: "right" }}
-        variant="contained"
-        color="primary"
-        disabled={!payNow}
-        onClick={goToCheckout}
-        label="Pay Selected Dues"
-      />
-    )}
+    {isAdmin && <InvoiceFilters onChange={refresh}/>}
     {cleanupError && (
       <Alert severity='error' sx={{ mb: 1 }}>{cleanupError}</Alert>
     )}

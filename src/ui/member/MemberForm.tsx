@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as React from "react";
+import { reasonFields, reasonPayload } from "./renewalReasons";
 import kebabCase from "lodash-es/kebabCase";
 import Grid from "@mui/material/Grid";
 import TextField from "@mui/material/TextField";
@@ -19,10 +20,13 @@ import { toDatePicker } from "ui/utils/timeToDate";
 import { memberStatusLabelMap } from "./MemberStatusLabel";
 import { ActiveRentalsStatusNote } from "./activeRentals";
 import { states } from "./states";
-import { REFERRAL_SIGNUP_SOURCE, signupSourceDetailPrompt, signupSourceOptions } from "./signupSources";
+import { REFERRAL_SIGNUP_SOURCE } from "./signupSources";
 import MemberSearchInput from "ui/common/MemberSearchInput";
 import { listShops } from "api/toolCheckouts";
 import { Shop } from "app/entities/toolCheckout";
+import { SignupSourceQuestion } from './SignupSourceQuestion';
+import { sourcePayload } from 'api/eventbrite';
+const sourceChoice = (member: any) => member?.signupSource === 'eventbrite' ? `event:${member.signupEventbriteEventId}` : member?.signupSource || '';
 
 // Mirrors Member::RESOURCE_MANAGER_TAGGABLE_ROLES on the backend -- an admin
 // or board member already manages every shop regardless of this tagging, but
@@ -45,11 +49,14 @@ interface OwnProps {
 }
 
 interface State {
+  dateChanged: boolean;
+  reason: string;
   memberContractOnFile: boolean;
   subscription: boolean;
   silenceEmails: boolean;
   role: string;
   signupSource: string;
+  signupSourceDetail: string;
   referredByMemberId: string;
   resourceManagerShopIds: string[];
   shops: Shop[];
@@ -62,11 +69,13 @@ class MemberForm extends React.Component<OwnProps, State> {
   public constructor(props: OwnProps) {
     super(props);
     this.state = {
+      dateChanged: false, reason: "",
       memberContractOnFile: false,
       subscription: false,
       silenceEmails: false,
       role: props.member?.role || "member",
-      signupSource: (props.member as any)?.signupSource || "",
+      signupSource: sourceChoice(props.member),
+      signupSourceDetail: (props.member as any)?.signupSourceDetail || '',
       referredByMemberId: (props.member as any)?.referredByMemberId || "",
       resourceManagerShopIds: (props.member as any)?.resourceManagerShopIds || [],
       shops: [],
@@ -80,7 +89,8 @@ class MemberForm extends React.Component<OwnProps, State> {
       subscription: member && member.subscription || false,
       silenceEmails: member && !!member.silenceEmails || false,
       role: member?.role || "member",
-      signupSource: (member as any)?.signupSource || "",
+      signupSource: sourceChoice(member),
+      signupSourceDetail: (member as any)?.signupSourceDetail || '',
       referredByMemberId: (member as any)?.referredByMemberId || "",
       resourceManagerShopIds: (member as any)?.resourceManagerShopIds || []
     });
@@ -90,13 +100,15 @@ class MemberForm extends React.Component<OwnProps, State> {
   public componentDidUpdate(prevProps: OwnProps) {
     const { isOpen, member } = this.props;
 
-    if ((isOpen && !prevProps.isOpen) || (member && member !== prevProps.member)) {
+    if ((isOpen && !prevProps.isOpen) || (member && member.id !== prevProps.member?.id)) {
       this.setState({ 
+        dateChanged: false, reason: "",
         memberContractOnFile: member && member.memberContractOnFile || false,
         subscription: member && member.subscription || false,
         silenceEmails: member && !!member.silenceEmails || false,
         role: member?.role || "member",
-        signupSource: (member as any)?.signupSource || "",
+        signupSource: sourceChoice(member),
+        signupSourceDetail: (member as any)?.signupSourceDetail || '',
         referredByMemberId: (member as any)?.referredByMemberId || "",
         resourceManagerShopIds: (member as any)?.resourceManagerShopIds || []
       });
@@ -123,9 +135,14 @@ class MemberForm extends React.Component<OwnProps, State> {
     const { isAdmin, member } = this.props;
     const { silenceEmails, memberContractOnFile, subscription } = this.state;
     const fields = memberFormField(isAdmin, member);
+    const dateChanged = fields.expirationTime &&
+      form.getValues()[fields.expirationTime.name] !== (toDatePicker(member.expirationTime) || "");
     const updatedMember = await form.simpleValidate<Member>(fields);
     return {
       ...updatedMember,
+      ...(fields.expirationTime && { expirationTime: dateChanged ? updatedMember.expirationTime ?? null : undefined }),
+      ...(fields.expirationTime && await reasonPayload(form, dateChanged)),
+      ...isAdmin && sourcePayload(this.state.signupSource, this.state.signupSourceDetail),
       silenceEmails,
       memberContractOnFile,
       subscription,
@@ -214,7 +231,7 @@ class MemberForm extends React.Component<OwnProps, State> {
           placeholder={fields.unit.placeholder}
         />
       </Grid>
-      <Grid size={{ sm: 12, md: 5 }}>
+      <Grid size={{ xs: 12, sm: 12, md: 5 }}>
         <TextField
           fullWidth
           required={!isAdmin}
@@ -226,10 +243,10 @@ class MemberForm extends React.Component<OwnProps, State> {
         />
       </Grid>
 
-      <Grid size={{ sm: 6, md: 4 }}>
-      <FormLabel component="legend">{fields.state.label}</FormLabel>
+      <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+      <FormLabel htmlFor={fields.state.name}>{fields.state.label}</FormLabel>
         <Select
-          name={fields.state.name}
+          id={fields.state.name} name={fields.state.name}
           value={member.address && member.address.state}
           fullWidth
           native
@@ -241,7 +258,7 @@ class MemberForm extends React.Component<OwnProps, State> {
         </Select>
       </Grid>
 
-        <Grid size={{ sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
         <TextField
           fullWidth
           required={!isAdmin}
@@ -277,6 +294,7 @@ class MemberForm extends React.Component<OwnProps, State> {
                 value={toDatePicker(member.expirationTime)}
                 label={fields.expirationTime.label}
                 name={fields.expirationTime.name}
+                onChange={event => this.setState({ dateChanged: event.target.value !== (toDatePicker(member.expirationTime) || "") })}
                 placeholder={fields.expirationTime.placeholder}
                 type="date"
                 slotProps={{
@@ -285,10 +303,13 @@ class MemberForm extends React.Component<OwnProps, State> {
               />
             </Grid>
           )}
+          {this.state.dateChanged && <Grid size={{ xs: 12 }}>
+            {reasonFields(this.state.reason, reason => this.setState({ reason }))}
+          </Grid>}
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.status.label}</FormLabel>
+            <FormLabel htmlFor={fields.status.name}>{fields.status.label}</FormLabel>
             <Select
-              name={fields.status.name}
+              id={fields.status.name} name={fields.status.name}
               value={member.status || Object.keys(memberStatusLabelMap)[0]}
               fullWidth
               native
@@ -301,9 +322,9 @@ class MemberForm extends React.Component<OwnProps, State> {
             <ActiveRentalsStatusNote member={member} />
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.role.label}</FormLabel>
+            <FormLabel htmlFor={fields.role.name}>{fields.role.label}</FormLabel>
             <Select
-              name={fields.role.name}
+              id={fields.role.name} name={fields.role.name}
               value={this.state.role}
               onChange={event => this.setState({ role: event.target.value as string })}
               fullWidth
@@ -343,39 +364,20 @@ class MemberForm extends React.Component<OwnProps, State> {
             </Grid>
           )}
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.notes.label}</FormLabel>
+            <FormLabel htmlFor={fields.notes.name}>{fields.notes.label}</FormLabel>
             <TextField
-              name={fields.notes.name}
+              id={fields.notes.name} name={fields.notes.name}
               value={member.notes}
               fullWidth
               multiline
             />
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <FormLabel component="legend">{fields.signupSource.label}</FormLabel>
-            <Select
-              name={fields.signupSource.name}
-              id={fields.signupSource.name}
-              value={this.state.signupSource}
-              onChange={event => this.setState({ signupSource: event.target.value as string })}
-              fullWidth
-              native
-            >
-              {signupSourceOptions(fields.signupSource.placeholder).map(
-                ({ value, label }) => <option id={`${fields.signupSource.name}-option-${value || "none"}`} key={value || "none"} value={value}>{label}</option>)}
-            </Select>
+            <input type="hidden" name={fields.signupSource.name} value={sourcePayload(this.state.signupSource).signupSource} />
+            <SignupSourceQuestion value={this.state.signupSource} detail={this.state.signupSourceDetail}
+              onChange={value => this.setState({ signupSource: value })} onDetail={value => this.setState({ signupSourceDetail: value })}
+              savedEvent={(member as any).signupEventbriteEventSnapshot ? { id: (member as any).signupEventbriteEventId, ...(member as any).signupEventbriteEventSnapshot } : undefined} />
           </Grid>
-          {signupSourceDetailPrompt(this.state.signupSource) && (
-            <Grid size={{ xs: 12 }}>
-              <TextField
-                fullWidth
-                value={(member as any).signupSourceDetail}
-                label={signupSourceDetailPrompt(this.state.signupSource).staffLabel}
-                name={fields.signupSourceDetail.name}
-                id={fields.signupSourceDetail.name}
-              />
-            </Grid>
-          )}
           {this.state.signupSource === REFERRAL_SIGNUP_SOURCE && (
             <Grid size={{ xs: 12 }}>
               <FormLabel component="legend">Link the member who referred them</FormLabel>

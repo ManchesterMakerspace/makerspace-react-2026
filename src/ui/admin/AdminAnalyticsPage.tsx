@@ -1,47 +1,16 @@
-// @ts-nocheck
 import * as React from 'react';
-import Grid from '@mui/material/Grid';
-import Typography from '@mui/material/Typography';
-import Tabs from '@mui/material/Tabs';
-import Tab from '@mui/material/Tab';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CircularProgress from '@mui/material/CircularProgress';
-
-import SpaceUsageTab from 'ui/admin/SpaceUsageTab';
+import { Card, CardContent, Grid, MenuItem, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import ActiveFobsTab from './ActiveFobsTab';
+import SpaceUsageTab from './SpaceUsageTab';
+import { AnalyticsChart, formatMonth, useAnalyticsData } from './AnalyticsChart';
 import {
-  BarChart, Bar, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-  ResponsiveContainer
-} from 'recharts';
-
-import {
-  getAnalyticsSummary,
-  getMemberGrowth,
-  getMemberLosses,
-  getActiveMembers,
-  getVolunteerSummaryAnalytics,
-  AnalyticsSummary,
-  MemberGrowthPoint,
-  MemberLossPoint,
-  ActiveMemberPoint,
-  VolunteerSummaryAnalytics,
+  getAnalyticsSummary, getMemberGrowth, getMemberLosses, getActiveMembers, getVolunteerSummaryAnalytics,
+  MemberGrowthPoint, MemberLossPoint,
 } from 'api/analytics';
-import { useTheme } from '@mui/material/styles';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const currentYear = new Date().getFullYear();
 const YEAR_OPTIONS = Array.from({ length: currentYear - 2015 }, (_, i) => currentYear - i);
-
-const formatMonth = (m: string) => {
-  const [year, month] = m.split('-');
-  return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
-};
 
 // Combines separate new/lost-by-month series (which may not share the same
 // set of months) into one row per month for a grouped bar chart.
@@ -61,329 +30,159 @@ const mergeGrowthAndLoss = (growth: MemberGrowthPoint[], losses: MemberLossPoint
   return Array.from(byMonth.values()).sort((a, b) => a.month.localeCompare(b.month));
 };
 
-// ── Summary Cards ─────────────────────────────────────────────────────────────
-
-const StatCard: React.FC<{ label: string; value: number | string; color?: string }> = ({ label, value, color = '#e85d04' }) => (
-  <Card variant='outlined' style={{ height: '100%' }}>
-    <CardContent>
-      <Typography variant='h4' sx={{ color, fontWeight: 700 }}>{value}</Typography>
-      <Typography variant='body2' color='textSecondary'>{label}</Typography>
+const StatCard: React.FC<{ label: string; value: number | string; color?: string }> = ({ label, value, color = 'primary.main' }) => (
+  <Card variant="outlined" sx={{ height: '100%' }}>
+    <CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
+      <Typography component="div" variant="h4" sx={{ color, fontWeight: 700, fontSize: { xs: '1.5rem', sm: '2rem' } }}>{value}</Typography>
+      <Typography variant="body2" color="text.secondary">{label}</Typography>
     </CardContent>
   </Card>
 );
 
-// ── Empty State ───────────────────────────────────────────────────────────────
+function YearFilter({ year, setYear }: { year: number | ''; setYear: (year: number | '') => void }) {
+  return <Grid size={{ xs: 12, sm: 4 }}>
+    <TextField select fullWidth size="small" label="Year" slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+      value={year} onChange={event => setYear(event.target.value === '' ? '' : Number(event.target.value))}>
+      <MenuItem value="">All time</MenuItem>
+      {YEAR_OPTIONS.map(y => <MenuItem key={y} value={y}>{y}</MenuItem>)}
+    </TextField>
+  </Grid>;
+}
 
-const EmptyChart: React.FC<{ message: string }> = ({ message }) => (
-  <Typography variant='body2' color='textSecondary' style={{ padding: '24px 0' }}>
-    {message}
-  </Typography>
-);
-
-// ── Member Growth Tab ─────────────────────────────────────────────────────────
-
-const MemberGrowthTab: React.FC = () => {
-  const theme = useTheme();
-  const [year, setYear]       = React.useState<number | ''>('');
-  const [growth, setGrowth]   = React.useState<MemberGrowthPoint[]>([]);
-  const [losses, setLosses]   = React.useState<MemberLossPoint[]>([]);
-  const [active, setActive]   = React.useState<ActiveMemberPoint[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [loaded, setLoaded]   = React.useState(false);
-
-  React.useEffect(() => {
-    setLoading(true);
-    setLoaded(false);
-    Promise.all([
-      getMemberGrowth(year ? { year: year as number } : {}),
-      getMemberLosses(year ? { year: year as number } : {}),
-      getActiveMembers(year ? { year: year as number, granularity: 'month' } : { granularity: 'month' }),
-    ]).then(([g, l, a]) => {
-      setGrowth(g.data || []);
-      setLosses(l.data || []);
-      setActive(a.data || []);
-      setLoaded(true);
-    }).finally(() => setLoading(false));
+function MemberGrowthTab() {
+  const [year, setYear] = React.useState<number | ''>('');
+  const load = React.useCallback(async () => {
+    const params = year ? { year } : {};
+    const [growth, losses, active] = await Promise.all([
+      getMemberGrowth(params), getMemberLosses(params), getActiveMembers({ ...params, granularity: 'month' }),
+    ]);
+    if (!growth.data || !losses.data || !active.data) return {};
+    return { data: { changes: mergeGrowthAndLoss(growth.data, losses.data), active: active.data } };
   }, [year]);
-
-  const growthAndLoss = React.useMemo(() => mergeGrowthAndLoss(growth, losses), [growth, losses]);
-
-  return (
-    <Grid container spacing={3}>
-      {/* Filters */}
-      <Grid size={{ xs: 12 }}>
-        <Grid container spacing={2} alignItems='center'>
-          <Grid size={{ xs: 12, sm: 3 }}>
-            <FormControl fullWidth size='small'>
-              <InputLabel>Year</InputLabel>
-              <Select value={year} label='Year' onChange={e => setYear(e.target.value === '' ? '' : Number(e.target.value))}>
-                <MenuItem value=''>All time</MenuItem>
-                {YEAR_OPTIONS.map(y => <MenuItem key={y} value={y}>{y}</MenuItem>)}
-              </Select>
-            </FormControl>
-          </Grid>
-          {loading && <Grid><CircularProgress size={20} /></Grid>}
-        </Grid>
-      </Grid>
-
-      {/* New vs lost members per month */}
-      <Grid size={{ xs: 12 }}>
-        <Typography variant='h6' gutterBottom>New vs. Lost Members per Month</Typography>
-        <Typography variant='caption' color='textSecondary' style={{ display: 'block', marginBottom: 8 }}>
-          Lost counts a member only once their membership has actually expired without renewing --
-          never a future expiration that hasn't happened yet.
+  const { data, status } = useAnalyticsData(load, 'membership activity');
+  return <Grid container spacing={3}>
+    <YearFilter year={year} setYear={setYear} />
+    {status && <Grid size={12}>{status}</Grid>}
+    {data && <>
+      <Grid size={12}>
+        <Typography component="h2" variant="h6" gutterBottom>New vs. Lost Members per Month</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Lost members are counted after their memberships expire without renewal.
         </Typography>
-        {loaded && growthAndLoss.length === 0 && (
-          <ResponsiveContainer width='100%' height={300}>
-            <BarChart data={[{ month: 'No data', newCount: 0, lostCount: 0 }]} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray='3 3' />
-              <XAxis dataKey='month' />
-              <YAxis allowDecimals={false} domain={[0, 1]} />
-              <Tooltip />
-              <Bar dataKey='newCount' name='New Members' fill='#e85d04' radius={[3, 3, 0, 0]} />
-              <Bar dataKey='lostCount' name='Lost Members' fill='#607d8b' radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-        {growthAndLoss.length > 0 && (
-          <ResponsiveContainer width='100%' height={300}>
-            <BarChart data={growthAndLoss} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray='3 3' />
-              <XAxis dataKey='month' tickFormatter={formatMonth} tick={{ fontSize: 11 }} />
-              <YAxis allowDecimals={false} />
-              <Tooltip labelFormatter={formatMonth} />
-              <Legend />
-              <Bar dataKey='newCount' name='New Members' fill='#e85d04' radius={[3, 3, 0, 0]} />
-              <Bar dataKey='lostCount' name='Lost Members' fill='#607d8b' radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
+        {data.changes.length ? <AnalyticsChart title="membership changes" category="month" categoryLabel="Month"
+          data={data.changes} format={formatMonth} series={[
+            { key: 'newCount', name: 'New Members', tone: 'primary' },
+            { key: 'lostCount', name: 'Lost Members', tone: 'secondary' },
+          ]} /> : <Typography color="text.secondary">No membership changes for this period.</Typography>}
       </Grid>
-
-      {/* Active member count over time */}
-      <Grid size={{ xs: 12 }}>
-        <Typography variant='h6'>Activated Member Count Over Time</Typography>
-        <Typography variant='caption' color='textSecondary' style={{ display: 'block', marginBottom: 8 }}>
+      <Grid size={12}>
+        <Typography component="h2" variant="h6">Activated Member Count Over Time</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           Members with an unexpired membership and activated fob, tracked monthly.
         </Typography>
-        {loaded && active.length === 0 && (
-          <EmptyChart message='No snapshot data available for this range. The daily snapshot job must have run to populate this chart.' />
-        )}
-        {active.length > 0 && (
-          <ResponsiveContainer width='100%' height={300}>
-            <LineChart data={active} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray='3 3' />
-              <XAxis
-                dataKey='date'
-                tickFormatter={formatMonth}
-                tick={{ fontSize: 11 }}
-              />
-              <YAxis allowDecimals={false} />
-              <Tooltip labelFormatter={formatMonth} />
-              <Line
-                type='monotone'
-                dataKey='count'
-                name='Activated Members'
-                stroke={theme.palette.primary.dark}
-                dot={{ r: 3 }}
-                strokeWidth={2}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        )}
+        {data.active.length ? <AnalyticsChart title="activated members" kind="line" category="date" categoryLabel="Month"
+          data={data.active} format={formatMonth} series={[{ key: 'count', name: 'Activated Members', tone: 'primary' }]} />
+          : <Typography color="text.secondary">No snapshot data available for this range. The daily snapshot job must have run to populate this chart.</Typography>}
       </Grid>
-    </Grid>
-  );
-};
+    </>}
+  </Grid>;
+}
 
-// ── Volunteer Analytics Tab ───────────────────────────────────────────────────
+function VolunteerAnalyticsTab() {
+  const [year, setYear] = React.useState<number | ''>('');
+  const load = React.useCallback(() => getVolunteerSummaryAnalytics(year ? { year } : {}), [year]);
+  const { data, status } = useAnalyticsData(load, 'volunteer activity');
+  return <Grid container spacing={3}>
+    <YearFilter year={year} setYear={setYear} />
+    {status && <Grid size={12}>{status}</Grid>}
+    {data && <>
+      {data.total_credits === 0 && <Grid size={12}><Typography color="text.secondary">
+        {year ? `No volunteer credits found for ${year}. Try selecting a different year or "All time".` : 'No volunteer credits recorded yet.'}
+      </Typography></Grid>}
+      <Grid container size={12} spacing={2}>
+        <Grid size={{ xs: 12, sm: 4 }}><StatCard label="Credits Issued" value={data.total_credits} /></Grid>
+        <Grid size={{ xs: 12, sm: 4 }}><StatCard label="Total Credit Value" value={data.total_credit_value.toFixed(1)} /></Grid>
+        <Grid size={{ xs: 12, sm: 4 }}><StatCard label="Pending Credits" value={data.pending_credits} color="warning.main" /></Grid>
+      </Grid>
+      <Grid size={12}>
+        <Typography component="h2" variant="h6" gutterBottom>Credits Issued per Month</Typography>
+        {data.credits_by_month.length ? <AnalyticsChart title="issued credits" category="month" categoryLabel="Month"
+          data={data.credits_by_month} format={formatMonth} series={[
+            { key: 'count', name: 'Credits', tone: 'primary' }, { key: 'total_value', name: 'Credit Value', tone: 'success' },
+          ]} /> : <Typography color="text.secondary">No credit data for this period.</Typography>}
+      </Grid>
+      <Grid size={12}>
+        <Typography component="h2" variant="h6" gutterBottom>Tasks Completed per Month</Typography>
+        {data.tasks_by_month.length ? <AnalyticsChart title="completed tasks" category="month" categoryLabel="Month"
+          data={data.tasks_by_month} format={formatMonth} series={[{ key: 'count', name: 'Tasks Completed', tone: 'primary' }]} />
+          : <Typography color="text.secondary">No completed tasks for this period.</Typography>}
+      </Grid>
+      <Grid size={12}>
+        <Typography component="h2" variant="h6" gutterBottom>Top Volunteers</Typography>
+        {data.top_volunteers.length ? <AnalyticsChart title="top volunteers" kind="horizontal" category="name" categoryLabel="Volunteer"
+          data={data.top_volunteers} series={[{ key: 'value', name: 'Credit Value', tone: 'primary' }]} />
+          : <Typography color="text.secondary">No volunteer data for this period.</Typography>}
+      </Grid>
+    </>}
+  </Grid>;
+}
 
-const VolunteerAnalyticsTab: React.FC = () => {
-  const theme = useTheme();
-  // FIX: was defaulting to currentYear which shows blank in dev and early in any new year.
-  // Default to '' (all time) so data always shows on first load.
-  const [year, setYear]       = React.useState<number | ''>('');
-  const [data, setData]       = React.useState<VolunteerSummaryAnalytics | null>(null);
-  const [loading, setLoading] = React.useState(false);
-  const [loaded, setLoaded]   = React.useState(false);
+const tabs = { members: 'Membership', volunteer: 'Volunteer', space: 'Space Usage', fobs: 'Active Fobs' };
 
-  React.useEffect(() => {
-    setLoading(true);
-    setLoaded(false);
-    getVolunteerSummaryAnalytics(year ? { year: year as number } : {})
-      .then(r => {
-        setData(r.data || null);
-        setLoaded(true);
-      })
-      .finally(() => setLoading(false));
-  }, [year]);
+export default function AdminAnalyticsPage() {
+  const [query, setQuery] = useSearchParams();
+  const selected = query.get('tab');
+  const tab = Object.keys(tabs).includes(selected) ? selected : 'members';
+  const { data: summary, status } = useAnalyticsData(getAnalyticsSummary, 'analytics summary');
 
   return (
-    <Grid container spacing={3}>
-      {/* Year filter */}
-      <Grid size={{ xs: 12, sm: 3 }}>
-        <FormControl fullWidth size='small'>
-          <InputLabel>Year</InputLabel>
-          <Select value={year} label='Year' onChange={e => setYear(e.target.value === '' ? '' : Number(e.target.value))}>
-            <MenuItem value=''>All time</MenuItem>
-            {YEAR_OPTIONS.map(y => <MenuItem key={y} value={y}>{y}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Grid>
-      {loading && <Grid><CircularProgress size={20} /></Grid>}
-
-      {/* No data state */}
-      {loaded && data && data.total_credits === 0 && (
-        <Grid size={{ xs: 12 }}>
-          <EmptyChart message={
-            year
-              ? `No volunteer credits found for ${year}. Try selecting a different year or "All time".`
-              : 'No volunteer credits recorded yet.'
-          } />
-        </Grid>
-      )}
-
-      {/* Summary stats — always show once loaded even if counts are 0 */}
-      {data && (
-        <>
-          <Grid size={{ xs: 6, sm: 3 }}>
-            <StatCard label='Credits Issued' value={data.total_credits} />
-          </Grid>
-          <Grid size={{ xs: 6, sm: 3 }}>
-            <StatCard label='Total Credit Value' value={data.total_credit_value.toFixed(1)} />
-          </Grid>
-          <Grid size={{ xs: 6, sm: 3 }}>
-            <StatCard label='Pending Credits' value={data.pending_credits} color='warning.main' />
-          </Grid>
-
-          {/* Credits per month */}
-          <Grid size={{ xs: 12 }}>
-            <Typography variant='h6' gutterBottom>Credits Issued per Month</Typography>
-            {data.credits_by_month.length === 0 ? (
-              <EmptyChart message='No credit data for this period.' />
-            ) : (
-              <ResponsiveContainer width='100%' height={280}>
-                <BarChart data={data.credits_by_month} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray='3 3' />
-                  <XAxis dataKey='month' tickFormatter={formatMonth} tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip labelFormatter={formatMonth} />
-                  <Legend />
-                  <Bar dataKey='count' name='Credits' fill={theme.palette.success.main} radius={[3, 3, 0, 0]} />
-                  <Bar dataKey='total_value' name='Credit Value' fill={theme.palette.success.light} radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </Grid>
-
-          {/* Tasks completed per month */}
-          <Grid size={{ xs: 12 }}>
-            <Typography variant='h6' gutterBottom>Tasks Completed per Month</Typography>
-            {data.tasks_by_month.length === 0 ? (
-              <EmptyChart message='No completed tasks for this period.' />
-            ) : (
-              <ResponsiveContainer width='100%' height={240}>
-                <BarChart data={data.tasks_by_month} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray='3 3' />
-                  <XAxis dataKey='month' tickFormatter={formatMonth} tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip labelFormatter={formatMonth} />
-                  <Bar dataKey='count' name='Tasks Completed' fill={theme.palette.primary.dark} radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </Grid>
-
-          {/* Top volunteers */}
-          <Grid size={{ xs: 12 }}>
-            <Typography variant='h6' gutterBottom>Top Volunteers</Typography>
-            {data.top_volunteers.length === 0 ? (
-              <EmptyChart message='No volunteer data for this period.' />
-            ) : (
-              <ResponsiveContainer width='100%' height={280}>
-                <BarChart
-                  layout='vertical'
-                  data={data.top_volunteers}
-                  margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
-                >
-                  <CartesianGrid strokeDasharray='3 3' />
-                  <XAxis type='number' allowDecimals={false} />
-                  <YAxis type='category' dataKey='name' tick={{ fontSize: 12 }} width={120} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey='value' name='Credit Value' fill='#e85d04' radius={[0, 3, 3, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </Grid>
-        </>
-      )}
-    </Grid>
-  );
-};
-
-// ── Main Page ─────────────────────────────────────────────────────────────────
-
-type TabKey = 'members' | 'volunteer' | 'space';
-
-const AdminAnalyticsPage: React.FC = () => {
-  const [tab, setTab]         = React.useState<TabKey>('members');
-  const [summary, setSummary] = React.useState<AnalyticsSummary | null>(null);
-
-  React.useEffect(() => {
-    getAnalyticsSummary().then(r => { if (r.data) setSummary(r.data); });
-  }, []);
-
-  return (
-    <Grid container spacing={3} justifyContent='center'>
+    <Grid container spacing={3} justifyContent="center">
       <Grid size={{ xs: 12, md: 10 }}>
-        <Typography variant='h5' gutterBottom>Analytics</Typography>
-        <Typography variant='body2' color='textSecondary' style={{ marginBottom: 16 }}>
-          Membership and volunteer activity over a rolling 30 day window.
+        <Typography component="h1" variant="h5" gutterBottom>Analytics</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {tab === 'fobs' ? 'Current fob access and upcoming expirations.' : 'Membership and volunteer activity over a rolling 30 day window.'}
         </Typography>
-
+        {status}
         {/* Summary stat cards */}
         {summary && (
           <Grid container spacing={2} style={{ marginBottom: 24 }}>
-            <Grid size={{ xs: 6, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4, lg: 2 }}>
               <StatCard label='Active Members' value={summary.totalMembers} />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4, lg: 2 }}>
               <StatCard label='New This Month' value={summary.newMembers} />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4, lg: 2 }}>
               <StatCard label='Lost This Month' value={summary.lostMembers} color={summary.lostMembers > 0 ? 'error.main' : 'success.main'} />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4, lg: 2 }}>
               <StatCard label='Subscribed' value={summary.subscribedMembers} />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4, lg: 2 }}>
               <StatCard label='Past Due' value={summary.pastDueInvoices} color={summary.pastDueInvoices > 0 ? 'error.main' : 'success.main'} />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4, lg: 2 }}>
               <StatCard label='Refunds Pending' value={summary.refundsPending} color={summary.refundsPending > 0 ? 'warning.main' : 'success.main'} />
             </Grid>
           </Grid>
         )}
 
-        <Tabs
-          value={tab}
-          onChange={(_, v) => setTab(v as TabKey)}
-          indicatorColor='primary'
-          textColor='primary'
-          style={{ marginBottom: 24 }}
-        >
-          <Tab value='members'   label='Membership' />
-          <Tab value='volunteer' label='Volunteer' />
-          <Tab value='space'     label='Space Usage' />
+        <Tabs value={tab} onChange={(_, value) => {
+          if (value === 'members') query.delete('tab');
+          else query.set('tab', value);
+          setQuery(query, { replace: true });
+        }} aria-label="Analytics sections"
+          variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}>
+          {Object.entries(tabs).map(([key, label]) => <Tab key={key} id={`analytics-tab-${key}`}
+            value={key} label={label} aria-controls="analytics-panel" />)}
         </Tabs>
-
-        {tab === 'members'   && <MemberGrowthTab />}
-        {tab === 'volunteer' && <VolunteerAnalyticsTab />}
-        {tab === 'space'     && <SpaceUsageTab />}
+        <Paper role="tabpanel" id="analytics-panel" aria-labelledby={`analytics-tab-${tab}`} sx={{ p: { xs: 1.5, sm: 3 } }}>
+          {tab === 'members' && <MemberGrowthTab />}
+          {tab === 'volunteer' && <VolunteerAnalyticsTab />}
+          {tab === 'fobs' && <ActiveFobsTab />}
+          {tab === 'space' && <SpaceUsageTab />}
+        </Paper>
       </Grid>
     </Grid>
   );
-};
-
-export default AdminAnalyticsPage;
+}

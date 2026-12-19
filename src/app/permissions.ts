@@ -13,6 +13,7 @@ import { AuthMember } from 'ui/auth/interfaces';
  * Zero component changes needed.
  */
 export interface UserCapabilities {
+  canViewEventbriteHistory: boolean;
   canScanNfc: boolean;
   canManageNfcCards: boolean;
   canIssueFobs: boolean; // holds the fob-issuer checkout (Rails decides; the server enforces it)
@@ -22,6 +23,8 @@ export interface UserCapabilities {
   canCreateMembers:            boolean; // admin, board
   canChangeOtherPasswords:     boolean; // admin, board
   canViewEmailStatus:          boolean; // admin, board, rm
+  canViewOtherPaidMembershipMonths: boolean; // admin, board
+  canIncreasePaidMembershipMonths: boolean; // admin ONLY
 
   // Billing & invoices
   canManageInvoices:           boolean; // admin, board
@@ -40,6 +43,7 @@ export interface UserCapabilities {
   canManageCheckouts:          boolean; // admin, board, rm, checkoutApprover
   canViewShopQrCodes:         boolean; // admin, board, rm
   canManageCheckoutApprovers:  boolean; // admin, board
+  canReviewVolunteer:          boolean;
   canManageVolunteer:          boolean; // admin, board, rm
   canDeleteVolunteerRecords:   boolean; // admin, board
 
@@ -64,6 +68,7 @@ export const computeCapabilities = (user: AuthMember): UserCapabilities => {
   const privileged = admin || board;
 
   return {
+    canViewEventbriteHistory: privileged || rm,
     canScanNfc: !!user?.id && user.status === 'activeMember' && Number(user.expirationTime) > Date.now(),
     canManageNfcCards: privileged && !!user?.id && user.status === 'activeMember' && Number(user.expirationTime) > Date.now(),
     canIssueFobs: fobIssuer && !!user?.id && user.status === 'activeMember' && Number(user.expirationTime) > Date.now(),
@@ -72,6 +77,8 @@ export const computeCapabilities = (user: AuthMember): UserCapabilities => {
     canCreateMembers:            privileged,
     canChangeOtherPasswords:     privileged,
     canViewEmailStatus:          privileged || rm,
+    canViewOtherPaidMembershipMonths: privileged,
+    canIncreasePaidMembershipMonths: admin,
 
     canManageInvoices:           privileged,
     canSettleInvoices:           privileged,
@@ -87,6 +94,7 @@ export const computeCapabilities = (user: AuthMember): UserCapabilities => {
     canManageCheckouts:          privileged || managesShops || approver,
     canViewShopQrCodes:         privileged || rm,
     canManageCheckoutApprovers:  privileged,
+    canReviewVolunteer:          privileged || rm || approver,
     canManageVolunteer:          privileged || rm,
     canDeleteVolunteerRecords:   privileged,
 

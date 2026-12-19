@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as L from "leaflet";
+import { blue, common, red } from "@mui/material/colors";
 import leafletCss from "leaflet/dist/leaflet.css";
 
 import {
@@ -92,6 +93,9 @@ interface FloorMapProps {
   onRemovePoint?: (index: number) => void;
   onMapClick?: (point: Point) => void;
   height?: number;
+  // Leaflet ignores a new fitBounds while animating a zoom. Views that
+  // allow immediate navigation between shops can opt for instant zoom.
+  zoomAnimation?: boolean;
   // Accessible name for the map region.
   label?: string;
   // Crosshair cursor, for when a click will place something. Defaults to
@@ -100,19 +104,61 @@ interface FloorMapProps {
 }
 
 const STYLE_ID = "floor-map-styles";
+// The fixed floor plan is printed on white, even in dark mode. Use a
+// contrasting drawing palette on that canvas. Leaflet's controls and labels
+// consume the portal CSS variables so a mode change preserves the live map.
+const drawingColor = red[800];
 const OWN_CSS = `
-.floor-map .floor-map-marker { width: ${MARKER_SIZE}px; height: ${MARKER_SIZE}px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
-.floor-map .floor-map-ring { position: absolute; left: -14px; top: -14px; width: ${MARKER_SIZE + 28}px; height: ${MARKER_SIZE + 28}px; border-radius: 50%; border: 4px solid #d32f2f; box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 0 14px 5px rgba(211, 47, 47, .5); box-sizing: border-box; pointer-events: none; animation: floor-map-pulse 1.4s ease-in-out infinite; }
-.floor-map .floor-map-ring-selected { border-width: 3px; border-color: #1976d2; box-shadow: 0 0 0 2px rgba(255, 255, 255, .95); animation: none; }
-.floor-map .floor-map-handle { width: 16px; height: 16px; border-radius: 50%; background: #d32f2f; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); box-sizing: border-box; cursor: grab; }
-.floor-map .floor-map-midpoint { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, .92); border: 2px solid #d32f2f; box-shadow: 0 0 0 1px rgba(0,0,0,.2); box-sizing: border-box; opacity: .8; cursor: copy; }
+.floor-map.leaflet-container {
+  --map-canvas: ${common.white};
+  --map-drawing: ${drawingColor};
+  --map-selection: ${blue[800]};
+  background: var(--map-canvas);
+  font: inherit;
+  border: 1px solid var(--color-divider);
+  box-sizing: border-box;
+}
+.floor-map .leaflet-bar a {
+  color: var(--color-text);
+  background: var(--color-paper);
+  border-color: var(--color-divider);
+}
+.floor-map .leaflet-bar a:hover, .floor-map .leaflet-bar a:focus {
+  color: var(--color-primary);
+  background: var(--color-elevated);
+}
+.floor-map .leaflet-bar a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.floor-map .leaflet-bar a.leaflet-disabled {
+  background: var(--color-elevated);
+  color: var(--color-text-secondary);
+}
+.floor-map .leaflet-tooltip {
+  max-width: min(240px, 70vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--color-paper);
+  color: var(--color-text);
+  border-color: var(--color-divider);
+  box-shadow: var(--color-shadow);
+}
+.floor-map .leaflet-tooltip-top::before { border-top-color: var(--color-paper); }
+.floor-map .leaflet-tooltip-bottom::before { border-bottom-color: var(--color-paper); }
+.floor-map .leaflet-tooltip-left::before { border-left-color: var(--color-paper); }
+.floor-map .leaflet-tooltip-right::before { border-right-color: var(--color-paper); }
+.floor-map .floor-map-marker { width: ${MARKER_SIZE}px; height: ${MARKER_SIZE}px; border-radius: 50%; border: 2px solid var(--map-canvas); box-shadow: var(--color-shadow); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.floor-map .floor-map-ring { position: absolute; left: -14px; top: -14px; width: ${MARKER_SIZE + 28}px; height: ${MARKER_SIZE + 28}px; border-radius: 50%; border: 4px solid var(--map-drawing); box-shadow: 0 0 0 3px var(--map-canvas), 0 0 10px var(--map-drawing); box-sizing: border-box; pointer-events: none; animation: floor-map-pulse 1.4s ease-in-out infinite; }
+.floor-map .floor-map-ring-selected { border-width: 3px; border-color: var(--map-selection); box-shadow: 0 0 0 2px var(--map-canvas); animation: none; }
+.floor-map .floor-map-handle { width: 16px; height: 16px; border-radius: 50%; background: var(--map-drawing); border: 2px solid var(--map-canvas); box-shadow: 0 0 0 1px var(--map-canvas); box-sizing: border-box; cursor: grab; }
+.floor-map .floor-map-midpoint { width: 12px; height: 12px; border-radius: 50%; background: var(--map-canvas); border: 2px solid var(--map-drawing); box-shadow: 0 0 0 1px var(--map-canvas); box-sizing: border-box; opacity: .8; cursor: copy; }
 .floor-map .floor-map-midpoint:hover { opacity: 1; transform: scale(1.25); }
 @media (pointer: coarse) { .floor-map .floor-map-handle { width: 26px; height: 26px; } .floor-map .floor-map-midpoint { width: 22px; height: 22px; } }
 .floor-map .floor-map-clickable { cursor: pointer; }
-.floor-map.leaflet-container { background: #fff; font: inherit; }
 @keyframes floor-map-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .floor-map .floor-map-ring { animation: none; } }
-.floor-map .leaflet-marker-icon:focus-visible { outline: 3px solid #1976d2; outline-offset: 2px; border-radius: 50%; }
+.floor-map .leaflet-marker-icon:focus-visible { outline: 3px solid var(--map-selection); outline-offset: 2px; border-radius: 50%; }
 `;
 
 // Leaflet's own stylesheet is bundled as a plain string (see the css rule in
@@ -126,9 +172,16 @@ const ensureStyles = () => {
   document.head.appendChild(style);
 };
 
+// Leaflet treats a string as HTML. Map labels are names supplied by users.
+const tooltipText = (label: string) => {
+  const span = document.createElement("span");
+  span.textContent = label;
+  return span;
+};
+
 const FloorMap: React.FC<FloorMapProps> = ({
   floorName, fitBox, fitKey, shapes, markers, draftPoints, adjustPoints, adjustKey, onAdjustPoint, onInsertPoint,
-  onRemovePoint, onMapClick, height = 420, label = "Floor map", crosshair,
+  onRemovePoint, onMapClick, height = 420, label = "Floor map", crosshair, zoomAnimation = true,
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const mapRef = React.useRef<L.Map | null>(null);
@@ -163,6 +216,7 @@ const FloorMap: React.FC<FloorMapProps> = ({
       crs: L.CRS.Simple,
       zoomSnap: 0.25,
       zoomDelta: 0.5,
+      zoomAnimation: zoomAnimation && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
       minZoom: -4,
       maxZoom: 4,
       attributionControl: false,
@@ -238,7 +292,7 @@ const FloorMap: React.FC<FloorMapProps> = ({
         interactive: !!shape.onClick || !!shape.label,
         className: shape.onClick ? "floor-map-clickable" : undefined,
       });
-      if (shape.label) polygon.bindTooltip(shape.label, { sticky: true });
+      if (shape.label) polygon.bindTooltip(tooltipText(shape.label), { sticky: true });
       if (shape.onClick) {
         const handler = shape.onClick;
         polygon.on("click", () => handler());
@@ -280,13 +334,21 @@ const FloorMap: React.FC<FloorMapProps> = ({
       // The tool being looked for keeps its name showing, so it is obvious
       // which ringed marker is the one.
       if (item.label) {
-        marker.bindTooltip(item.label, { direction: "top", offset: [0, -MARKER_SIZE / 2 - 8], permanent: !!item.highlighted });
+        marker.bindTooltip(tooltipText(item.label), { direction: "top", offset: [0, -MARKER_SIZE / 2 - 8], permanent: !!item.highlighted });
       }
       if (item.onClick) {
         const handler = item.onClick;
         marker.on("click", () => handler());
+        // Leaflet makes a divIcon focusable but only activates bound popups
+        // on Enter. These markers use application callbacks instead.
+        marker.on("keydown", (event: L.LeafletKeyboardEvent) => {
+          if (event.originalEvent.key !== "Enter" && event.originalEvent.key !== " ") return;
+          L.DomEvent.stop(event.originalEvent);
+          handler();
+        });
       }
       layer.addLayer(marker);
+      if (item.onClick && item.label) marker.getElement()?.setAttribute("aria-label", item.label);
     });
   }, [markers, aspect]);
 
@@ -296,14 +358,14 @@ const FloorMap: React.FC<FloorMapProps> = ({
     layer.clearLayers();
     if (!draftPoints?.length) return;
     const latLngs = draftPoints.map(p => pctToLatLng(aspect, p.x, p.y));
-    if (latLngs.length > 1) layer.addLayer(L.polyline(latLngs, { color: "#d32f2f", weight: 2, interactive: false }));
+    if (latLngs.length > 1) layer.addLayer(L.polyline(latLngs, { color: drawingColor, weight: 2, interactive: false }));
     if (latLngs.length >= 3) {
       layer.addLayer(L.polyline([latLngs[latLngs.length - 1], latLngs[0]], {
-        color: "#d32f2f", weight: 2, dashArray: "6 4", interactive: false,
+        color: drawingColor, weight: 2, dashArray: "6 4", interactive: false,
       }));
     }
     latLngs.forEach(latLng => layer.addLayer(L.circleMarker(latLng, {
-      radius: 5, color: "#fff", weight: 1, fillColor: "#d32f2f", fillOpacity: 1, interactive: false,
+      radius: 5, color: common.white, weight: 1, fillColor: drawingColor, fillOpacity: 1, interactive: false,
     })));
   }, [draftPoints, aspect]);
 
@@ -378,7 +440,7 @@ const FloorMap: React.FC<FloorMapProps> = ({
         // A map needs a definite height; it shrinks on narrow screens
         // instead of overflowing, and the width follows its container.
         height: `min(${height}px, 90vw)`, minHeight: 240, width: "100%", maxWidth: 720,
-        border: "1px solid rgba(0, 0, 0, 0.26)", cursor: (crosshair ?? !!onMapClick) ? "crosshair" : undefined,
+        cursor: (crosshair ?? !!onMapClick) ? "crosshair" : undefined,
       }}
     />
   );

@@ -2,8 +2,7 @@ import * as React from "react";
 
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
-import VisibilityOff from "@mui/icons-material/VisibilityOff";
-import Visibility from "@mui/icons-material/Visibility";
+import PasswordVisibility from "components/Form/inputs/PasswordVisibility";
 import { FormField } from "../FormField";
 import { InputProps } from "./types";
 import { useFormValues } from "../FormContext";
@@ -78,10 +77,7 @@ export const PasswordInput = ({
               input: {
                 endAdornment: (
                   <InputAdornment position="end">
-                    {mask ? 
-                      <Visibility style={{cursor: 'pointer'}} onClick={toggleMask} /> :
-                      <VisibilityOff style={{cursor: 'pointer'}} onClick={toggleMask} />
-                    }
+                    <PasswordVisibility masked={mask} onClick={toggleMask} />
                   </InputAdornment>
                 ),
               },

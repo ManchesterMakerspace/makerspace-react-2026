@@ -197,6 +197,11 @@ describe("markerHtml", () => {
     expect(markerHtml("saw", "#123456", true)).toContain("floor-map-ring");
   });
 
+  it("keeps both pale and saturated calendar swatches legible", () => {
+    expect(markerHtml("saw", "#fbd75b")).toContain("fill:#000");
+    expect(markerHtml("saw", "#dc2127")).toContain("fill:#fff");
+  });
+
   it("uses the default pin for a missing or unknown icon", () => {
     expect(markerHtml(undefined, "#000")).toBe(markerHtml("pin", "#000"));
     expect(markerHtml("rocket", "#000")).toBe(markerHtml("pin", "#000"));
