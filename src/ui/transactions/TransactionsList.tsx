@@ -93,7 +93,7 @@ const adminListTransaction = (params: Record<string, unknown>) =>
 const listTransactions = (params: Record<string, unknown>) =>
   makeRequest<Transaction[]>("GET", "/billing/transactions", params);
 
-const TransactionsTable: React.FC<{ member?: Member }> = ({ member }) => {
+const TransactionsTable: React.FC<{ member?: Member; renewalRevision?: number }> = ({ member, renewalRevision }) => {
   const [selectedId, setSelectedId] = React.useState<string>();
 
   const { initialDiscountId, initialStatus } = useSearchQuery({ 
@@ -124,9 +124,10 @@ const TransactionsTable: React.FC<{ member?: Member }> = ({ member }) => {
     adminListTransaction,
     {
       ...transactionParams,
-      ...member && member.customerId && { customerId: member.customerId }
+      ...member && { memberId: member.id }
     },
-    !isAdmin
+    !isAdmin || (!!member && !member.id),
+    member && JSON.stringify([member.id, member.expirationTime, renewalRevision])
   );
 
   const baseResponse = useReadTransaction(

@@ -36,7 +36,12 @@ const DetailView: React.FC<OwnProps> = ({
   information,
 }) => {
   const resourcesExist = Array.isArray(resources) && !!resources.length;
-  const [activeResource, setActiveResource] = React.useState<Resource>(resourcesExist ? resources[0] : undefined);
+  // Store only the selection. Keeping a previous tab element here freezes
+  // its props when a renewal or fob assignment updates the current member.
+  const [selectedName, setSelectedName] = React.useState(activeResourceName);
+  const activeResource = resourcesExist
+    ? resources.find(item => item.name === selectedName) || resources[0]
+    : undefined;
   const { resource } = useParams();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -50,7 +55,7 @@ const DetailView: React.FC<OwnProps> = ({
     if (resourcesExist) {
       const newResource = resourceLookupName && resources.find(resource => resource.name === resourceLookupName) || resources[0];
       if (newResource) {
-        setActiveResource(newResource);
+        setSelectedName(newResource.name);
         if (resource !== newResource.name) {
           const hasSubpath = resources.some(resource => pathname.endsWith(`/${resource.name}`));
           const newPath = hasSubpath ? pathname.replace(/\/[^\/]*$/, `/${newResource.name}`) : `${pathname}/${newResource.name}`;

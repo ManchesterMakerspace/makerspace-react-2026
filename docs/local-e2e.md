@@ -55,6 +55,16 @@ Screenshots, videos and retry traces are in `tmp/playwright-results`.
 
 ## Consolidated tests and backups
 
+Run `npx playwright test --project=chromium --grep @backup-gift-renewal`
+to exercise gift certificates. The first case renews the seeded Basic Member9
+and checks the same ID in Payment History, Transactions and Audit Log. The
+second creates an individual member without a processor account, reserves a
+gift, imports a test fob and checks the paid balance and open history without
+reloading. Use the disposable setup above. If Renew Membership is missing the
+new reason for an eligible member, verify the served application bundle.
+A previous Sprockets manifest in Rails `public/assets` can take precedence
+over a fresh React build in `app/assets/builds`.
+
 Use the [route map](../tests/e2e/consolidated-routes.json) when changing a portal
 route, its Rails endpoints, or shared behavior. Each map key identifies an active
 `@backup-<key>` case or group and the matching

@@ -8,7 +8,7 @@ import { numberAsCurrency } from "ui/utils/numberAsCurrency";
 import { useCapabilities } from "app/permissions";
 import { ActionButton } from "../common/ButtonRow";
 import useModal from "../hooks/useModal";
-import { getTransactionDescription } from "./utils";
+import { getTransactionDescription, giftStatus, isGift } from "./utils";
 import { DocumentInternalFrame } from "../documents/Document";
 import { buildReceiptUrl } from "../checkout/Receipt";
 
@@ -37,13 +37,13 @@ const ViewTransactionModal: React.FC<OwnProps> = ({ transaction = {} as Transact
           title={getTransactionDescription(transaction)}
         >
           <KeyValueItem label="Transaction ID">
-            <span id="view-transaction-id">{transaction.id}</span>
+            <span id="view-transaction-id" style={{ overflowWrap: 'anywhere' }}>{transaction.id}</span>
           </KeyValueItem>
           {transaction.customerDetails?.id && <KeyValueItem label="Customer ID">
             <span id="view-transaction-customer-id">{transaction.customerDetails.id}</span>
           </KeyValueItem>}
           <KeyValueItem label="Status">
-            <span id="view-transaction-status">{transaction.status}</span>
+            <span id="view-transaction-status">{isGift(transaction) ? giftStatus(transaction) : transaction.status}</span>
           </KeyValueItem>
           {transaction.gatewayRejectionReason && <KeyValueItem label="Gateway Rejection Reason">
             <span id="view-transaction-gateway-rejection-reason">{transaction.gatewayRejectionReason}</span>

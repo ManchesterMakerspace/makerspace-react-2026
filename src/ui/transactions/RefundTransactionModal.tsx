@@ -12,6 +12,7 @@ import { useCapabilities } from "app/permissions";
 import { ActionButton } from "../common/ButtonRow";
 import useModal from "../hooks/useModal";
 import useWriteTransaction from "../hooks/useWriteTransaction";
+import { isGift } from "./utils";
 
 interface OwnProps {
   transaction: Transaction;
@@ -54,6 +55,7 @@ const RefundTransactionModal: React.FC<OwnProps> = ({ transaction = {} as Transa
     call({ id: transaction.id });
   }, [call, transaction]);
 
+  if (isGift(transaction)) return null;
   return (
     <>
       <ActionButton

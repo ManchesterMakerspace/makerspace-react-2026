@@ -1,5 +1,25 @@
 # User experience and visual design standard
 
+## Gift Certificate renewals
+
+Staff open **Renew Membership** from the Members list or profile. For an
+individual membership, **Gift Certificate** follows **Class membership**.
+The required label **Gift Certificate Number or last 5 of transaction ID**
+wraps above the field on small screens. Enter 1–64 letters or digits and
+choose 1, 3, 6 or 12 months. Changing the reason clears the gift field.
+Edit Member and rental renewals do not offer it.
+
+Rails checks the reference across members without regard to case. A five-character
+entry also matches the end of a longer reference, in either order. Distinct
+longer references may share a suffix. A duplicate leaves the dialog open with
+the error beside the reference. Success refreshes the profile. If the first
+fob is outstanding, the portal explains when the paid term starts.
+
+**Payment History** and **Transactions** show the gift term, status and $0.00.
+**View Transaction** shows the prefixed ID. **Held for review** calls for staff
+follow-up. Gifts have no refund action. The download includes each gift and
+adds zero to the payment total. The staff audit entry records the redemption.
+
 ## Checkout Required sheets
 
 Shop details and physical tools on Workshops, and selected shops/tools on Tool

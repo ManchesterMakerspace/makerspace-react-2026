@@ -102,6 +102,10 @@ async function widths(page, label) {
     });
     assert.ok(result.loaded && result.logo >= 88, label + ' logo ' + JSON.stringify(result));
     assert.ok(result.scrollWidth <= width + 1, label + ' at ' + width + ' overflowed to ' + result.scrollWidth);
+    if (label === 'gift') {
+      assert.ok(await page.getByRole('dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1),
+        'Gift renewal overflow at ' + width);
+    }
     if (width === 320 || width === 1280) await page.screenshot({ path: path.join(output, label + '-' + width + '.png') });
   }
 }
@@ -127,6 +131,9 @@ async function checkActiveFobs(context) {
   });
   await page.route('**/api/admin/members/testmember1', r => {
     body = r.request().postDataJSON();
+    if (body.renewalReason === 'gift_certificate') {
+      return r.fulfill({ status: 422, json: { message: 'This gift certificate has already been redeemed.' } });
+    }
     return r.fulfill({ json: member });
   });
   await page.locator('#analytics-tab-fobs').click();
@@ -162,6 +169,27 @@ async function checkActiveFobs(context) {
   await page.locator('#renewal-term').selectOption('1');
   await page.locator('#renewal-form-submit').click();
   await page.getByText('Select a renewal reason.').waitFor();
+  const reasons = page.locator('select[name=renewalReason]');
+  const options = await reasons.locator('option').allTextContents();
+  assert.equal(options[options.indexOf('Class membership') + 1], 'Gift Certificate');
+  await reasons.selectOption('gift_certificate');
+  const ref = page.getByRole('textbox', { name: /Gift Certificate Number or last 5 of transaction ID/ });
+  await reasons.press('Tab');
+  assert.ok(await ref.evaluate(input => input === document.activeElement && input.maxLength === 64));
+  await ref.fill('a-12');
+  await page.locator('#renewal-form-submit').click();
+  await page.getByText(/Enter 1 to 64 letters/).waitFor();
+  assert.equal(body, undefined);
+  await ref.fill('ab123');
+  await page.locator('#renewal-form-submit').click();
+  await page.locator('#giftReference-error').filter({ hasText: 'This gift certificate has already been redeemed.' }).waitFor();
+  await page.locator('#renewal-form-error').waitFor({ state: 'hidden' });
+  assert.equal(body.renewalReasonDescription, 'ab123');
+  assert.equal(await ref.inputValue(), 'ab123');
+  await widths(page, 'gift');
+  await reasons.selectOption('class');
+  await reasons.selectOption('gift_certificate');
+  assert.equal(await ref.inputValue(), '');
   await page.locator('select[name=renewalReason]').selectOption('other');
   await page.locator('textarea[name=renewalReasonDescription]').fill('  example  ');
   await page.locator('#renewal-form-submit').click();
@@ -177,6 +205,7 @@ async function checkActiveFobs(context) {
   await page.goto(origin + '/members/testmember1');
   await page.locator('#member-detail-open-edit-modal').click();
   await page.getByLabel('Expiration Date').fill('2030-01-03');
+  assert.equal(await reasons.locator('option[value=gift_certificate]').count(), 0);
   await page.locator('select[name=renewalReason]').selectOption('complimentary');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('[role=dialog]').waitFor({ state: 'hidden' });
