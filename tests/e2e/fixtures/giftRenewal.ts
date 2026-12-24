@@ -23,13 +23,15 @@ export async function checkGiftRenewal({ page }: { page: Page }) {
   await member.waitForProfile();
 
   await test.step('Redeem an individual gift and reject a duplicate', async () => {
+    const dialog = page.getByRole('dialog', { name: 'Renew Membership' });
     const previous = await member.getExpiration();
     await submitGift(page, reference);
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(dialog).toBeHidden();
     await expect.poll(() => member.getExpiration()).not.toBe(previous);
     await submitGift(page, reference.toUpperCase());
-    await expect(page.locator('#giftReference-error')).toHaveText('This gift certificate has already been redeemed.');
-    await page.keyboard.press('Escape');
+    await expect(dialog.locator('#giftReference-error')).toHaveText('This gift certificate has already been redeemed.');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toBeHidden();
   });
   await test.step('Find the zero-dollar gift in Payment History', async () => {
     await member.clickTab('Payment History');
