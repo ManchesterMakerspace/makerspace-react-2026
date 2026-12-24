@@ -7,6 +7,10 @@ local assets to a disposable browser with intercepted API responses. It blocks
 other origins. It checks System, saved Light and Dark, cross-tab changes,
 tinted pages and dialogs, logo treatment, Help, in-progress TOTP entry,
 enrollment image sizing and route layouts at 320, 600, 899, 900 and 1280 px.
+The Members renewal check also verifies the Gift Certificate option order,
+keyboard focus, duplicate and validation errors, changing reasons, dialog
+width and exclusion from Edit Member. The Playwright `@backup-gift-renewal`
+scenario exercises the live API, duplicate rejection and Payment History.
 Screenshots go to `tmp/appearance-browser`. Windows defaults to headless Edge.
 Use `BROWSER_CHANNEL` to select another installed channel.
 

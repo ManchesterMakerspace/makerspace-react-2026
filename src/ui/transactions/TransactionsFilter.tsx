@@ -17,6 +17,8 @@ import useReadTransaction from "ui/hooks/useReadTransaction";
 import { isApiErrorResponse, listBillingDiscounts } from "makerspace-ts-api-client";
 
 export const transactionStatuses = {
+  redeemed: { label: "Gift Certificate — Redeemed", value: "Redeemed" },
+  held: { label: "Gift Certificate — Held", value: "Held" },
   authorizing: {
     label: "Authorizing",
     value: "Authorizing"

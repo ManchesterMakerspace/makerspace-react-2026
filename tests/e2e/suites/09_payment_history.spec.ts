@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { AuthPage } from '../pages/AuthPage';
 import { MemberPage } from '../pages/MemberPage';
 import { adminMember, basicMember } from '../fixtures/testData';
+import { checkGiftRenewal, checkHeldGift } from '../fixtures/giftRenewal';
+
+test('Admin redeems an individual gift certificate', { tag: '@backup-gift-renewal' }, checkGiftRenewal);
+test('First fob releases a held gift certificate', { tag: '@backup-gift-renewal' }, checkHeldGift);
 
 // ── Payment history ───────────────────────────────────────────────────────────
 //

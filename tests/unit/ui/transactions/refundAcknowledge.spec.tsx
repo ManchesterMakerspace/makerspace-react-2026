@@ -31,6 +31,13 @@ describe('refund acknowledgement', () => {
   };
   const submit = () => document.querySelector<HTMLButtonElement>('#refund-transaction-submit')!;
 
+  it.each([true, false])('hides refunds for gifts (admin %s)', admin => {
+    mockIsAdmin = admin;
+    const gift = { ...transaction, source: 'gift_certificate' };
+    act(() => root.render(<RefundTransactionModal transaction={gift} onSuccess={jest.fn()} />));
+    expect(container.querySelector('#transactions-list-delete')).toBeNull();
+  });
+
   it('keeps the refund button disabled until staff acknowledge the expiration date is not changed', () => {
     open();
     expect(document.body.textContent).toContain('does not change the member');

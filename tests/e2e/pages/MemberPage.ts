@@ -91,11 +91,11 @@ export class MemberPage {
     await this.page.getByRole('checkbox', { name: /verified member/i }).check();
   }
 
-  async submitFobModal(): Promise<void> {
+  async submitFobModal({ reload = true } = {}): Promise<void> {
     const dialog = this.page.getByRole('dialog', { name: 'Register New Fob' });
     await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(dialog).toBeHidden();
-    await this.reloadProfile();
+    if (reload) await this.reloadProfile();
   }
 
   // ── Admin member management ───────────────────────────────────────────────
@@ -107,7 +107,7 @@ export class MemberPage {
   }
 
   async searchMembers(query: string): Promise<void> {
-    const searchBox = this.page.getByRole('textbox', { name: 'Search', exact: true });
+    const searchBox = this.page.getByRole('textbox', { name: /^Search(?:\.\.\.)?$/ });
     // Wait for search input to be enabled — it's disabled while members table loads
     await searchBox.waitFor({ state: 'visible', timeout: 15_000 });
     await expect(searchBox).toBeEnabled();

@@ -2,6 +2,15 @@ import { Transaction } from "makerspace-ts-api-client";
 import { buildTransactionReport, escapeCsvValue, populatedTransactionNumberParams } from "ui/transactions/utils";
 
 describe("transaction CSV reports", () => {
+  it("records gift terms with zero added to the total", () => {
+    const gift = { id: "GIFT-000AB", source: "gift_certificate", months: 3, status: "redeemed",
+      amount: "0.00", createdAt: "2026-12-01T01:00:00Z" } as unknown as Transaction;
+    const report = buildTransactionReport([gift]);
+    expect(report).toContain('"GIFT-000AB"');
+    expect(report).toContain('"0.00","Redeemed","","Gift Certificate — 3 months"');
+    expect(report).not.toContain('NaN');
+  });
+
   it("escapes commas, quotes, and line breaks", () => {
     expect(escapeCsvValue('Acme, "North"\nShop')).toBe('"Acme, ""North""\nShop"');
   });

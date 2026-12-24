@@ -6,6 +6,13 @@
     "activeSpec": "tests/e2e/suites/00_smoke.spec.ts",
     "steps": ["Fetch the signup catalog", "Render the seeded membership options", "Match the server hue and persist the appearance override"]
   },
+  "gift-renewal": {
+    "role": "Admin",
+    "portalPaths": ["/members", "/members/:id", "/members/:id/transactions", "/billing/transactions", "/admin/audit-log"],
+    "apiRoutes": ["GET /api/members", "GET /api/members/:id", "POST /api/admin/members", "PUT /api/admin/members/:id", "GET /api/admin/billing/transactions", "GET /api/admin/audit_logs", "GET /api/admin/audit_logs/filters", "GET /api/admin/cards/new", "POST /api/admin/cards", "GET /api/members/:id/continuous_paid_membership"],
+    "activeSpec": "tests/e2e/suites/09_payment_history.spec.ts",
+    "steps": ["Redeem an individual gift and reject a duplicate", "Find the zero-dollar gift in Payment History", "Verify the same gift in Transactions and Audit Log", "Reserve a gift before the first fob", "Issue the fob and verify one paid term"]
+  },
   "member-payment-history": {
     "role": "Member",
     "portalPaths": ["/members/:id/transactions"],

@@ -3,7 +3,15 @@ import { Status } from "ui/constants";
 import StatusLabel from "ui/common/StatusLabel";
 import { Transaction, TransactionStatusEnum } from "makerspace-ts-api-client";
 
+type GiftRow = { source?: string; months?: number; holdReason?: string };
+export const isGift = (row: Transaction) => (row as GiftRow).source === 'gift_certificate';
+export const giftStatus = (row: Transaction) => String(row.status) === 'redeemed'
+  ? 'Redeemed' : (row as GiftRow).holdReason ? 'Held for review' : 'Held until first fob';
+
 export const renderTransactionStatus = (transaction: Transaction) => {
+  if (isGift(transaction)) {
+    return <StatusLabel label={giftStatus(transaction)} color={String(transaction.status) === 'redeemed' ? Status.Success : Status.Info} />;
+  }
   // Valid status strings are:
   //       authorizing, authorized, gateway_rejected, failed, processor_declined
   //       settled, settlement_failed, submitted_for_settlement, and voided.
@@ -47,6 +55,10 @@ export const renderTransactionStatus = (transaction: Transaction) => {
 }
 
 export const getTransactionDescription = (transaction: Transaction) => {
+  if (isGift(transaction)) {
+    const months = (transaction as GiftRow).months;
+    return `Gift Certificate — ${months} ${months === 1 ? 'month' : 'months'}`;
+  }
   let description = "";
   if (transaction.refundedTransactionId) {
     description +=  "Refund"
@@ -118,9 +130,9 @@ export const buildTransactionReport = (transactions: Transaction[]) => {
       transaction.memberName,
       new Date(transaction.createdAt).toLocaleString(),
       transaction.amount,
-      transaction.status,
+      isGift(transaction) ? giftStatus(transaction) : transaction.status,
       transaction.gatewayRejectionReason,
-      transaction.invoice?.name,
+      isGift(transaction) ? getTransactionDescription(transaction) : transaction.invoice?.name,
       transaction.invoice?.resourceClass,
       ...(numDiscounts ? transaction.discounts.reduce<CsvValue[]>((discountColumns, discount) => {
         return [

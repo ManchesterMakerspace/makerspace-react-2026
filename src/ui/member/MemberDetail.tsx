@@ -145,6 +145,13 @@ const MemberProfile: React.FC = () => {
     data: member = {} as Member
   } = useReadTransaction(getMember, { id: memberId });
 
+  // Another held redemption leaves both the expiration and paid months unchanged.
+  const [renewalRevision, recordRenewal] = React.useReducer(value => value + 1, 0);
+  const onRenew = React.useCallback(() => {
+    recordRenewal();
+    refreshMember();
+  }, [refreshMember]);
+
   const [notification, setNotification] = React.useState<Notification>();
   React.useEffect(() => {
     if (!initRender && isOwnProfile && !memberLoading && member.id) {
@@ -308,7 +315,7 @@ const MemberProfile: React.FC = () => {
             />] : [],
           ...canEditMembers ? [
             <EditMember member={member} key="edit-member" onEdit={refreshMember}/>,
-            <RenewMember member={member} key="renew-member" onRenew={refreshMember}/>,
+            <RenewMember member={member} key="renew-member" onRenew={onRenew}/>,
             <AccessCardForm memberId={memberId} key="card-form"/>,
             <AdminChangePasswordModal member={member} key="change-password"/>,
             <HouseholdModal member={member} key="household" onUpdate={refreshMember}/>,
@@ -473,10 +480,10 @@ const MemberProfile: React.FC = () => {
             displayName: "Reservations",
             content: <MemberReservationsTab member={member} />
           },
-          ...billingEnabled && !!customerId ? [{
+          ...billingEnabled && (!!customerId || (member as Member & { hasGiftRedemptions?: boolean }).hasGiftRedemptions) ? [{
             name: "transactions",
             displayName: "Payment History",
-            content: <TransactionsList member={member} />
+            content: <TransactionsList member={member} renewalRevision={renewalRevision} />
           }] : [],
           ...isOwnProfile ? [{
             name: "volunteer",

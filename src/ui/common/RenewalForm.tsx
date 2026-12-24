@@ -1,6 +1,6 @@
 // @ts-nocheck
 import * as React from "react";
-import { reasonFields, reasonPayload } from "ui/member/renewalReasons";
+import { giftReason, reasonFields, reasonPayload } from "ui/member/renewalReasons";
 import Typography from "@mui/material/Typography";
 import Select from "@mui/material/Select";
 
@@ -28,6 +28,7 @@ export interface SelectOption {
 }
 interface OwnProps {
   membership?: boolean;
+  giftAllowed?: boolean;
   entity: RenewalEntity;
   title: string;
   isOpen: boolean;
@@ -92,7 +93,7 @@ class RenewalForm extends React.Component<OwnProps, {}> {
       errors,
     });
 
-    if (this.props.membership) Object.assign(validatedForm, await reasonPayload(form, true));
+    if (this.props.membership) Object.assign(validatedForm, await reasonPayload(form, true, this.props.giftAllowed));
     return validatedForm as RenewForm;
   }
 
@@ -107,7 +108,13 @@ class RenewalForm extends React.Component<OwnProps, {}> {
         <KeyValueItem label="Expiration" align="left">
           {entity.expiration ? timeToDate(entity.expiration) : "N/A"}
         </KeyValueItem>
-        {this.props.membership && reasonFields(this.state.reason, reason => this.setState({ reason }))}
+        {this.props.membership && reasonFields(this.state.reason, reason => {
+          if (this.state.reason === giftReason) {
+            this.formRef.setValue("giftReference", "");
+            this.formRef.setError("giftReference", undefined);
+          }
+          this.setState({ reason });
+        }, this.props.giftAllowed)}
         <KeyValueItem label="Renewal Term" align="left">
           <Select
             id="renewal-term"

@@ -1,12 +1,14 @@
 import * as React from "react";
 import { memberToRenewal } from "ui/member/utils";
 import RenewalForm, { RenewForm } from "ui/common/RenewalForm";
-import { adminUpdateMember, MemberSummary, Member } from "makerspace-ts-api-client";
+import { adminUpdateMember, isApiErrorResponse, MemberSummary, Member } from "makerspace-ts-api-client";
 import useWriteTransaction from "../hooks/useWriteTransaction";
 import { ActionButton } from "../common/ButtonRow";
 import useModal from "../hooks/useModal";
 import Form from "../common/Form";
 import { useHouseholdSetupToast } from "./householdSetup";
+import { allowsGift, giftReason } from "./renewalReasons";
+import { ToastStatus, useToastContext } from "components/Toast/Toast";
 
 
 const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => void }> = ({ member = {} as MemberSummary, onRenew }) => {
@@ -14,6 +16,7 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
   const formRef = React.useRef<RenewalForm>(null);
 
   const showHouseholdToast = useHouseholdSetupToast();
+  const toast = useToastContext();
   const onSuccess = React.useCallback(({ reset }) => {
     closeModal();
     onRenew();
@@ -23,6 +26,7 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
   const {
     isRequesting: memberRenewing,
     error: renewError,
+    reset,
     call: renew,
   } = useWriteTransaction(adminUpdateMember, onSuccess);
 
@@ -31,8 +35,18 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
 
     if (!form.isValid()) return;
 
-    renew({ id: member.id, body: validUpdate });
-  }, [formRef, renew, member]);
+    const gift = form.getValues().renewalReason === giftReason;
+    const result = await renew({ id: member.id, body: validUpdate });
+    if (!gift) return;
+    if (isApiErrorResponse(result)) {
+      if (result.error?.message?.includes("already been redeemed")) {
+        reset();
+        await form.setError("giftReference", result.error.message);
+      }
+    } else if ((result.data as Member & { fobIssued?: boolean }).fobIssued === false) {
+      toast.create({ status: ToastStatus.Info, message: "Gift certificate redeemed. Membership time is held until the first fob is issued." });
+    }
+  }, [renew, member, reset, toast]);
 
   return (
     <>
@@ -46,6 +60,7 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
       />
       {isOpen && (
         <RenewalForm membership
+          giftAllowed={allowsGift(member)}
           ref={formRef}
           title="Renew Membership"
           entity={memberToRenewal(member)}
