@@ -22,7 +22,7 @@
     "@mui/material": "^9.5.0",
     "@redux-devtools/extension": "^4.0.0",
     "awesome-debounce-promise": "^2.1.0",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "braintree-web": "^3.147.0",
     "firebase": "^12.19.0",
     "leaflet": "^1.9.4",
