@@ -29,6 +29,12 @@ expiration. Paid membership awaiting its start is labeled “Awaiting activation
 other absent expiration dates are “Not set”. Household roles, subscriptions,
 active earned memberships, and prepaid terms are distinguished.
 
+## Member Orientation
+
+Admins set **Member Orientation** in **Portal Settings → Templates**. Clearing the URL restores the server default. Home uses the optional `memberOrientationUrl` from `GET /api/home`. With no URL the original welcome text remains.
+
+Successful signup (including choosing no membership) marks the navigation to Welcome so “in-person orientation” is linked. Login, refresh and history navigation do not qualify as signup. On return visits only members awaiting activation (`paidPendingStart`) see the link, either in the Welcome paragraph or as **Member Orientation** beside the tour link on ordinary Home.
+
 ## Data and actions
 
 **Virtual makerspace tour** opens the public `/tour` page. The link appears to

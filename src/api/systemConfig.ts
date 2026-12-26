@@ -100,6 +100,7 @@ export interface ReminderSettings {
 }
 
 export interface SystemConfigData {
+  member_orientation_url?: string | null;
   checkout?: { checkout_expiration_notice_days: number; can_manage: boolean };
   flags: {
     slack_sync_enabled: boolean;

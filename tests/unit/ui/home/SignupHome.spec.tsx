@@ -38,7 +38,7 @@ jest.mock("pages/registration/MembershipOptions/MembershipSelectForm", () => ({ 
 } }));
 
 import { SignUpWorkflow } from "pages/registration/SignUpWorkflow/SignUpWorkflow";
-const Location = () => { const location = useLocation(); return <span data-location>{location.pathname + location.search}</span>; };
+const Location = () => { const location = useLocation(); return <span data-location data-completed={location.state?.signupCompleted}>{location.pathname + location.search}</span>; };
 
 describe("signup completion destination", () => {
   let root: Root;
@@ -64,6 +64,7 @@ describe("signup completion destination", () => {
     await act(async () => button("Review payment").click());
     await act(async () => paymentSuccess({ response: { data: { invoice: { id: "receipt" } } } }));
     expect(container.querySelector("[data-location]")?.textContent).toBe("/home?newMember=true");
+    expect(container.querySelector("[data-location]")?.getAttribute("data-completed")).toBe("true");
     expect(toast).toHaveBeenCalled();
   });
 
@@ -72,6 +73,7 @@ describe("signup completion destination", () => {
     await act(async () => button("Sign agreement").click());
     await act(async () => button("No membership").click());
     expect(container.querySelector("[data-location]")?.textContent).toBe("/home?newMember=true");
+    expect(container.querySelector("[data-location]")?.getAttribute("data-completed")).toBe("true");
   });
 
   it("retains the profile destination for an existing member changing membership", async () => {

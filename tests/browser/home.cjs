@@ -59,6 +59,7 @@ async function mockApi(page, options = {}) {
       homeLoads++;
       body = {
         member: sessionMember,
+        memberOrientationUrl: options.memberOrientationUrl,
         slack: { accepted: !!options.acceptedSlack, newMembersChannelUrl: options.acceptedSlack ? 'https://slack.com/app_redirect?team=T1&channel=new_members' : null },
         availableCheckouts: requested ? [] : [{ id: toolId, name: 'Orientation', shopName: 'Facilities', requestorAnnotation: 'Bring your photo ID. Meet the team near the front door.\nAllow enough time for your in-person orientation and access card.' }],
         availableVolunteerOpportunities: (options.opportunities || []).filter(item => !claimedOpportunities.has(`${item.kind}-${item.id}`)),
@@ -177,8 +178,13 @@ async function mockApi(page, options = {}) {
       const page = await browser.newPage({ viewport: { width, height: 1000 } });
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await mockApi(page, { member: { status: 'pending', expirationTime: null } });
+      const orientation = 'https://example.org/start';
+      await mockApi(page, { member: { status: 'pending', expirationTime: null, paidPendingStart: true }, memberOrientationUrl: orientation });
       await page.goto(`${base}/home?newMember=true`);
+      const link = page.getByRole('link', { name: 'in-person orientation', exact: true });
+      assert.equal(await link.getAttribute('href'), orientation);
+      await link.focus();
+      assert(await link.evaluate(element => element === document.activeElement));
       await page.getByRole('heading', { name: 'Welcome!', exact: true }).waitFor();
       await page.getByRole('link', { name: 'Request Safety Checkout for Orientation' }).waitFor();
       await page.getByRole('button', { name: 'Pay invoice Orientation membership dues' }).waitFor();

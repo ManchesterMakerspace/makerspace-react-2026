@@ -5,13 +5,20 @@ import { MemoryRouter } from 'react-router-dom';
 jest.mock('app/permissions', () => ({ useCapabilities: () => ({ canViewPortalSettings: true }) }));
 jest.mock('api/systemConfig', () => ({
   getSystemConfigs: jest.fn(),
+  getExternalTemplates: jest.fn(async () => ({ data: { templates: [] } })),
   updateSystemSetting: jest.fn(),
   updateSystemFlag: jest.fn(),
   getBraintreeDiscounts: jest.fn(),
   runSystemJob: jest.fn(),
 }));
 import { getSystemConfigs, updateSystemSetting, updateSystemFlag, getBraintreeDiscounts } from 'api/systemConfig';
-import MemberPortalSettings, { validateReminderDays } from 'ui/admin/MemberPortalSettings';
+import MemberPortalSettings, { validateOrientationUrl, validateReminderDays } from 'ui/admin/MemberPortalSettings';
+
+it('allows clearing orientation or saving a web address without credentials', () => {
+  ['', ' https://example.org/register?a=1&b=2 '].forEach(url => expect(validateOrientationUrl(url)).toBe(''));
+  ['/relative', 'javascript:alert(1)', 'https://user@example.org', 'http://a|b'].forEach(url =>
+    expect(validateOrientationUrl(url)).not.toBe(''));
+});
 
 describe('validateReminderDays', () => {
   it('accepts whole numbers from 1 to 14 only', () => {
@@ -35,6 +42,7 @@ describe('member reminder settings on the Jobs tab', () => {
     jest.clearAllMocks(); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
     (getSystemConfigs as jest.Mock).mockResolvedValue({
       data: {
+        member_orientation_url: 'https://example.org/override',
         jobs: [{ key: 'member_reminders', task: 'member_reminders', last_run_at: null, last_run_status: null }],
         flags: { fob_reminder_enabled: false, signup_reminder_enabled: true },
         slack: { channel_cache: {} },
@@ -49,6 +57,17 @@ describe('member reminder settings on the Jobs tab', () => {
     await act(async () => document.getElementById('settings-tab-jobs')!.click());
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  it('shows the effective environment URL after clearing the orientation setting', async () => {
+    await act(async () => document.getElementById('settings-tab-templates')!.click());
+    expect(host.textContent).toContain('https://example.org/override');
+    await act(async () => buttonFor('Edit', 'member orientation').click());
+    await fill('');
+    (updateSystemSetting as jest.Mock).mockResolvedValue({ data: { value: 'https://example.org/default' } });
+    await act(async () => buttonFor('Save', 'member orientation').click());
+    expect(updateSystemSetting).toHaveBeenCalledWith({ key: 'member_orientation_url', value: '' });
+    expect(host.textContent).toContain('https://example.org/default');
+  });
 
   it('shows both reminders, their on/off state and their days, and names the job', () => {
     expect(host.textContent).toContain('Key fob reminder');
