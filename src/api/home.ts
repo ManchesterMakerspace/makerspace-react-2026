@@ -22,6 +22,7 @@ export interface HomeVolunteerOpportunity {
 
 export interface HomeData {
   member: HomeMember;
+  memberOrientationUrl?: string | null;
   slack: { accepted: boolean; newMembersChannelUrl: string | null };
   availableVolunteerOpportunities: HomeVolunteerOpportunity[];
   availableCheckouts: Array<{

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { getHome } from "api/home";
 import { claimVolunteerTask, checkinVolunteerEvent } from "api/volunteer";
 import { listInvoices } from "makerspace-ts-api-client";
@@ -52,6 +52,36 @@ describe("Home page", () => {
   afterEach(() => { act(() => root.unmount()); container.remove(); });
   const render = async (path = "/home") => act(async () => root.render(<MemoryRouter initialEntries={[path]}><HomePage /><Location /></MemoryRouter>));
   const button = (text: string) => Array.from(container.querySelectorAll("button")).find(node => node.textContent === text)!;
+
+  it("links orientation for an unpaid signup but not a later login at the same URL", async () => {
+    const Arrival = () => {
+      const navigate = useNavigate();
+      return <>
+        <button onClick={() => navigate("/home?newMember=true", { state: { signupCompleted: true } })}>Finish</button>
+        <button onClick={() => navigate("/home?newMember=true")}>Login</button>
+        <HomePage />
+      </>;
+    };
+    homeState.data.memberOrientationUrl = "https://example.org/start";
+    await act(async () => root.render(<MemoryRouter><Arrival /></MemoryRouter>));
+    await act(async () => button("Finish").click());
+    expect(container.querySelector('a[href="https://example.org/start"]')?.textContent).toBe("in-person orientation");
+    await act(async () => button("Login").click());
+    expect(container.querySelector('a[href="https://example.org/start"]')).toBeNull();
+  });
+
+  it.each(["/home", "/home?newMember=true"])("shows orientation only while awaiting activation on return to %s", async path => {
+    homeState.data.memberOrientationUrl = "https://example.org/start";
+    await render(path);
+    const links = () => container.querySelectorAll('a[href="https://example.org/start"]');
+    expect(links()).toHaveLength(0);
+    homeState.data.member.paidPendingStart = true;
+    await render(path);
+    expect(links()).toHaveLength(1);
+    homeState.data.memberOrientationUrl = null;
+    await render(path);
+    expect(links()).toHaveLength(0);
+  });
 
   it("renders welcome, Slack guidance, inline annotations and invoices in order", async () => {
     await render("/home?newMember=true");

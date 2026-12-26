@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { buildNewMemberHomeRoute } from "ui/member/utils";
 import * as React from "react";
 import { useNavigate } from 'react-router-dom';
 
@@ -76,7 +77,7 @@ export const ReviewStep: React.FC<Props & { children?: React.ReactNode }> = ({ c
       )
     });
 
-    navigate(url);
+    navigate(url, url === buildNewMemberHomeRoute() ? { state: { signupCompleted: true } } : undefined);
   }, [create, completionDestination, navigate]);
 
   const { call, isRequesting: submitting, error: paymentError, } = useWriteTransaction(createTransaction, onSuccess);

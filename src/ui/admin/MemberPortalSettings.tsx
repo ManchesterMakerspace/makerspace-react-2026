@@ -3,6 +3,7 @@ import TicketLimitSetting from "ui/fixTickets/TicketLimitSetting";
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Box,
   Typography,
   Grid,
   Card,
@@ -151,7 +152,17 @@ export const DEFAULT_IDLE_TIMEOUT_MINUTES = '30';
 export const MAX_REMINDER_DAYS = 14;
 export const DEFAULT_REMINDER_DAYS = '7';
 
-// Matches the server: a whole number from 1 to 14, so the second reminder stays inside the 30 day cutoff.
+export const validateOrientationUrl = (value: string) => {
+  const url = value.trim();
+  if (!url) return '';
+  try {
+    const parsed = new URL(url);
+    if (/^https?:\/\/[^/]/i.test(url) && !/[\s<>|\\]/.test(url) && !parsed.username && !parsed.password) return '';
+  } catch { /* Show the inline validation message below. */ }
+  return 'Enter an HTTP or HTTPS URL without credentials, or clear the field.';
+};
+
+// Reminder days keep the second reminder inside the 30 day cutoff.
 export const validateReminderDays = (value: string) =>
   /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_REMINDER_DAYS
     ? '' : `Enter a whole number from 1 to ${MAX_REMINDER_DAYS}.`;
@@ -1400,10 +1411,12 @@ const MemberPortalSettings: React.FC = () => {
   const handleSettingSave = React.useCallback(async (key: string, value: string) => {
     setSavingKey(key);
     try {
-      const { error: err } = await updateSystemSetting({ key, value });
+      const { data, error: err } = await updateSystemSetting({ key, value });
       if (err) throw new Error(err.message || 'Unable to save. Please try again.');
       if (config) {
-        if (key.startsWith('slack_channel') || key === 'volunteer_pending_slack_channel') {
+        if (key === 'member_orientation_url') {
+          setConfig({ ...config, member_orientation_url: data.value || null });
+        } else if (key.startsWith('slack_channel') || key === 'volunteer_pending_slack_channel') {
           setConfig({ ...config, slack: { ...config.slack, [key]: value } });
         } else if (key.startsWith('volunteer_') || key === 'ticket_bounty_max_credit') {
           setConfig({ ...config, volunteer: { ...config.volunteer, [key]: value } });
@@ -1512,7 +1525,15 @@ const MemberPortalSettings: React.FC = () => {
         )}
         {activeTab === 'security' && <><TicketLimitSetting /><SecurityTab /></>}
         {activeTab === 'stations' && canViewPortalSettings && <WelcomePiStations />}
-        {activeTab === 'templates' && canViewPortalSettings && <TemplatesTab />}
+        {activeTab === 'templates' && canViewPortalSettings && <>
+          <Box sx={{ overflowWrap: 'anywhere' }}>
+            <SettingRow label="Member Orientation" settingKey="member_orientation_url"
+              description="URL for signup, Home and orientation messages. Clear to restore the environment default."
+              value={config.member_orientation_url || ''} validate={validateOrientationUrl}
+              onSave={handleSettingSave} saving={savingKey === 'member_orientation_url'} />
+          </Box>
+          <TemplatesTab />
+        </>}
         {activeTab === 'jobs' && (
           <JobsTab
             config={config}

@@ -1,3 +1,4 @@
+import { buildNewMemberHomeRoute } from "ui/member/utils";
 import * as React from "react";
 import { useNavigate } from 'react-router-dom';
 import Typography from "@mui/material/Typography";
@@ -39,7 +40,7 @@ export const MembershipSelectStep: React.FC<Props & { children?: React.ReactNode
         )
       });
 
-      navigate(completionDestination);
+      navigate(completionDestination, completionDestination === buildNewMemberHomeRoute() ? { state: { signupCompleted: true } } : undefined);
       return;
     };
     return true;

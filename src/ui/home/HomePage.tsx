@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link as RouterLink, useLocation } from "react-router-dom";
+import { Link as RouterLink, useLocation, useNavigationType } from "react-router-dom";
 import { Alert, Box, Button, CircularProgress, Link, List, ListItem, Paper, Stack, Typography } from "@mui/material";
 import { getHome, HomeMember } from "api/home";
 import { Routing } from "app/constants";
@@ -38,11 +38,16 @@ export const MembershipSummary: React.FC<{ member: HomeMember }> = ({ member }) 
 
 const HomePage: React.FC = () => {
   const { currentUser } = useAuthState();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
+  const navigation = useNavigationType();
   const welcome = new URLSearchParams(search).get("newMember") === "true";
   const [volunteerNotice, setVolunteerNotice] = React.useState("");
   const [paidNotice, setPaidNotice] = React.useState(false);
   const { data, isRequesting, error, refresh } = useReadTransaction(getHome, {}, false, "member-home", true, true);
+  // Pending logins reuse Welcome. Only a fresh signup push bypasses the activation check.
+  const completedSignup = welcome && navigation === "PUSH" && state?.signupCompleted === true;
+  const orientationUrl = !isRequesting && !error && (completedSignup || data?.member.paidPendingStart)
+    ? data?.memberOrientationUrl : null;
   const slack = !isRequesting && !error ? data?.slack : undefined;
 
   return <Stack component="section" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
@@ -55,12 +60,16 @@ const HomePage: React.FC = () => {
         {welcome ? "Welcome!" : "Your membership"}
       </Typography>
       {welcome && <Typography component="p" sx={{ mb: 2 }}>
-        Thank you for joining the Makerspace, you will receive several email messages with your onboarding documents and an invitation to our Google Drive and Slack workspace. Next step as a new member is to complete your in-person orientation and receive your access card.
+        Thank you for joining the Makerspace, you will receive several email messages with your onboarding documents and an invitation to our Google Drive and Slack workspace. Next step as a new member is to complete your {orientationUrl
+          ? <Link href={orientationUrl} target="_blank" rel="noopener noreferrer">in-person orientation</Link>
+          : "in-person orientation"} and receive your access card.
       </Typography>}
       {isRequesting ? <CircularProgress aria-label="Loading member home" /> : error ?
         <Alert severity="error" action={<Button color="inherit" onClick={refresh}>Retry</Button>}>{error}</Alert>
         : data && !welcome && <MembershipSummary member={data.member} />}
       <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 1 }}>
+        {!welcome && orientationUrl &&
+          <Link href={orientationUrl} target="_blank" rel="noopener noreferrer">Member Orientation</Link>}
         {slack && (!slack.accepted ? <Typography component="p">
           Please accept your Slack Invite (check your email), to communicate with the team and your fellow members
         </Typography> : slack.newMembersChannelUrl ?

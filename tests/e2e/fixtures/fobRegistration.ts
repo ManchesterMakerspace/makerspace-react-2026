@@ -55,10 +55,17 @@ export async function registerMemberFromHome(page: Page, newMember: TestMember):
 
   // ── Step 5: Review / Auth ──
   await page.getByRole('checkbox', { name: 'I agree' }).check();
+  const homeResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/home');
   await page.getByRole('button', { name: 'Submit Payment' }).click();
 
   await expect(page).toHaveURL(url => url.pathname === '/home' && url.search === '?newMember=true');
   await expect(page.getByRole('heading', { name: 'Welcome!', exact: true })).toBeVisible();
+  await test.step('Check the configured orientation link on welcome Home', async () => {
+    const { memberOrientationUrl } = await (await homeResponse).json();
+    const link = page.getByRole('link', { name: 'in-person orientation', exact: true });
+    if (memberOrientationUrl) await expect(link).toHaveAttribute('href', memberOrientationUrl);
+    else await expect(link).toHaveCount(0);
+  });
   await test.step('Check the virtual tour link on welcome Home', async () => {
     await expect(page.getByRole('link', { name: 'Virtual makerspace tour' })).toHaveAttribute('href', '/tour');
   });
