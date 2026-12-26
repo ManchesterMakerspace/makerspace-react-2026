@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { saveAndroidGiftPdf } from 'native/giftPdf';
+
 export interface GiftPrice {
   months: number;
   amountCents: number;
@@ -131,11 +134,15 @@ export const denyRefund = (id: number, reason: string) =>
 
 export async function downloadGift(id: number) {
   const response = await request(memberPath + '/' + id + '/pdf');
-  if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) throw new GiftError(502);
-  const url = URL.createObjectURL(await response.blob());
+  if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/pdf') throw new GiftError(502);
+  const pdf = await response.blob();
+  const filename = 'gift-' + id + '.pdf';
+  if (Capacitor.getPlatform() === 'android') return saveAndroidGiftPdf(filename, pdf);
+
+  const url = URL.createObjectURL(pdf);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'gift-' + id + '.pdf';
+  link.download = filename;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
