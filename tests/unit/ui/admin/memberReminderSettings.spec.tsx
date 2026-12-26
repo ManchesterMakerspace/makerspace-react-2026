@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 jest.mock('app/permissions', () => ({ useCapabilities: () => ({ canViewPortalSettings: true }) }));
+jest.mock('api/fixTickets', () => ({ fixRequest: async () => ({ security: { ticket_open_limit: 10 } }) }));
 jest.mock('api/systemConfig', () => ({
   getSystemConfigs: jest.fn(),
   getExternalTemplates: jest.fn(async () => ({ data: { templates: [] } })),
@@ -12,7 +13,12 @@ jest.mock('api/systemConfig', () => ({
   runSystemJob: jest.fn(),
 }));
 import { getSystemConfigs, updateSystemSetting, updateSystemFlag, getBraintreeDiscounts } from 'api/systemConfig';
-import MemberPortalSettings, { validateOrientationUrl, validateReminderDays } from 'ui/admin/MemberPortalSettings';
+import MemberPortalSettings, { validateGiftAuthorizer, validateOrientationUrl, validateReminderDays } from 'ui/admin/MemberPortalSettings';
+
+it('limits the authorizer to a printable line that fits the PDF', () => {
+  ['', 'Treasurer — José', 'A'.repeat(80)].forEach(value => expect(validateGiftAuthorizer(value)).toBe(''));
+  ['A'.repeat(81), 'Two\nLines', 'Unsupported ✓'].forEach(value => expect(validateGiftAuthorizer(value)).not.toBe(''));
+});
 
 it('allows clearing orientation or saving a web address without credentials', () => {
   ['', ' https://example.org/register?a=1&b=2 '].forEach(url => expect(validateOrientationUrl(url)).toBe(''));
@@ -28,7 +34,7 @@ describe('validateReminderDays', () => {
   });
 });
 
-describe('member reminder settings on the Jobs tab', () => {
+describe('Member Portal Settings', () => {
   let root: Root; let host: HTMLDivElement;
   const field = () => document.querySelector('input:not([type="checkbox"]):not([aria-hidden="true"])') as HTMLInputElement;
   const buttonFor = (prefix: string, label: string) => Array.from(document.querySelectorAll(`button[aria-label^="${prefix}"]`))
@@ -57,6 +63,58 @@ describe('member reminder settings on the Jobs tab', () => {
     await act(async () => document.getElementById('settings-tab-jobs')!.click());
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  it('waits for verified settings after a load error before offering the switches', async () => {
+    (getSystemConfigs as jest.Mock).mockResolvedValueOnce({ error: 'Unavailable' });
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const notice = host.querySelector('[role="alert"]')!;
+    expect(notice.textContent).toContain('Failed to load security settings.');
+    expect(host.textContent).not.toContain('Gift Certificate Purchase Enabled');
+    (getSystemConfigs as jest.Mock).mockResolvedValueOnce({ data: { flags: { gift_certificate_purchase_enabled: true } } });
+    await act(async () => notice.querySelector('button')!.click());
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Purchase Enabled"]')!.checked).toBe(true);
+  });
+
+  it('defaults gift switches off and changes each independently only after a successful save', async () => {
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const toggle = (action: string) =>
+      host.querySelector<HTMLInputElement>(`input[aria-label="Gift Certificate ${action} Enabled"]`)!;
+    const purchase = toggle('Purchase');
+    const redemption = toggle('Redemption');
+    expect(purchase.checked).toBe(false);
+    expect(redemption.checked).toBe(false);
+    (updateSystemFlag as jest.Mock).mockResolvedValue({ data: {} });
+    await act(async () => purchase.click());
+    expect(updateSystemFlag).toHaveBeenLastCalledWith('gift_certificate_purchase_enabled', true);
+    expect(purchase.checked).toBe(true);
+    expect(redemption.checked).toBe(false);
+    (updateSystemFlag as jest.Mock).mockResolvedValueOnce({ error: 'Forbidden' });
+    await act(async () => redemption.click());
+    expect(host.textContent).toContain('Failed to save setting.');
+    expect(redemption.checked).toBe(false);
+    await act(async () => redemption.click());
+    expect(updateSystemFlag).toHaveBeenLastCalledWith('gift_certificate_redemption_enabled', true);
+    expect(redemption.checked).toBe(true);
+    await act(async () => purchase.click());
+    expect(updateSystemFlag).toHaveBeenLastCalledWith('gift_certificate_purchase_enabled', false);
+    expect(purchase.checked).toBe(false);
+    expect(redemption.checked).toBe(true);
+  });
+
+  it('saves and clears the certificate authorizer under Templates', async () => {
+    await act(async () => document.getElementById('settings-tab-templates')!.click());
+    for (const value of ['Gift desk', '']) {
+      await act(async () => buttonFor('Edit', 'authorized by').click());
+      await fill('A'.repeat(81));
+      expect(buttonFor('Save', 'authorized by').disabled).toBe(true);
+      await fill(value);
+      const effective = value || 'Manchester Makerspace';
+      (updateSystemSetting as jest.Mock).mockResolvedValue({ data: { value: effective } });
+      await act(async () => buttonFor('Save', 'authorized by').click());
+      expect(updateSystemSetting).toHaveBeenLastCalledWith({ key: 'gift_certificate_authorized_by', value });
+      expect(host.textContent).toContain(effective);
+    }
+  });
 
   it('shows the effective environment URL after clearing the orientation setting', async () => {
     await act(async () => document.getElementById('settings-tab-templates')!.click());

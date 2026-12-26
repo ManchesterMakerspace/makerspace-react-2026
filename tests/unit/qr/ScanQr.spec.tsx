@@ -24,6 +24,7 @@ jest.mock('app/scanLinks', () => ({ resolveScanLink: jest.fn() }));
 import ScanQr, { QrController } from 'ui/qr/ScanQr';
 import { startQrCamera } from 'ui/qr/camera';
 import { resolveScanLink } from 'app/scanLinks';
+import { clearGift, scannedGift } from 'app/giftScan';
 import { closeTopmostDialog } from '../../../src/native/backButton';
 
 describe('QR interaction', () => {
@@ -48,6 +49,15 @@ describe('QR interaction', () => {
     (resolveScanLink as jest.Mock).mockResolvedValue({ kind: 'external', url: 'https://example.org/' });
     await start(); await act(async () => mockRead('external'));
     expect(document.body.textContent).toContain('Open in browser'); expect(mockNavigate).not.toHaveBeenCalled();
+  });
+  it('keeps the code from a portal gift QR out of navigation, resolution and external prompts', async () => {
+    await start();
+    await act(async () => mockRead('https://members.example.org/signup#gift=00000000000018'));
+    expect(mockNavigate).toHaveBeenCalledWith('/signup', { state: { giftScan: true } });
+    expect(resolveScanLink).not.toHaveBeenCalled();
+    expect(scannedGift()).toBe('00000000000018');
+    expect(document.body.textContent).not.toContain('00000000000018');
+    clearGift();
   });
   it.each(['cancel', 'back', 'route', 'logout', 'background'])('cancels pending resolution on %s', async reason => {
     let finish: (value: any) => void;

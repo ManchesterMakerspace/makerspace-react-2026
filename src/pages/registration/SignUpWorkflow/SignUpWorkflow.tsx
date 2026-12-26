@@ -10,7 +10,13 @@
 // New signup completion goes to Home; existing membership changes return to the profile.
 
 import * as React from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { Alert, FormControlLabel, LinearProgress, Paper, Radio, RadioGroup } from '@mui/material';
+import { useSignupGifts } from 'ui/gifts/hooks';
+import { useCapabilities } from 'app/permissions';
+import { clearGift, scannedGift } from 'app/giftScan';
+import { creditMessage, RedemptionPanel } from 'ui/gifts/RedeemGift';
+import { allowsGift } from 'ui/member/renewalReasons';
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Stepper from "@mui/material/Stepper";
@@ -97,26 +103,31 @@ const SignUpWorkflowContent: React.FC = () => {
     householdInvite: "householdInvite"
   });
   const invitedToHousehold = !!householdInvite;
+  const gifts = useSignupGifts(useCapabilities().canManageBilling);
+  const hasScan = scannedGift() !== undefined && !invitedToHousehold;
+  const [giftSelected, setGiftSelected] = React.useState(hasScan);
+  const offerGift = !invitedToHousehold && gifts.data && allowsGift(currentUser);
+  const useGift = offerGift && giftSelected;
   const completionDestination = invitedToHousehold
     ? Routing.HouseholdJoin
     : isNewMember ? buildNewMemberHomeRoute() : buildProfileRouting(currentUser.id);
 
   const skipPaymentSteps = invoiceOptionIdParam === noneInvoiceOption.id;
-  const steps = getSteps(!skipPaymentSteps, invitedToHousehold);
+  const steps = getSteps(!skipPaymentSteps && !useGift, invitedToHousehold);
   const stepOrder = steps.map(step => step.component);
 
   const determineStartStep = React.useCallback((): number => {
     if (currentUser?.id) {
       const { memberContractOnFile } = currentUser
       if (!memberContractOnFile) return stepOrder.indexOf(AgreementStep);
-      if (!invoiceOptionIdParam) return stepOrder.indexOf(MembershipSelectStep);
+      if (hasScan || !invoiceOptionIdParam) return stepOrder.indexOf(MembershipSelectStep);
       if (!paymentMethodIdParam) return stepOrder.indexOf(PaymentStep);
 
       return stepOrder.indexOf(ReviewStep);
     }
 
     return 0;
-  }, [currentUser, invoiceOptionIdParam, paymentMethodIdParam, stepOrder]);
+  }, [currentUser, hasScan, invoiceOptionIdParam, paymentMethodIdParam, stepOrder]);
 
   const [activeStep, setActiveStep] = React.useState(determineStartStep());
 
@@ -129,6 +140,10 @@ const SignUpWorkflowContent: React.FC = () => {
   const navigate = useNavigate();
   const { create } = useToastContext();
   React.useEffect(() => {
+    if (hasScan && currentUser.id && (currentUser.subscriptionId || ['activeMember', 'inactive'].includes(currentUser.status))) {
+      navigate(Routing.GiftCertificates, { replace: true });
+      return;
+    }
     if (authLoadingOnMount && currentUser?.id) {
       const { subscriptionId } = currentUser;
       const url = completionDestination;
@@ -155,7 +170,7 @@ const SignUpWorkflowContent: React.FC = () => {
         setActiveStep(determineStartStep());
       }
     }
-  }, [currentUser, determineStartStep, isNewMember]);
+  }, [currentUser, determineStartStep, isNewMember, hasScan]);
 
   const onNext = React.useCallback(async (allowLeave: BeforeLeave) => {
     if (allowLeave && !(await allowLeave())) {
@@ -179,8 +194,15 @@ const SignUpWorkflowContent: React.FC = () => {
   }
 
   const { component: Component } = currentStep;
+  const membership = Component === MembershipSelectStep;
+  const enteringGift = membership && useGift;
+  const cancelGift = () => {
+    clearGift();
+    setGiftSelected(false);
+  };
 
   if (currentUser.signupSourcePromptPending) return <ProviderSourcePrompt />;
+  if (hasScan && gifts.data === undefined && !gifts.failed) return <LinearProgress aria-label="Checking gift options" />;
 
   const disableBack = invitedToHousehold || activeStep <= stepOrder.indexOf(MembershipSelectStep);
   const nextLabel = activeStep === stepOrder.indexOf(ReviewStep) ? "Submit Payment" :
@@ -212,11 +234,39 @@ const SignUpWorkflowContent: React.FC = () => {
             </Grid>
 
             <Grid size={{ xs: 12, md: 10 }}>
-              <Component><NestedLeave/></Component>
+              {hasScan && gifts.failed && <Alert severity="error" action={<Button onClick={gifts.refresh}>Retry</Button>}>
+                Could not load gift options. Retry before choosing a payment.
+              </Alert>}
+              {hasScan && gifts.data === false && <Alert severity="warning">
+                Gift certificates are unavailable. Contact staff for assistance.
+                <Button onClick={cancelGift}>Cancel gift</Button>
+              </Alert>}
+              {hasScan && offerGift && Component === MemberInfoStep && <Alert severity="info" sx={{ mb: 2 }}>
+                Gift Certificate selected. Create an account or{' '}
+                <RouterLink to="/login?redirect=%2Fsignup">sign in</RouterLink> to redeem.
+                If you leave this page, scan again or enter the printed code.
+                <Button onClick={cancelGift}>Cancel gift</Button>
+              </Alert>}
+              {membership && offerGift && <RadioGroup row aria-label="Membership payment"
+                value={enteringGift ? 'gift' : 'plans'} onChange={e => {
+                  if (e.target.value === 'gift') setGiftSelected(true);
+                  else cancelGift();
+                }}>
+                <FormControlLabel value="plans" control={<Radio />} label="Membership options" />
+                <FormControlLabel value="gift" control={<Radio />} label="Gift Certificate" />
+              </RadioGroup>}
+              {enteringGift ? <Paper sx={{ p: 2 }}>
+                <RedemptionPanel memberId={currentUser.id} name={`${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`}
+                  onCancel={cancelGift} onRedeemed={gift => {
+                    clearGift();
+                    create({ status: ToastStatus.Info, message: creditMessage(gift) });
+                    navigate(completionDestination, { replace: true, state: { signupCompleted: true } });
+                  }} />
+              </Paper> : <Component><NestedLeave/></Component>}
             </Grid>
 
 
-            <Grid size={{ xs: 12, md: 10 }}>
+            {!enteringGift && <Grid size={{ xs: 12, md: 10 }}>
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 justifyContent="flex-end"
@@ -244,7 +294,7 @@ const SignUpWorkflowContent: React.FC = () => {
                   </Button>
                 )}
               </Stack>
-            </Grid>
+            </Grid>}
           </Grid>
         )}
       </SignUpContextProvider>

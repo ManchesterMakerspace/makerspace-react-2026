@@ -1,5 +1,20 @@
 # Browser checks
 
+## Gift certificates
+
+After `yarn build`, run `node tests/browser/gift-certificates.cjs`. The
+production bundle runs with intercepted APIs and synthetic codes in
+headless Edge on Windows or Chromium elsewhere. The test covers mobile
+and desktop layout, keyboard confirmation, same-tab rescans, signup,
+account changes, self-service and staff claims, held credits,
+purchase and settlement states, download, refund decisions, the admin
+certificate authorizer and both Security → Maintenance switches. It checks
+paused signup and continued access to existing purchases while sales are off.
+Screenshots go to `tmp/gift-browser`.
+No real PDF, payment or live Rails session is used. Run the separate
+[Rails-backed cases](../../docs/local-e2e.md#consolidated-tests-and-backups)
+for integrated coverage.
+
 ## Appearance and responsive layout
 
 After `yarn build`, run `node tests/browser/appearance.cjs`. The test serves

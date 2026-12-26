@@ -9,11 +9,20 @@ import Form from "../common/Form";
 import { useHouseholdSetupToast } from "./householdSetup";
 import { allowsGift, giftReason } from "./renewalReasons";
 import { ToastStatus, useToastContext } from "components/Toast/Toast";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { useGiftFeature } from "ui/gifts/hooks";
+import { creditMessage, RedemptionPanel } from "ui/gifts/RedeemGift";
+
+function PortalGiftButton({ onClick }: { onClick: () => void }) {
+  const { data } = useGiftFeature();
+  return data ? <Button variant="outlined" onClick={onClick}>Redeem portal gift</Button> : null;
+}
 
 
 const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => void }> = ({ member = {} as MemberSummary, onRenew }) => {
   const { isOpen, openModal, closeModal } = useModal();
   const formRef = React.useRef<RenewalForm>(null);
+  const [assisting, setAssisting] = React.useState(false);
 
   const showHouseholdToast = useHouseholdSetupToast();
   const toast = useToastContext();
@@ -56,11 +65,26 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
         variant="outlined"
         disabled={!member.id}
         label="Renew"
-        onClick={openModal}
+        onClick={() => { setAssisting(false); openModal(); }}
       />
-      {isOpen && (
+      {isOpen && assisting && (
+        <Dialog fullWidth maxWidth="sm" open onClose={closeModal} aria-labelledby="redeem-gift-title">
+          <DialogTitle id="redeem-gift-title">Redeem portal gift</DialogTitle>
+          <DialogContent>
+            <RedemptionPanel key={member.id} assisted name={memberToRenewal(member).name + ' (' + member.email + ')'}
+              memberId={member.id} onRedeemed={gift => {
+                toast.create({ status: ToastStatus.Info, message: creditMessage(gift) });
+                closeModal();
+                onRenew();
+              }} />
+          </DialogContent>
+          <DialogActions><Button onClick={closeModal}>Close</Button></DialogActions>
+        </Dialog>
+      )}
+      {isOpen && !assisting && (
         <RenewalForm membership
           giftAllowed={allowsGift(member)}
+          portalGift={allowsGift(member) && <PortalGiftButton onClick={() => setAssisting(true)} />}
           ref={formRef}
           title="Renew Membership"
           entity={memberToRenewal(member)}

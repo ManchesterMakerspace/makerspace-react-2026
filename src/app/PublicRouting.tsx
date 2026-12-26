@@ -41,6 +41,7 @@ const PublicRouting: React.FC<{}> = () => {
   const location = useLocation();
   return (
     <Routes>
+      <Route path={Routing.GiftCertificates} element={<Navigate replace to={`${Routing.Login}?redirect=${encodeURIComponent(Routing.GiftCertificates)}`} />} />
       <Route path={Routing.Home} element={<Navigate replace to={`${Routing.Login}?redirect=${encodeURIComponent(location.pathname + location.search + location.hash)}`} />} />
       <Route path={`${Routing.PasswordReset}/:token`} element={<PasswordReset />} />
       <Route path={Routing.Login} element={<LoginPage />} />

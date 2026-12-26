@@ -28,6 +28,7 @@ export interface SelectOption {
 }
 interface OwnProps {
   membership?: boolean;
+  portalGift?: React.ReactNode;
   giftAllowed?: boolean;
   entity: RenewalEntity;
   title: string;
@@ -108,6 +109,7 @@ class RenewalForm extends React.Component<OwnProps, {}> {
         <KeyValueItem label="Expiration" align="left">
           {entity.expiration ? timeToDate(entity.expiration) : "N/A"}
         </KeyValueItem>
+        {this.props.portalGift}
         {this.props.membership && reasonFields(this.state.reason, reason => {
           if (this.state.reason === giftReason) {
             this.formRef.setValue("giftReference", "");

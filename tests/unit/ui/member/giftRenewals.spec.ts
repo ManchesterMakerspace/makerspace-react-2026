@@ -2,6 +2,14 @@ import { allowsGift, fobReasonLabel, giftReason, reasonPayload } from 'ui/member
 import type Form from 'ui/common/Form';
 
 describe('Gift Certificate renewals', () => {
+  it('keeps every 14-digit code out of manual renewals, including invalid checksums', async () => {
+    const setError = jest.fn();
+    const form = { setError, getValues: () => ({
+      renewalReason: giftReason, giftReference: '00000000000019',
+    }) } as unknown as Form;
+    expect(await reasonPayload(form, true, true)).toEqual({});
+    expect(setError).toHaveBeenCalledWith('giftReference', expect.stringContaining('portal gift'));
+  });
   it('excludes household roles in both list and profile responses', () => {
     expect(allowsGift({})).toBe(true);
     expect(allowsGift({ householdRole: 'primary' })).toBe(false);

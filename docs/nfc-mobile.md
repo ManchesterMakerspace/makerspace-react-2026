@@ -98,6 +98,23 @@ closed views abort pending loads and release binary object URLs. Android Back
 sends Escape only to the topmost visible dialog, so closing NFC enrollment returns
 to the existing fob form. Footer icons are bundled MUI SVGs and need no remote font.
 
+### Gift certificate downloads
+
+In **Gift Certificates** → **My purchases**, **Download PDF** fetches the file
+through the existing authenticated transport. On Android, `MakerspaceGiftPdf`
+opens the system document picker and writes the PDF only to the location the
+buyer chooses. Cancelling returns to the list. A failed write leaves the action
+available to retry. The plugin keeps the pending call in memory and requests
+no storage permissions. Android Capacitor logging is disabled even in debug
+builds because bridge arguments can include the entire redeemable PDF.
+
+After syncing and rebuilding the Android app, check a test certificate on a
+device. Cancel the picker, retry, save to a private location, and open the
+saved PDF to verify the certificate number and QR code. Browser downloads
+continue to use the browser's own file handling.
+
+### Android build outputs
+
 The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Build an AAB with `yarn android:release` after syncing. For a signed release supply `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` through the environment; otherwise the release bundle is unsigned. Never commit signing files/passwords. Distribution and device installation are separate steps.
 
 Native APIs are provided by the app-owned `MakerspaceNfcPlugin` using foreground reader mode, `Tag.getId`, and optional NDEF. NFC is optional hardware: unsupported devices can still run the portal. The app must remain in the foreground. Technology support varies by phone; test actual access fobs.

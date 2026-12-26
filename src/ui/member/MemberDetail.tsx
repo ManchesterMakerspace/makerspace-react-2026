@@ -27,6 +27,7 @@ import { useAuthState } from "../reducer/hooks";
 import { useCapabilities } from "app/permissions";
 import EditMember from "./EditMember";
 import RenewMember from "./RenewMember";
+import { useGiftFeature } from "ui/gifts/hooks";
 import NotificationModal, { Notification } from "./NotificationModal";
 import AdminChangePasswordModal from "./AdminChangePasswordModal";
 import HouseholdModal from "./HouseholdModal";
@@ -131,6 +132,7 @@ const MemberProfile: React.FC = () => {
   React.useEffect(() => setInitRender(false), []);
 
   const isOwnProfile = currentUserId === memberId;
+  const { data: giftsEnabled } = useGiftFeature();
   const billingEnabled = !!permissions[Whitelists.billing];
   const canChargeMember = canManageShopFees && !isOwnProfile;
 
@@ -313,6 +315,11 @@ const MemberProfile: React.FC = () => {
               label="Account Settings"
               onClick={goToSettings}
             />] : [],
+          ...isOwnProfile && giftsEnabled ? [
+            <ActionButton key="gift-certificates" id="member-detail-gift-certificates"
+              label="Gift Certificates" variant="outlined" color="primary"
+              onClick={() => navigate(Routing.GiftCertificates)} />
+          ] : [],
           ...canEditMembers ? [
             <EditMember member={member} key="edit-member" onEdit={refreshMember}/>,
             <RenewMember member={member} key="renew-member" onRenew={onRenew}/>,

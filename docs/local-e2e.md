@@ -55,8 +55,24 @@ Screenshots, videos and retry traces are in `tmp/playwright-results`.
 
 ## Consolidated tests and backups
 
+For portal-issued certificates run `npx playwright test --project=chromium --grep @backup-portal-gifts`
+with `GIFT_CERTIFICATES_ENABLED=true` on the disposable Rails test server
+and runner, the matching test encryption and lookup keys, and the gift
+indexes installed. See the companion Rails gift certificate guide.
+The suite uses a separate admin session under **Security** → **Maintenance**
+to enable redemption and, only for the sandbox sale, purchase. It restores
+the switches it changed after the suite. Check both switches after an interrupted run.
+The tests create synthetic settled purchases through the test-only
+`db:gift_certificate_fixture` task. They disable video, screenshots and
+trace capture while checking signup, buyer downloads, assisted and
+self-service claims, payment history and audit. Use disposable data only.
+The separate sandbox sale case also needs `BT_ENV=sandbox`,
+`GIFT_CERTIFICATE_SANDBOX_PURCHASE=true` on the runner, enabled sales,
+configured plan prices and a seeded saved payment method. It submits a
+real sandbox sale. Leave this opt-in unset for fixture-only checks.
+
 Run `npx playwright test --project=chromium --grep @backup-gift-renewal`
-to exercise gift certificates. The first case renews the seeded Basic Member9
+to exercise earlier manual gift certificates. The first case renews the seeded Basic Member9
 and checks the same ID in Payment History, Transactions and Audit Log. The
 second creates an individual member without a processor account, reserves a
 gift, imports a test fob and checks the paid balance and open history without

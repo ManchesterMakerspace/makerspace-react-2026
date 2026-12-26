@@ -34,6 +34,7 @@ also accepted as QR payloads.
 
 | Input | Destination |
 | --- | --- |
+| Same-portal `/signup#gift=<14 digits>` | **Scan QR** keeps the code in memory and opens a clean signup or member gift screen. Confirm the recipient to redeem. |
 | `/L{code}`, `L{code}`, `{code}` | Existing `GET /api/shortcodes/:code` resolver |
 | `/(api/)?(shop|shops)/{id}/public[.html]` | `/workshops?shop={id}` |
 | `/(api/)?(tool|tools)/{id}/public[.html]` | `/workshops?tool={id}` |
@@ -42,6 +43,14 @@ also accepted as QR payloads.
 | `/rentals/spots/{id-or-number}` | Existing rental spot flow |
 | `/volunteer/tasks/{id}` | Existing volunteer task page |
 | Workshops, reservations, tool-checkouts, rentals, fix-tickets, billing, checkout/receipts, members, agreements, earned-memberships | Existing member-facing routes; direct SPA query strings and fragments are preserved |
+
+The QR scanner handles gift links before the shared resolver, keeping the code
+out of external-link prompts and navigation state. When a camera opens the
+printed portal URL directly, the app clears the fragment before routing.
+Scanning again in the same signup tab cancels any open confirmation
+and replaces the previous code. Confirm the new scan separately.
+Reloading or signing in through an external provider may require another scan
+or manual entry. Never send a redemption code to support.
 
 The shared resolver also serves NFC scanning without changing its card lookup,
 inspection, release, or enrollment permissions. Shortcode responses must contain

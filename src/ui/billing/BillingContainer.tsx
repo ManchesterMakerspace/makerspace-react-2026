@@ -11,9 +11,17 @@ import useReadTransaction from "../hooks/useReadTransaction";
 import { adminListAnalytics } from "makerspace-ts-api-client";
 import LoadingOverlay from "../common/LoadingOverlay";
 import ErrorMessage from "../common/ErrorMessage";
+import { useParams } from "react-router-dom";
+import { useCapabilities } from "app/permissions";
+import { useGiftFeature } from "ui/gifts/hooks";
+import GiftHistory from "ui/gifts/GiftHistory";
+import { Alert, Button } from "@mui/material";
 
 
 const BillingContainer: React.FC = () => {
+  const { resource } = useParams();
+  const { canManageBilling } = useCapabilities();
+  const gifts = useGiftFeature();
   const { 
     isRequesting, 
     data, 
@@ -33,11 +41,18 @@ const BillingContainer: React.FC = () => {
     || (error && <ErrorMessage error={error} />);
 
 
+  if (resource === "gift-certificates" && canManageBilling && gifts.data === undefined) {
+    return gifts.failed
+      ? <Alert severity="error" action={<Button onClick={gifts.refresh}>Retry</Button>}>Could not load billing settings.</Alert>
+      : <LoadingOverlay />;
+  }
+
   return (
     <BillingContextContainer>
       <DetailView
         title="Billing Central"
         basePath={Routing.Billing}
+        activeResourceName={resource}
         information={
           fallbackUI || (
             <>
@@ -70,6 +85,11 @@ const BillingContainer: React.FC = () => {
             displayName: "Outstanding Invoices / Dues",
             content: <InvoicesTable stageInvoice={() => {}} />
           },
+          ...canManageBilling && gifts.data ? [{
+            name: "gift-certificates",
+            displayName: "Gift Certificates",
+            content: <GiftHistory admin />
+          }] : [],
         ]}
       />
     </BillingContextContainer>

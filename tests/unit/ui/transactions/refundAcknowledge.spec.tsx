@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 
 import RefundTransactionModal from 'ui/transactions/RefundTransactionModal';
 
@@ -36,6 +37,14 @@ describe('refund acknowledgement', () => {
     const gift = { ...transaction, source: 'gift_certificate' };
     act(() => root.render(<RefundTransactionModal transaction={gift} onSuccess={jest.fn()} />));
     expect(container.querySelector('#transactions-list-delete')).toBeNull();
+  });
+
+  it.each([true, false])('routes paid gift sales through their allowed actions (admin %s)', admin => {
+    mockIsAdmin = admin;
+    const sale = { ...transaction, invoice: { giftCertificateId: 1001 } };
+    act(() => root.render(<MemoryRouter><RefundTransactionModal transaction={sale} onSuccess={jest.fn()} /></MemoryRouter>));
+    expect(container.querySelector('#transactions-list-delete')).toBeNull();
+    expect(container.querySelector('a').getAttribute('href')).toBe(admin ? '/billing/gift-certificates' : '/gift-certificates');
   });
 
   it('keeps the refund button disabled until staff acknowledge the expiration date is not changed', () => {
