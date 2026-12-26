@@ -12,7 +12,8 @@
 import * as React from "react";
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { Alert, FormControlLabel, LinearProgress, Paper, Radio, RadioGroup } from '@mui/material';
-import { useGiftFeature } from 'ui/gifts/hooks';
+import { useSignupGifts } from 'ui/gifts/hooks';
+import { useCapabilities } from 'app/permissions';
 import { clearGift, scannedGift } from 'app/giftScan';
 import { creditMessage, RedemptionPanel } from 'ui/gifts/RedeemGift';
 import { allowsGift } from 'ui/member/renewalReasons';
@@ -102,7 +103,7 @@ const SignUpWorkflowContent: React.FC = () => {
     householdInvite: "householdInvite"
   });
   const invitedToHousehold = !!householdInvite;
-  const gifts = useGiftFeature();
+  const gifts = useSignupGifts(useCapabilities().canManageBilling);
   const hasScan = scannedGift() !== undefined && !invitedToHousehold;
   const [giftSelected, setGiftSelected] = React.useState(hasScan);
   const offerGift = !invitedToHousehold && gifts.data && allowsGift(currentUser);

@@ -2,6 +2,19 @@
 
 ## Gift Certificate renewals
 
+Under **Portal Settings** → **Security** → **Maintenance**, admins control
+**Gift Certificate Purchase Enabled** and **Gift Certificate Redemption Enabled**
+independently. Both default to off. Only admins and Board members can use a
+paused action for themselves or assist with redemption. Resource Managers
+follow ordinary member settings. Global availability and eligibility still apply.
+
+When purchases are paused, keep **My purchases**, downloads and refund
+requests available. When redemption is paused, hide the signup choice and
+direct anyone who scans a gift or visits **Redeem a gift** to staff.
+After settlement and redemption, Rails also sends the Treasurer Channel
+the buyer, term and price. Redemption adds the recipient and new expiration,
+with a follow-up date for credits held until the first fob.
+
 When Rails enables portal gifts, **Gift Certificates** on the signed-in
 member's own profile opens `/gift-certificates`. The account shows a
 one-time total and saved payment choices for eligible buyers, including

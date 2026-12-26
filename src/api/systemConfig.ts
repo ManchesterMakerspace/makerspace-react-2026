@@ -111,6 +111,8 @@ export interface SystemConfigData {
     require_totp_board: boolean;
     require_totp_rm: boolean;
     signup_lockout_enabled: boolean;
+    gift_certificate_purchase_enabled?: boolean;
+    gift_certificate_redemption_enabled?: boolean;
     fob_reminder_enabled: boolean;
     signup_reminder_enabled: boolean;
     weekly_membership_report_enabled: boolean;

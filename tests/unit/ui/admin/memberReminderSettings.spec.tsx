@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 jest.mock('app/permissions', () => ({ useCapabilities: () => ({ canViewPortalSettings: true }) }));
+jest.mock('api/fixTickets', () => ({ fixRequest: async () => ({ security: { ticket_open_limit: 10 } }) }));
 jest.mock('api/systemConfig', () => ({
   getSystemConfigs: jest.fn(),
   getExternalTemplates: jest.fn(async () => ({ data: { templates: [] } })),
@@ -33,7 +34,7 @@ describe('validateReminderDays', () => {
   });
 });
 
-describe('member reminder settings on the Jobs tab', () => {
+describe('Member Portal Settings', () => {
   let root: Root; let host: HTMLDivElement;
   const field = () => document.querySelector('input:not([type="checkbox"]):not([aria-hidden="true"])') as HTMLInputElement;
   const buttonFor = (prefix: string, label: string) => Array.from(document.querySelectorAll(`button[aria-label^="${prefix}"]`))
@@ -62,6 +63,43 @@ describe('member reminder settings on the Jobs tab', () => {
     await act(async () => document.getElementById('settings-tab-jobs')!.click());
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  it('waits for verified settings after a load error before offering the switches', async () => {
+    (getSystemConfigs as jest.Mock).mockResolvedValueOnce({ error: 'Unavailable' });
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const notice = host.querySelector('[role="alert"]')!;
+    expect(notice.textContent).toContain('Failed to load security settings.');
+    expect(host.textContent).not.toContain('Gift Certificate Purchase Enabled');
+    (getSystemConfigs as jest.Mock).mockResolvedValueOnce({ data: { flags: { gift_certificate_purchase_enabled: true } } });
+    await act(async () => notice.querySelector('button')!.click());
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Purchase Enabled"]')!.checked).toBe(true);
+  });
+
+  it('defaults gift switches off and changes each independently only after a successful save', async () => {
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const toggle = (action: string) =>
+      host.querySelector<HTMLInputElement>(`input[aria-label="Gift Certificate ${action} Enabled"]`)!;
+    const purchase = toggle('Purchase');
+    const redemption = toggle('Redemption');
+    expect(purchase.checked).toBe(false);
+    expect(redemption.checked).toBe(false);
+    (updateSystemFlag as jest.Mock).mockResolvedValue({ data: {} });
+    await act(async () => purchase.click());
+    expect(updateSystemFlag).toHaveBeenLastCalledWith('gift_certificate_purchase_enabled', true);
+    expect(purchase.checked).toBe(true);
+    expect(redemption.checked).toBe(false);
+    (updateSystemFlag as jest.Mock).mockResolvedValueOnce({ error: 'Forbidden' });
+    await act(async () => redemption.click());
+    expect(host.textContent).toContain('Failed to save setting.');
+    expect(redemption.checked).toBe(false);
+    await act(async () => redemption.click());
+    expect(updateSystemFlag).toHaveBeenLastCalledWith('gift_certificate_redemption_enabled', true);
+    expect(redemption.checked).toBe(true);
+    await act(async () => purchase.click());
+    expect(updateSystemFlag).toHaveBeenLastCalledWith('gift_certificate_purchase_enabled', false);
+    expect(purchase.checked).toBe(false);
+    expect(redemption.checked).toBe(true);
+  });
 
   it('saves and clears the certificate authorizer under Templates', async () => {
     await act(async () => document.getElementById('settings-tab-templates')!.click());

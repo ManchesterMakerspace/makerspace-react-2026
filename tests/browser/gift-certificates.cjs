@@ -18,6 +18,7 @@ async function check(browser, width) {
   const gift = { id: 1001, months: 3, amountCents: 18000, currency: 'USD', invoiceId: 'invoice1', transactionId: 'sale',
     createdAt: '2026-01-01T12:00:00Z', purchasedAt: '2026-01-01T12:00:00Z', status: 'pending', purchaserId: 'test1' };
   let list = [];
+  const flags = { gift_certificate_purchase_enabled: true, gift_certificate_redemption_enabled: true };
   let claims = 0, sales = 0, enabled = true, failOnce = true, saved = true, canRedeem = true;
   let saleStatus = 202, claimStatus = 200, lastOrder, expectedCode = code, assisted = false;
   let applicationState = 'held';
@@ -41,7 +42,8 @@ async function check(browser, width) {
     expect(request.url()).not.toContain(code);
     expect(request.url()).not.toContain(secondCode);
     const send = (json, status = 200, headers = {}) => route.fulfill({ json, status, headers });
-    if (p === '/api/config') return send({ wiki_url: '', background_hue: 205, gift_certificates_enabled: enabled });
+    if (p === '/api/config') return send({ wiki_url: '', background_hue: 205, gift_certificates_enabled: enabled,
+      gift_certificate_redemption_enabled: flags.gift_certificate_redemption_enabled });
     if (p === '/api/signup_status') return send({ locked });
     if (p === '/api/members/sign_in') {
       if (request.postDataJSON()?.member) signedIn = true;
@@ -50,7 +52,16 @@ async function check(browser, width) {
     if (p === '/api/members/test1') return send(member);
     if (p.endsWith('/permissions')) return send({ billing: true });
     if (p === '/api/admin/analytics') return send({ totalMembers: 20, newMembers: 2, subscribedMembers: 10, pastDueInvoices: 1, refundsPending: 1 });
-    if (p === '/api/admin/system_configs') return send({ flags: {}, jobs: [], slack: { channel_cache: {} }, volunteer: {},
+    if (p === '/api/admin/system_configs/update_flag') {
+      const { key, value } = request.postDataJSON();
+      expect(request.method()).toBe('PUT');
+      expect(Object.keys(flags)).toContain(key);
+      expect(['true', 'false']).toContain(value);
+      flags[key] = value === 'true';
+      return send({ key, value });
+    }
+    if (p === '/api/admin/system_configs') return send({ flags, jobs: [], slack: { channel_cache: {} }, volunteer: {},
+      security: { ticket_open_limit: 10 },
       gift_certificate_authorized_by: 'Manchester Makerspace' });
     if (p === '/api/admin/templates') return send({ templates: [] });
     if (p === '/api/admin/system_configs/update_setting') {
@@ -60,7 +71,9 @@ async function check(browser, width) {
     if (p === '/api/billing/payment_methods') return send(saved ? [{ id: 'saved', cardType: 'Visa', last4: '4242' }] : []);
     if (p.endsWith('/gift_certificates/options')) {
       expect(url.searchParams.get('memberId')).toBe(assisted ? 'test1' : null);
-      return send({ canPurchase: true, canRedeem, subscriber: true, nextPaymentDate: '2027-03-15', options: prices });
+      const redemptionEnabled = flags.gift_certificate_redemption_enabled || assisted;
+      return send({ canPurchase: flags.gift_certificate_purchase_enabled, canRedeem: canRedeem && redemptionEnabled,
+        redemptionEnabled, subscriber: true, nextPaymentDate: '2027-03-15', options: prices });
     }
     if (p.endsWith('/gift_certificates/redeem')) {
       const body = request.postDataJSON();
@@ -148,6 +161,15 @@ async function check(browser, width) {
   const download = page.waitForEvent('download');
   await button('Download PDF').click();
   expect((await download).suggestedFilename()).toBe('gift-1001.pdf');
+  flags.gift_certificate_purchase_enabled = false;
+  await page.reload();
+  await expect(field).toBeVisible();
+  await expect(button('Buy certificate')).toHaveCount(0);
+  flags.gift_certificate_redemption_enabled = false;
+  await page.reload();
+  await expect(page.getByText(/Self-service gift redemption is paused/)).toBeVisible();
+  await expect(field).toHaveCount(0);
+  await expect(button('Download PDF')).toBeVisible();
   await button('Request refund').click();
   await accept();
   await expect(page.getByText(/Frozen for refund review/)).toBeVisible();
@@ -186,6 +208,23 @@ async function check(browser, width) {
 
   member = { ...member, role: 'admin' };
   await page.goto(origin + '/admin/system-settings');
+  await page.getByRole('tab', { name: 'Security' }).click();
+  const purchaseToggle = page.getByLabel('Gift Certificate Purchase Enabled');
+  const redemptionToggle = page.getByLabel('Gift Certificate Redemption Enabled');
+  await expect(purchaseToggle).not.toBeChecked();
+  await expect(redemptionToggle).not.toBeChecked();
+  await purchaseToggle.focus();
+  await purchaseToggle.press('Space');
+  await expect(purchaseToggle).toBeChecked();
+  await purchaseToggle.press('Tab');
+  await expect(redemptionToggle).toBeFocused();
+  await checkWidth('maintenance');
+  await page.getByRole('tab', { name: 'Templates' }).click();
+  await page.getByRole('tab', { name: 'Security' }).click();
+  await expect(purchaseToggle).toBeChecked();
+  await expect(redemptionToggle).not.toBeChecked();
+  await redemptionToggle.click();
+  await expect(redemptionToggle).toBeChecked();
   await page.getByRole('tab', { name: 'Templates' }).click();
   await button('Edit Gift certificate — Authorized By').click();
   const authorizer = page.getByLabel('Gift certificate — Authorized By', { exact: true });
@@ -197,6 +236,13 @@ async function check(browser, width) {
   await expect(page.getByText('Test desk')).toBeVisible();
 
   member = { ...member, status: 'pending', role: 'member', subscriptionId: null };
+  flags.gift_certificate_redemption_enabled = false;
+  await page.goto(origin + '/signup#gift=' + code);
+  await expect(page.getByText(/Gift certificates are unavailable/)).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Gift Certificate' })).toHaveCount(0);
+  await expect(field).toHaveCount(0);
+  await button('Cancel gift').click();
+  flags.gift_certificate_redemption_enabled = true;
   await page.goto(origin + '/signup#gift=' + code);
   await expect(page.getByRole('radio', { name: 'Gift Certificate' })).toBeChecked();
   await expect(field).toBeVisible();

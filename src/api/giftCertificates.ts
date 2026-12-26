@@ -12,6 +12,7 @@ export interface GiftOptions {
   options: GiftPrice[];
   canPurchase: boolean;
   canRedeem: boolean;
+  redemptionEnabled?: boolean;
   subscriber: boolean;
   nextPaymentDate?: string;
 }

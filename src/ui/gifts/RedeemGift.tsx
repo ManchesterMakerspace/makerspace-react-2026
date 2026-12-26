@@ -56,6 +56,10 @@ export function RedeemGift({ name, memberId, assisted, options, onRedeemed, onCa
     };
   }, [code, assisted]);
 
+  if (options.redemptionEnabled === false) return <Alert severity="info">
+    Self-service gift redemption is paused. Ask an admin or Board member to help you redeem your certificate.
+  </Alert>;
+
   if (!options.canRedeem) return <Alert severity="info">
     This account cannot redeem a gift. Check the signed agreements and individual membership eligibility.
   </Alert>;

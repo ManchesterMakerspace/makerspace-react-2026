@@ -1021,7 +1021,7 @@ const JobsTab: React.FC<JobsTabProps> = ({ config, onFlagToggle, togglingFlag, o
 
 // ── Security Tab ──────────────────────────────────────────────────────────────
 
-interface TotpToggleProps {
+interface SecurityToggleProps {
   label: string;
   description: string;
   flagKey: string;
@@ -1030,7 +1030,7 @@ interface TotpToggleProps {
   saving: boolean;
 }
 
-const TotpToggle: React.FC<TotpToggleProps> = ({ label, description, flagKey, value, onToggle, saving }) => (
+const TotpToggle: React.FC<SecurityToggleProps> = ({ label, description, flagKey, value, onToggle, saving }) => (
   <Grid size={{ xs: 12 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0' }}>
       <div style={{ flex: 1, paddingRight: 16 }}>
@@ -1053,39 +1053,35 @@ const TotpToggle: React.FC<TotpToggleProps> = ({ label, description, flagKey, va
   </Grid>
 );
 
-const MaintenanceToggle: React.FC<{
-  value: boolean;
-  onToggle: (key: string, value: boolean) => Promise<void>;
-  saving: boolean;
-}> = ({ value, onToggle, saving }) => (
+const MaintenanceToggle: React.FC<SecurityToggleProps & { lockout?: boolean }> = ({
+  label, description, flagKey, value, onToggle, saving, lockout,
+}) => (
   <Grid size={{ xs: 12 }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0' }}>
-      <div style={{ flex: 1, paddingRight: 16 }}>
-        <Typography variant='body1'><strong>Lock Out New Signups</strong></Typography>
-        <Typography variant='body2' color='textSecondary'>
-          While enabled, new/unauthenticated visitors are redirected to a maintenance page instead
-          of the signup form, and the signup API rejects new registrations. Members who already
-          created an account and are mid-signup are not affected.
-        </Typography>
-      </div>
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', gap: 1, py: 1.5 }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant='body1'><strong>{label}</strong></Typography>
+        <Typography variant='body2' color='textSecondary'>{description}</Typography>
+      </Box>
       <FormControlLabel
+        sx={{ ml: 0 }}
         control={
           <Switch
+            slotProps={{ input: { 'aria-label': label } }}
             checked={value}
-            onChange={e => onToggle('signup_lockout_enabled', e.target.checked)}
+            onChange={e => onToggle(flagKey, e.target.checked)}
             disabled={saving}
-            color='warning'
+            color={lockout ? 'warning' : 'primary'}
           />
         }
-        label={value ? 'Locked' : 'Open'}
+        label={lockout ? (value ? 'Locked' : 'Open') : (value ? 'On' : 'Off')}
         labelPlacement='start'
       />
-    </div>
+    </Box>
   </Grid>
 );
 
 const SecurityTab: React.FC = () => {
-  const [loading, setLoading] = React.useState(true);
+  const [loadState, setLoadState] = React.useState<'loading' | 'ready' | 'failed'>('loading');
   const [saving, setSaving]   = React.useState(false);
   const [error, setError]     = React.useState('');
   const [flags, setFlags]     = React.useState({
@@ -1093,32 +1089,32 @@ const SecurityTab: React.FC = () => {
     require_totp_board: false,
     require_totp_rm:    false,
     signup_lockout_enabled: false,
+    gift_certificate_purchase_enabled: false,
+    gift_certificate_redemption_enabled: false,
   });
   const [idleTimeout, setIdleTimeout] = React.useState(DEFAULT_IDLE_TIMEOUT_MINUTES);
   const [savingTimeout, setSavingTimeout] = React.useState(false);
 
   React.useEffect(() => {
+    if (loadState !== 'loading') return;
     getSystemConfigs()
       .then(result => {
-        const totp = (result as any)?.data?.totp;
-        const systemFlags = (result as any)?.data?.flags;
-        const timeout = (result as any)?.data?.security?.devise_timeout_minutes;
+        if (result.error || !result.data?.flags) throw new Error('Settings unavailable');
+        const { totp, flags: systemFlags } = result.data;
+        const timeout = result.data.security?.devise_timeout_minutes;
         if (timeout) setIdleTimeout(String(timeout));
-        if (totp || systemFlags) {
-          setFlags(prev => ({
-            require_totp_admin: totp ? !!totp.require_totp_admin : prev.require_totp_admin,
-            require_totp_board: totp ? !!totp.require_totp_board : prev.require_totp_board,
-            require_totp_rm:    totp ? !!totp.require_totp_rm    : prev.require_totp_rm,
-            signup_lockout_enabled: systemFlags ? !!systemFlags.signup_lockout_enabled : prev.signup_lockout_enabled,
-          }));
-        }
-        setLoading(false);
+        setFlags({
+          require_totp_admin: !!totp?.require_totp_admin,
+          require_totp_board: !!totp?.require_totp_board,
+          require_totp_rm: !!totp?.require_totp_rm,
+          signup_lockout_enabled: !!systemFlags.signup_lockout_enabled,
+          gift_certificate_purchase_enabled: systemFlags.gift_certificate_purchase_enabled === true,
+          gift_certificate_redemption_enabled: systemFlags.gift_certificate_redemption_enabled === true,
+        });
+        setLoadState('ready');
       })
-      .catch(() => {
-        setError('Failed to load security settings.');
-        setLoading(false);
-      });
-  }, []);
+      .catch(() => setLoadState('failed'));
+  }, [loadState]);
 
   const handleTimeoutSave = async (key: string, value: string) => {
     setSavingTimeout(true);
@@ -1133,7 +1129,8 @@ const SecurityTab: React.FC = () => {
     setSaving(true);
     setError('');
     try {
-      await updateSystemFlag(key, value);
+      const result = await updateSystemFlag(key, value);
+      if (result.error || !result.data) throw new Error('Flag update failed');
       setFlags(prev => ({ ...prev, [key]: value }));
     } catch {
       setError('Failed to save setting.');
@@ -1142,7 +1139,13 @@ const SecurityTab: React.FC = () => {
     }
   };
 
-  if (loading) return <CircularProgress />;
+  if (loadState === 'loading') return <CircularProgress />;
+  if (loadState === 'failed') return (
+    <Box role="alert">
+      <Typography color="error">Failed to load security settings.</Typography>
+      <Button onClick={() => setLoadState('loading')}>Retry</Button>
+    </Box>
+  );
 
   return (
     <Grid container spacing={2}>
@@ -1154,7 +1157,7 @@ const SecurityTab: React.FC = () => {
           All members can optionally enable 2FA from their Account Settings → Security tab.
         </Typography>
       </Grid>
-      {error && <Grid size={{ xs: 12 }}><Typography color='error'>{error}</Typography></Grid>}
+      {error && <Grid size={{ xs: 12 }}><Typography role='alert' color='error'>{error}</Typography></Grid>}
       <TotpToggle
         label='Require 2FA for Admins'
         description='Admin accounts must have two-factor authentication enabled.'
@@ -1204,7 +1207,27 @@ const SecurityTab: React.FC = () => {
         <Typography variant='h6' gutterBottom>Maintenance</Typography>
       </Grid>
       <MaintenanceToggle
+        lockout
+        label="Lock Out New Signups"
+        description="While enabled, new visitors see a maintenance page and the signup API rejects new registrations. Members who already created an account can finish signing up."
+        flagKey="signup_lockout_enabled"
         value={flags.signup_lockout_enabled}
+        onToggle={handleToggle}
+        saving={saving}
+      />
+      <MaintenanceToggle
+        label="Gift Certificate Purchase Enabled"
+        description="Allow eligible members to buy gift certificates. When off, only eligible admins and Board members can buy them. Existing purchases stay available."
+        flagKey="gift_certificate_purchase_enabled"
+        value={flags.gift_certificate_purchase_enabled}
+        onToggle={handleToggle}
+        saving={saving}
+      />
+      <MaintenanceToggle
+        label="Gift Certificate Redemption Enabled"
+        description="Allow members to redeem gift certificates at signup or on their profile. When off, admins and Board members can still redeem gifts for themselves or help another member."
+        flagKey="gift_certificate_redemption_enabled"
+        value={flags.gift_certificate_redemption_enabled}
         onToggle={handleToggle}
         saving={saving}
       />

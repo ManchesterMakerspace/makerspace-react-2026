@@ -125,6 +125,11 @@ export async function checkSmokeTab(page: Page, tab: SmokeTab): Promise<void> {
   await expect(control).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(tab.ready)).toBeVisible();
   if (tab.alsoReady) await expect(page.locator(tab.alsoReady)).toBeVisible();
+  if (tab.label === 'Security') {
+    for (const action of ['Purchase', 'Redemption']) {
+      await expect(page.getByLabel(`Gift Certificate ${action} Enabled`, { exact: true })).toBeVisible();
+    }
+  }
   if (tab.label === 'Active Fobs' && await page.getByText('Active fobs by reason').isVisible()) {
     const bar = page.locator('a[href*="fobReason="]').first();
     await expect(bar).toBeVisible();

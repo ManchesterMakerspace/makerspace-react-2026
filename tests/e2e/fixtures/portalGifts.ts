@@ -5,6 +5,42 @@ import { completeAccountAndAgreements } from './fobRegistration';
 import { AuthPage } from '../pages/AuthPage';
 import { MemberPage } from '../pages/MemberPage';
 
+// Both controls default off. Use a separate admin session so the purchaser
+// and new registrant still exercise the ordinary member permissions.
+export function configureGiftAccess() {
+  if (process.env.GIFT_CERTIFICATES_ENABLED !== 'true') return;
+  let admin: Page;
+  const changed: string[] = [];
+  const toggle = (action: string) => admin.getByLabel(`Gift Certificate ${action} Enabled`, { exact: true });
+  test.beforeAll(async ({ browser, baseURL }) => {
+    admin = await browser.newPage({ baseURL });
+    await new AuthPage(admin).signIn(adminMember.email, adminMember.password);
+    await admin.goto('/admin/system-settings');
+    await admin.getByRole('tab', { name: 'Security' }).click();
+    const actions = ['Redemption'];
+    if (process.env.GIFT_CERTIFICATE_SANDBOX_PURCHASE === 'true' && process.env.BT_ENV === 'sandbox') actions.push('Purchase');
+    for (const action of actions) {
+      const control = toggle(action);
+      await expect(control).toBeEnabled();
+      if (await control.isChecked()) continue;
+      await control.click();
+      await expect(control).toBeChecked();
+      changed.push(action);
+    }
+  });
+  test.afterAll(async () => {
+    try {
+      for (const action of changed) {
+        const control = toggle(action);
+        if (await control.isChecked()) await control.click();
+        await expect(control).not.toBeChecked();
+      }
+    } finally {
+      await admin?.close();
+    }
+  });
+}
+
 function fixture(months: 1 | 3) {
   const command = `bundle exec rake "db:gift_certificate_fixture[${basicMember.email},${months}]"`;
   const container = process.env.RAILS_CONTAINER;
