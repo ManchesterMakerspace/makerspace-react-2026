@@ -104,7 +104,7 @@ function Account({ memberId, name }: { memberId: string; name: string }) {
         <Grid size={{ xs: 12, md: data.canPurchase ? 6 : 12 }}>
           <Paper sx={{ p: 2 }}>
             <Typography component="h2" variant="h6" gutterBottom>Redeem a gift</Typography>
-            <RedeemGift options={data} name={name} onRedeemed={gift => changed(creditMessage(gift))} />
+            <RedeemGift options={data} memberId={memberId} name={name} onRedeemed={gift => changed(creditMessage(gift))} />
           </Paper>
         </Grid>
         {data.canPurchase && <Grid size={{ xs: 12, md: 6 }}>

@@ -3,6 +3,13 @@
 let pending: string | undefined;
 let account: string | undefined;
 let expiry: number;
+let revision = 0;
+const listeners = new Set<() => void>();
+export const scanRevision = () => revision;
+export function subscribeToScans(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
 export function clearGift() {
   pending = undefined;
@@ -17,6 +24,8 @@ export function captureGift() {
   clearGift();
   if (pathname !== '/signup') return;
   rememberScan(hash);
+  revision++;
+  listeners.forEach(listener => listener());
 }
 
 function rememberScan(hash: string) {
@@ -49,4 +58,11 @@ export function bindGiftAccount(id?: string) {
 export const scannedGift = () => pending;
 
 captureGift();
+// A second QR opened on /signup can navigate within the same document.
+// Scrub before the router observes the URL, including browsers that emit both events.
+window.addEventListener('popstate', captureGift, true);
+window.addEventListener('hashchange', event => {
+  if (event.newURL?.includes('#gift=') || event.oldURL?.includes('#gift=')) event.stopImmediatePropagation();
+  captureGift();
+}, true);
 window.addEventListener('pagehide', clearGift);

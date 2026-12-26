@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { checkoutDestination } from "ui/auth/checkoutDestination";
-import { bindGiftAccount, clearGift, scannedGift } from './giftScan';
+import { bindGiftAccount, clearGift, scanRevision, scannedGift, subscribeToScans } from './giftScan';
 import { clearLoginDestination, defaultLoginDestination, loginDestination, rememberLoginDestination } from "ui/auth/loginDestination";
 import * as React from 'react';
 import { useNavigate, useLocation} from 'react-router-dom';
@@ -34,11 +34,12 @@ const App: React.FC = () => {
     setGlobalDispatch(dispatch);
   }, []);
   const { currentUser, currentUser: { id: currentUserId }, permissions, isRequesting, error, totpEnrollmentRequired } = useAuthState();
+  const scan = React.useSyncExternalStore(subscribeToScans, scanRevision);
   React.useLayoutEffect(() => {
     bindGiftAccount(currentUserId);
     if (![Routing.SignUp, Routing.Login, Routing.GiftCertificates].includes(pathname) &&
         !totpEnrollmentRequired) clearGift();
-  }, [currentUserId, pathname, totpEnrollmentRequired]);
+  }, [currentUserId, pathname, totpEnrollmentRequired, scan]);
   const [attemptingLogin, setAttemptingLogin] = React.useState(true);
   const [loginAttempted, setLoginAttempted] = React.useState<boolean>();
   const [authSettled, setAuthSettled] = React.useState<boolean>();
@@ -102,7 +103,8 @@ const App: React.FC = () => {
       <ConfirmationProvider route={location.key}>
         <div className="root">
           <Header />
-          <main style={{ padding: "0 12px", overflowWrap: "anywhere" }}>
+          {/* A same-tab rescan discards the old form and its pending confirmation. */}
+          <main key={scan} style={{ padding: "0 12px", overflowWrap: "anywhere" }}>
             {attemptingLogin ?
               <LoadingOverlay id="body" />
               : (currentUserId

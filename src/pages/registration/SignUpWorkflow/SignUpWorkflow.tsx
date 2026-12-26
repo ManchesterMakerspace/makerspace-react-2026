@@ -255,7 +255,7 @@ const SignUpWorkflowContent: React.FC = () => {
                 <FormControlLabel value="gift" control={<Radio />} label="Gift Certificate" />
               </RadioGroup>}
               {enteringGift ? <Paper sx={{ p: 2 }}>
-                <RedemptionPanel name={`${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`}
+                <RedemptionPanel memberId={currentUser.id} name={`${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`}
                   onCancel={cancelGift} onRedeemed={gift => {
                     clearGift();
                     create({ status: ToastStatus.Info, message: creditMessage(gift) });

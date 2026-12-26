@@ -71,7 +71,7 @@ const RenewMember: React.FC<{ member: Member | MemberSummary, onRenew: () => voi
         <Dialog fullWidth maxWidth="sm" open onClose={closeModal} aria-labelledby="redeem-gift-title">
           <DialogTitle id="redeem-gift-title">Redeem portal gift</DialogTitle>
           <DialogContent>
-            <RedemptionPanel key={member.id} name={memberToRenewal(member).name + ' (' + member.email + ')'}
+            <RedemptionPanel key={member.id} assisted name={memberToRenewal(member).name + ' (' + member.email + ')'}
               memberId={member.id} onRedeemed={gift => {
                 toast.create({ status: ToastStatus.Info, message: creditMessage(gift) });
                 closeModal();

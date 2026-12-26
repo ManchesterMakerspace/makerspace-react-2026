@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const origin = 'https://portal.test';
 const code = '00000000000018';
+const secondCode = '00000000000026';
 const prices = [1, 3].map(months => ({ months, amountCents: 6000 * months, currency: 'USD', priceVersion: 'v' + months }));
 const directory = path.resolve('tmp/gift-browser');
 
@@ -18,7 +19,8 @@ async function check(browser, width) {
     createdAt: '2026-01-01T12:00:00Z', purchasedAt: '2026-01-01T12:00:00Z', status: 'pending', purchaserId: 'test1' };
   let list = [];
   let claims = 0, sales = 0, enabled = true, failOnce = true, saved = true, canRedeem = true;
-  let saleStatus = 202, claimStatus = 200, lastOrder;
+  let saleStatus = 202, claimStatus = 200, lastOrder, expectedCode = code, assisted = false;
+  let applicationState = 'held';
   let signedIn = true, locked = false;
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -37,6 +39,7 @@ async function check(browser, width) {
     if (!p.startsWith('/api/')) return route.fulfill({ contentType: 'text/html', body:
       '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/makerspace-react.css"><script defer src="/assets/makerspace-react.js"></script></head><body></body></html>' });
     expect(request.url()).not.toContain(code);
+    expect(request.url()).not.toContain(secondCode);
     const send = (json, status = 200, headers = {}) => route.fulfill({ json, status, headers });
     if (p === '/api/config') return send({ wiki_url: '', background_hue: 205, gift_certificates_enabled: enabled });
     if (p === '/api/signup_status') return send({ locked });
@@ -55,15 +58,19 @@ async function check(browser, width) {
       return send(request.postDataJSON());
     }
     if (p === '/api/billing/payment_methods') return send(saved ? [{ id: 'saved', cardType: 'Visa', last4: '4242' }] : []);
-    if (p.endsWith('/gift_certificates/options')) return send({ canPurchase: true, canRedeem, subscriber: true, nextPaymentDate: '2027-03-15', options: prices });
+    if (p.endsWith('/gift_certificates/options')) {
+      expect(url.searchParams.get('memberId')).toBe(assisted ? 'test1' : null);
+      return send({ canPurchase: true, canRedeem, subscriber: true, nextPaymentDate: '2027-03-15', options: prices });
+    }
     if (p.endsWith('/gift_certificates/redeem')) {
       const body = request.postDataJSON();
-      expect(body.code === code).toBe(true);
-      if (p.startsWith('/api/admin/')) expect(body.memberId).toBe('test1');
-      else expect(body.memberId).toBeUndefined();
+      expect(body.code === expectedCode).toBe(true);
+      expect(body.memberId).toBe('test1');
+      expect(p.startsWith('/api/admin/')).toBe(assisted);
       claims++;
+      if (!assisted && body.memberId !== member.id) return send({}, 403);
       if (claimStatus !== 200) return send({ error: 'Unavailable' }, claimStatus);
-      return send({ ...gift, status: 'redeemed', applicationState: 'held' });
+      return send({ ...gift, status: 'redeemed', applicationState });
     }
     if (p.endsWith('/gift_certificates/1001/pdf')) return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' });
     if (p.endsWith('/gift_certificates/1001/deny_refund')) {
@@ -86,7 +93,7 @@ async function check(browser, width) {
         return send(gift, 202);
       }
       const admin = p.startsWith('/api/admin/');
-      if (admin) expect(url.searchParams.get('status')).toBe('outstanding');
+      if (admin) expect(url.searchParams.get('status')).toBe(list[0]?.status === 'redeemed' ? 'redeemed' : 'outstanding');
       if (failOnce) { failOnce = false; return send({}, 503); }
       const ready = gift.status === 'outstanding';
       return send(list.map(g => ({ ...g, canDownload: !admin && ready, canRequestRefund: !admin && ready,
@@ -158,15 +165,24 @@ async function check(browser, width) {
   await button('Refund in full').click();
   await accept();
   await expect(page.getByText(/Frozen while refund/)).toBeVisible();
+  list = [{ ...gift, status: 'redeemed', applicationState: 'review' }];
+  await page.getByLabel('Status', { exact: true }).selectOption('redeemed');
+  await button('Apply filters').click();
+  await expect(page.getByText('Held for review', { exact: true })).toBeVisible();
+  list = [];
   await page.goto(origin + '/members/test1');
   await button('Renew').click();
+  assisted = true;
   await button('Redeem portal gift').click();
   await field.fill(code);
   await checkWidth('staff');
+  applicationState = 'review';
   await button('Redeem certificate').click();
   await accept();
-  await expect(page.getByText(/Held until first fob/)).toBeVisible();
+  await expect(page.getByText(/Held for review/)).toBeVisible();
   expect(claims).toBe(2);
+  assisted = false;
+  applicationState = 'held';
 
   member = { ...member, role: 'admin' };
   await page.goto(origin + '/admin/system-settings');
@@ -187,9 +203,18 @@ async function check(browser, width) {
   await expect(page.locator('#sign-up-next')).toHaveCount(0);
   await checkWidth('signup');
   await button('Redeem certificate').click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.evaluate(value => { location.hash = 'gift=' + value; }, secondCode);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect.poll(async () => (await field.inputValue()) === secondCode).toBe(true);
+  expect(new URL(page.url()).hash).toBe('');
+  expect(claims).toBe(2);
+  expectedCode = secondCode;
+  await button('Redeem certificate').click();
   await accept();
   await page.waitForURL('**/home?newMember=true');
   expect(claims).toBe(3);
+  expectedCode = code;
   if (width === 1280) {
     member = { ...member, status: 'inactive' };
     signedIn = false;
@@ -208,6 +233,14 @@ async function check(browser, width) {
     await expect(field).toBeVisible();
     expect(await field.evaluate(input => input.value.length)).toBe(14);
     expect(await page.evaluate(() => JSON.stringify(sessionStorage) + JSON.stringify(localStorage))).not.toContain(code);
+    await button('Redeem certificate').click();
+    await expect(page.getByRole('alertdialog')).toContainText(member.email);
+    // Another tab signed into a different account after the form was opened.
+    member = { ...member, id: 'other' };
+    await accept();
+    await expect(page.getByText(/Refresh the page and sign in/)).toBeVisible();
+    await expect(field).toHaveValue('');
+    member = { ...member, id: 'test1' };
     await page.reload();
     await expect(field).toHaveValue('');
     saved = false;
@@ -239,6 +272,14 @@ async function check(browser, width) {
     await accept();
     await expect(button('Buy certificate')).toBeVisible();
     expect(firstOrder).toEqual(lastOrder);
+    claimStatus = 401;
+    signedIn = false;
+    await field.fill(code);
+    await button('Redeem certificate').click();
+    await accept();
+    await page.waitForURL('**/login?redirect=%2Fgift-certificates');
+    expect(page.url()).not.toContain(code);
+    signedIn = true;
   }
   enabled = false;
   await page.goto(origin + '/gift-certificates');

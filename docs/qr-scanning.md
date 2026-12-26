@@ -47,6 +47,8 @@ also accepted as QR payloads.
 The QR scanner handles gift links before the shared resolver, keeping the code
 out of external-link prompts and navigation state. When a camera opens the
 printed portal URL directly, the app clears the fragment before routing.
+Scanning again in the same signup tab cancels any open confirmation
+and replaces the previous code. Confirm the new scan separately.
 Reloading or signing in through an external provider may require another scan
 or manual entry. Never send a redemption code to support.
 

@@ -11,7 +11,7 @@ import { buildReceiptUrl } from 'ui/checkout/Receipt';
 import { useConfirmation } from 'ui/common/ConfirmDialog';
 import { timeToDateAndTime } from 'ui/utils/timeToDate';
 import { useGiftRequest } from './hooks';
-import { term } from './RedeemGift';
+import { creditStatus, term } from './RedeemGift';
 
 export const statusText: Record<Certificate['status'], string> = {
   pending: 'Payment pending. Wait for settlement before downloading.',
@@ -162,9 +162,7 @@ export default function GiftHistory({ admin = false }: { admin?: boolean }) {
                   <Typography variant="h6" component="h3">#{gift.id} · {term(gift.months)} · {amount(gift)}</Typography>
                   <Typography sx={{ fontWeight: 'bold' }}>{statusText[gift.status]}</Typography>
                   {admin && gift.reviewReason && <Alert severity="warning">{gift.reviewReason}</Alert>}
-                  {gift.applicationState && <Typography>
-                    {gift.applicationState === 'held' ? 'Held until first fob' : 'Membership time applied'}
-                  </Typography>}
+                  {gift.applicationState && <Typography>{creditStatus[gift.applicationState]}</Typography>}
                   <Typography variant="body2">
                     {gift.purchasedAt ? 'Purchased ' : 'Created '}{timeToDateAndTime(gift.purchasedAt || gift.createdAt)}
                     {gift.redeemedAt && ' · Redeemed ' + timeToDateAndTime(gift.redeemedAt)}

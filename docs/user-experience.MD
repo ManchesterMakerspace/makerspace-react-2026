@@ -17,8 +17,12 @@ The code stays in memory, disappears from the address bar, and must be
 entered again after a reload. Self-service, signup and assisted redemption
 check all 14 digits and the check digit before sending a claim. The
 confirmation identifies the recipient and explains that recurring payments
-continue, with the next date when available. A successful claim consumes
-the certificate immediately, even when **Held until first fob**.
+continue, with the next date when available. If a different account signs
+in elsewhere in the browser, the portal rejects a self-service claim and
+clears the code. Refresh, sign in to the intended account and scan again.
+A successful claim consumes the certificate immediately, even when
+**Held until first fob**. **Held for review** means staff should check the
+credit before attempting to apply it again.
 
 Board members and admins can select **Renew** → **Redeem portal gift**
 on an individual member. The purchased term is fixed. **Billing** →

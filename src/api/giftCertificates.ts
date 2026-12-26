@@ -26,7 +26,7 @@ export interface Certificate {
   canRequestRefund: boolean;
   canRefund: boolean;
   canDenyRefund: boolean;
-  applicationState?: 'held' | 'applied';
+  applicationState?: 'held' | 'review' | 'applied';
   createdAt: string;
   purchasedAt?: string;
   settledAt?: string;
@@ -94,9 +94,16 @@ export async function giftOptions(memberId?: string): Promise<GiftOptions> {
   return (await request(memberPath + '/options' + query)).json();
 }
 
-export async function redeemGift(code: string, requestId: string, memberId?: string): Promise<Certificate> {
+export interface GiftRecipient {
+  memberId: string;
+  assisted?: boolean;
+}
+
+export async function redeemGift(code: string, requestId: string, { memberId, assisted }: GiftRecipient): Promise<Certificate> {
+  // Rails checks this against the live session for self-service claims, even after a login in another tab.
+  if (!memberId) throw new GiftError(403);
   if (!validGiftCode(code)) throw new GiftError(422);
-  const path = memberId ? adminPath : memberPath;
+  const path = assisted ? adminPath : memberPath;
   return (await request(path + '/redeem', 'POST', { code, requestId, memberId })).json();
 }
 

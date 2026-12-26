@@ -38,6 +38,15 @@ it('removes malformed fragments without retaining arbitrary content', () => {
   expect(scannedGift()).toBe('');
 });
 
+it.each(['popstate', 'hashchange'])('replaces an earlier scan before the router handles %s', event => {
+  window.history.replaceState(null, '', '/signup#gift=' + code);
+  captureGift();
+  window.history.replaceState(null, '', '/signup#gift=00000000000026');
+  window.dispatchEvent(new Event(event));
+  expect(location.hash).toBe('');
+  expect(scannedGift()).toBe('00000000000026');
+});
+
 it('expires unused scans and rejects other origins', () => {
   jest.useFakeTimers();
   expect(capturePortalQr('https://other.example/signup#gift=' + code, location.origin, 'member')).toBe(false);
@@ -50,20 +59,25 @@ it('expires unused scans and rejects other origins', () => {
 it.each(['00000000000019', '0000000000018', '000000000000018', code + ' ', code + '\n', '０0000000000018'])(
   'never submits an invalid code', async value => {
     expect(validGiftCode(value)).toBe(false);
-    await expect(redeemGift(value, 'key')).rejects.toThrow();
+    await expect(redeemGift(value, 'key', { memberId: 'self' })).rejects.toThrow();
     expect(send).not.toHaveBeenCalled();
   });
 
-it('keeps leading zeros and the code in the body only, including on staff redemption', async () => {
+it('requires an intended recipient before posting any claim', async () => {
+  await expect(redeemGift(code, 'key', { memberId: '' })).rejects.toThrow();
+  expect(send).not.toHaveBeenCalled();
+});
+
+it('binds each claim to the displayed member and keeps leading zeros and the code in the body only', async () => {
   expect(validGiftCode(code)).toBe(true);
-  await redeemGift(code, 'first');
-  await redeemGift(code, 'second', 'member');
+  await redeemGift(code, 'first', { memberId: 'self' });
+  await redeemGift(code, 'second', { memberId: 'member', assisted: true });
   const [[url, request], [staffUrl, staff]] = send.mock.calls;
   expect(url).toBe('/api/billing/gift_certificates/redeem');
   expect(staffUrl).toBe('/api/admin/billing/gift_certificates/redeem');
   expect(request.credentials).toBe('include');
   expect(request.headers['X-XSRF-TOKEN']).toEqual('alpha+beta');
-  expect(JSON.parse(request.body)).toEqual({ code, requestId: 'first' });
+  expect(JSON.parse(request.body)).toEqual({ code, requestId: 'first', memberId: 'self' });
   expect(JSON.parse(staff.body)).toEqual({ code, requestId: 'second', memberId: 'member' });
 });
 
@@ -93,5 +107,5 @@ it('preserves pagination and distinguishes frozen from available', async () => {
 
 it('keeps any echoed code out of redemption errors', async () => {
   send.mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: code }) });
-  await expect(redeemGift(code, 'key')).rejects.toMatchObject({ status: 422, message: expect.not.stringContaining(code) });
+  await expect(redeemGift(code, 'key', { memberId: 'self' })).rejects.toMatchObject({ status: 422, message: expect.not.stringContaining(code) });
 });

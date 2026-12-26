@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Alert, Button, LinearProgress, Stack, TextField, Typography } from '@mui/material';
-import { Certificate, GiftError, GiftOptions, redeemGift, validGiftCode } from 'api/giftCertificates';
+import { Certificate, GiftError, GiftOptions, GiftRecipient, redeemGift, validGiftCode } from 'api/giftCertificates';
 import { clearGift, scannedGift } from 'app/giftScan';
 import { useConfirmation } from 'ui/common/ConfirmDialog';
 import { timeToDate } from 'ui/utils/timeToDate';
@@ -8,21 +8,26 @@ import { useGiftOptions } from './hooks';
 
 export const term = (months: number) => months === 1 ? '1 month' : months + ' months';
 
+export const creditStatus: Record<Certificate['applicationState'], string> = {
+  held: 'Held until first fob',
+  review: 'Held for review',
+  applied: 'Membership time applied',
+};
+
 export function creditMessage(gift: Certificate) {
-  const credit = gift.applicationState === 'held' ? 'Held until first fob.' :
-    'Membership time applied.' + (gift.expirationTime ? ' Membership expires ' + timeToDate(gift.expirationTime) + '.' : '');
+  const credit = creditStatus[gift.applicationState] + '.' + (gift.applicationState === 'applied' && gift.expirationTime
+    ? ' Membership expires ' + timeToDate(gift.expirationTime) + '.' : '');
   return `Certificate #${gift.id} redeemed for ${term(gift.months)}. ${credit}`;
 }
 
-interface Recipient {
+interface Recipient extends GiftRecipient {
   name: string;
-  memberId?: string; // Only for a staff-assisted claim.
   onRedeemed: (gift: Certificate) => void;
   onCancel?: () => void;
 }
 
 export function RedemptionPanel(props: Recipient) {
-  const { data, failed, refresh } = useGiftOptions(props.memberId);
+  const { data, failed, refresh } = useGiftOptions(props.assisted ? props.memberId : undefined);
   if (failed) return <Alert severity="error" action={<Button onClick={refresh}>Retry</Button>}>
     Could not check membership details.
   </Alert>;
@@ -30,9 +35,9 @@ export function RedemptionPanel(props: Recipient) {
   return <RedeemGift {...props} options={data} />;
 }
 
-export function RedeemGift({ name, memberId, options, onRedeemed, onCancel }: Recipient & { options: GiftOptions }) {
-  const [code, setCode] = React.useState(() => memberId ? '' : scannedGift() ?? '');
-  const [validate, setValidate] = React.useState(() => !memberId && scannedGift() !== undefined);
+export function RedeemGift({ name, memberId, assisted, options, onRedeemed, onCancel }: Recipient & { options: GiftOptions }) {
+  const [code, setCode] = React.useState(() => assisted ? '' : scannedGift() ?? '');
+  const [validate, setValidate] = React.useState(() => !assisted && scannedGift() !== undefined);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
   const request = React.useRef<string>(undefined);
@@ -41,7 +46,7 @@ export function RedeemGift({ name, memberId, options, onRedeemed, onCancel }: Re
   const confirm = useConfirmation();
 
   React.useEffect(() => {
-    if (!memberId) clearGift();
+    if (!assisted) clearGift();
     const erase = () => { setCode(''); request.current = undefined; };
     const timer = window.setTimeout(erase, 15 * 60 * 1000);
     window.addEventListener('pagehide', erase);
@@ -49,7 +54,7 @@ export function RedeemGift({ name, memberId, options, onRedeemed, onCancel }: Re
       window.clearTimeout(timer);
       window.removeEventListener('pagehide', erase);
     };
-  }, [code, memberId]);
+  }, [code, assisted]);
 
   if (!options.canRedeem) return <Alert severity="info">
     This account cannot redeem a gift. Check the signed agreements and individual membership eligibility.
@@ -74,13 +79,21 @@ export function RedeemGift({ name, memberId, options, onRedeemed, onCancel }: Re
     setError('');
     request.current ??= crypto.randomUUID();
     try {
-      const gift = await redeemGift(code, request.current, memberId);
+      const gift = await redeemGift(code, request.current, { memberId, assisted });
       setCode('');
       setValidate(false);
       request.current = undefined;
       onRedeemed(gift);
     } catch (e) {
       const status = e instanceof GiftError ? e.status : 0;
+      if (status === 401 || status === 403) {
+        clearGift();
+        setCode('');
+        setValidate(false);
+        request.current = undefined;
+        setError('Could not verify the account. Refresh the page and sign in again before re-entering the code.');
+        return;
+      }
       const message = status === 429 ? 'Too many attempts. Wait before trying again.' :
         status === 422 ? 'This certificate is unavailable. Check the code or contact staff.' :
         'Could not confirm redemption. Check payment history before retrying.';
