@@ -6,6 +6,13 @@
     "activeSpec": "tests/e2e/suites/00_smoke.spec.ts",
     "steps": ["Fetch the signup catalog", "Render the seeded membership options", "Match the server hue and persist the appearance override"]
   },
+  "portal-gifts": {
+    "role": "New registrant, purchaser, member and admin",
+    "portalPaths": ["/signup", "/home", "/gift-certificates", "/billing/gift-certificates", "/members/:id", "/members/:id/transactions", "/admin/audit-log"],
+    "apiRoutes": ["GET /api/config", "GET /api/signup_status", "POST /api/members", "PUT /api/members/:id", "GET /api/billing/gift_certificates/options", "GET /api/billing/payment_methods", "POST /api/billing/gift_certificates", "GET /api/billing/gift_certificates", "GET /api/billing/gift_certificates/:id/pdf", "POST /api/billing/gift_certificates/redeem", "GET /api/admin/billing/gift_certificates", "POST /api/admin/billing/gift_certificates/redeem", "GET /api/billing/transactions", "GET /api/admin/audit_logs"],
+    "activeSpec": "tests/e2e/suites/17_portal_gifts.spec.ts",
+    "steps": ["Scan a settled gift and sign the agreements", "Confirm held membership without a card or subscription", "Download an available purchase from the buyer account", "Block invalid codes locally and redeem once for the account", "Verify the zero-dollar portal gift credit in Payment History", "Find the paid unredeemed gift in staff billing", "Confirm redemption for the selected member", "Verify staff audit by public number", "Confirm a one-time sandbox purchase and verify pending status"]
+  },
   "gift-renewal": {
     "role": "Admin",
     "portalPaths": ["/members", "/members/:id", "/members/:id/transactions", "/billing/transactions", "/admin/audit-log"],
@@ -109,7 +116,7 @@
     "portalPaths": ["/admin/system-settings"],
     "apiRoutes": ["GET /api/admin/system_configs", "GET /api/admin/templates", "GET /api/admin/welcomepi_stations", "POST /api/admin/welcomepi_stations", "PATCH /api/admin/welcomepi_stations/:id", "POST /api/admin/welcomepi_stations/:id/replace_token", "DELETE /api/admin/welcomepi_stations/:id", "GET /api/admin/shops", "GET /api/admin/tools"],
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
-    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs includes Sync Google Calendar", "Security", "Templates", "WelcomePi Stations"]
+    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs includes Sync Google Calendar", "Security", "Templates includes Gift certificate — Authorized By", "WelcomePi Stations"]
   },
   "resource-manager-pages": {
     "role": "Resource Manager",

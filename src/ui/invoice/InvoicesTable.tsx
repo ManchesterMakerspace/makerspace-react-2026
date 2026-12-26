@@ -22,7 +22,7 @@ import extractTotalItems from "../utils/extractTotalItems";
 import CreateInvoiceModal from "../invoice/CreateInvoiceModal";
 import DeleteInvoiceModal from "../invoice/DeleteInvoiceModal";
 import { ActionButton } from "../common/ButtonRow";
-import { isInvoicePayable, renderInvoiceDueDate, renderInvoiceStatus } from "./utils";
+import { giftCertificateId, isInvoicePayable, renderInvoiceDueDate, renderInvoiceStatus } from "./utils";
 import ViewInvoiceModal from "./ViewInvoiceModal";
 import { useQueryContext, withQueryContext } from "../common/Filters/QueryContext";
 import InvoiceFilters from "./InvoiceFilters";
@@ -208,7 +208,7 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
         {isAdmin && (
           <>
             <CreateInvoiceModal memberId={memberId} onSuccess={onSuccess}/>
-            <DeleteInvoiceModal invoice={selectedInvoice} onSuccess={onSuccess}/>
+            {!giftCertificateId(selectedInvoice) && <DeleteInvoiceModal invoice={selectedInvoice} onSuccess={onSuccess}/>}
           </>
         )}
       </Stack>

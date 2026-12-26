@@ -1,6 +1,7 @@
 /**
  * Main injection point for application. Webpacker compiles everything in this folder by default.
  */
+import './giftScan';
 import 'assets/application.scss';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';

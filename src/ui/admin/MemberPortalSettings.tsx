@@ -152,6 +152,11 @@ export const DEFAULT_IDLE_TIMEOUT_MINUTES = '30';
 export const MAX_REMINDER_DAYS = 14;
 export const DEFAULT_REMINDER_DAYS = '7';
 
+// The PDF uses WinAnsi. Reject unsupported glyphs before saving.
+export const validateGiftAuthorizer = (value: string) =>
+  /^[\x20-\x7e\xa0-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]{0,80}$/.test(value)
+    ? '' : 'Use one line of up to 80 printable Western European characters.';
+
 export const validateOrientationUrl = (value: string) => {
   const url = value.trim();
   if (!url) return '';
@@ -1416,6 +1421,8 @@ const MemberPortalSettings: React.FC = () => {
       if (config) {
         if (key === 'member_orientation_url') {
           setConfig({ ...config, member_orientation_url: data.value || null });
+        } else if (key === 'gift_certificate_authorized_by') {
+          setConfig({ ...config, gift_certificate_authorized_by: data.value });
         } else if (key.startsWith('slack_channel') || key === 'volunteer_pending_slack_channel') {
           setConfig({ ...config, slack: { ...config.slack, [key]: value } });
         } else if (key.startsWith('volunteer_') || key === 'ticket_bounty_max_credit') {
@@ -1531,6 +1538,10 @@ const MemberPortalSettings: React.FC = () => {
               description="URL for signup, Home and orientation messages. Clear to restore the environment default."
               value={config.member_orientation_url || ''} validate={validateOrientationUrl}
               onSave={handleSettingSave} saving={savingKey === 'member_orientation_url'} />
+            <SettingRow label="Gift certificate — Authorized By" settingKey="gift_certificate_authorized_by"
+              description="Printed on new certificates. Use one line of up to 80 characters. Clear to restore Manchester Makerspace. Reprints keep the original name."
+              value={config.gift_certificate_authorized_by || 'Manchester Makerspace'} validate={validateGiftAuthorizer}
+              onSave={handleSettingSave} saving={savingKey === 'gift_certificate_authorized_by'} />
           </Box>
           <TemplatesTab />
         </>}

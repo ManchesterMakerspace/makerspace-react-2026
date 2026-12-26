@@ -2,8 +2,45 @@
 
 ## Gift Certificate renewals
 
+When Rails enables portal gifts, **Gift Certificates** on the signed-in
+member's own profile opens `/gift-certificates`. The account shows a
+one-time total and saved payment choices for eligible buyers, including
+inactive members. Missing methods link to **Payment Methods**. A price
+change requires a fresh confirmation. For an uncertain response, check
+**My purchases** or contact staff before retrying the same request.
+**Payment pending** becomes downloadable after verified settlement.
+Protect the PDF and all reprints. **Request refund** freezes the gift.
+
+Scan the printed QR code, or choose **Gift Certificate** at signup after
+signing the agreements. A free household invitation skips this choice.
+The code stays in memory, disappears from the address bar, and must be
+entered again after a reload. Self-service, signup and assisted redemption
+check all 14 digits and the check digit before sending a claim. The
+confirmation identifies the recipient and explains that recurring payments
+continue, with the next date when available. A successful claim consumes
+the certificate immediately, even when **Held until first fob**.
+
+Board members and admins can select **Renew** → **Redeem portal gift**
+on an individual member. The purchased term is fixed. **Billing** →
+**Gift Certificates** defaults to settled unredeemed gifts, including
+frozen ones, with a separate available count. Filter by status, public
+number, purchaser or recipient profile ID, and dates. **Deny refund**
+requires a reason. A full refund is available only when Rails allows it.
+Staff reports do not expose redemption codes or PDFs. Admins set
+**Gift certificate — Authorized By** under **Portal Settings** →
+**Templates**. Use one printable line up to 80 characters. Clearing it
+restores Manchester Makerspace. Reprints retain their original name.
+
+Deploy Rails, indexes and keys first, then the full web and mobile builds.
+The portal uses local typed wrappers for the new routes. Publishing the
+generated client and replacing those wrappers is a separate release step.
+
+### Earlier certificates
+
 Staff open **Renew Membership** from the Members list or profile. For an
 individual membership, **Gift Certificate** follows **Class membership**.
+Verify the original legacy purchase and term first. Never enter a portal
+number, code or suffix in this manual flow.
 The required label **Gift Certificate Number or last 5 of transaction ID**
 wraps above the field on small screens. Enter 1–64 letters or digits and
 choose 1, 3, 6 or 12 months. Changing the reason clears the gift field.

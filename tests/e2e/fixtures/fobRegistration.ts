@@ -4,15 +4,7 @@ import { AuthPage } from '../pages/AuthPage';
 import { MemberPage } from '../pages/MemberPage';
 import { PaymentPage } from '../pages/PaymentPage';
 
-export async function registerMemberFromHome(page: Page, newMember: TestMember): Promise<string> {
-  const payment = new PaymentPage(page);
-  const member  = new MemberPage(page);
-
-  await page.goto('/');
-  const row = page.getByRole('row', { name: /one month/i });
-  await row.waitFor({ timeout: 15_000 });
-  await row.getByRole('button', { name: 'Sign Up' }).click();
-
+export async function completeAccountAndAgreements(page: Page, newMember: TestMember) {
   // ── Step 1: Basic Info ──
   await page.getByRole('textbox', { name: 'First Name' }).fill(newMember.firstname);
   await page.getByRole('textbox', { name: 'Last Name' }).fill(newMember.lastname);
@@ -42,6 +34,18 @@ export async function registerMemberFromHome(page: Page, newMember: TestMember):
     await page.waitForTimeout(500);
   }
   await page.getByRole('button', { name: 'Next' }).click();
+}
+
+export async function registerMemberFromHome(page: Page, newMember: TestMember): Promise<string> {
+  const payment = new PaymentPage(page);
+  const member  = new MemberPage(page);
+
+  await page.goto('/');
+  const row = page.getByRole('row', { name: /one month/i });
+  await row.waitFor({ timeout: 15_000 });
+  await row.getByRole('button', { name: 'Sign Up' }).click();
+
+  await completeAccountAndAgreements(page, newMember);
 
   // ── Step 3: Membership — One Month already selected, just click Next ──
   await page.waitForLoadState('networkidle');

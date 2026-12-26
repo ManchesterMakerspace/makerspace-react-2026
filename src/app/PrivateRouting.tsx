@@ -25,6 +25,7 @@ import { ProviderSourcePrompt } from 'pages/registration/SignUpWorkflow/Provider
 
 const lazyRoute = <T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) => React.lazy(factory);
 const HomePage = lazyRoute(() => import(/* webpackChunkName: "member-home" */ 'ui/home/HomePage'));
+const GiftCertificates = lazyRoute(() => import(/* webpackChunkName: "gift-certificates" */ 'ui/gifts/GiftCertificates'));
 const TourPage = lazyRoute(() => import(/* webpackChunkName: "virtual-tour" */ 'ui/tour/TourPage'));
 
 const RentalsList = lazyRoute(() => import(/* webpackChunkName: "member-rentals", webpackPrefetch: true */ 'ui/rentals/RentalsList'));
@@ -71,6 +72,7 @@ const RedirectHome: React.FC<{ currentUserId: string }> = ({ currentUserId }) =>
 
 const PrivateRouting: React.FC<Props> = ({ currentUserId, permissions }) => {
   const caps = useCapabilities();
+  const location = useLocation();
   const { totpEnrollmentRequired, currentUser } = useAuthState();
   const billingEnabled = permissions[Whitelists.billing] || false;
   const earnedMembershipEnabled = caps.canManageEarnedMemberships && permissions[Whitelists.earnedMembership];
@@ -93,6 +95,7 @@ const PrivateRouting: React.FC<Props> = ({ currentUserId, permissions }) => {
     <React.Suspense fallback={<LoadingOverlay id="body" />}>
     <Routes>
       <Route path={Routing.Home} element={<HomePage />} />
+      <Route path={Routing.GiftCertificates} element={<GiftCertificates key={currentUserId} />} />
       <Route path={Routing.Tour} element={<TourPage />} />
       {/* App owns these authenticated handoffs, preventing competing redirects. */}
       <Route path={Routing.Root} element={null} />
@@ -100,7 +103,7 @@ const PrivateRouting: React.FC<Props> = ({ currentUserId, permissions }) => {
       <Route path='/auth/callback' element={null} />
       <Route path={Routing.Members} element={<MembersList />} />
       <Route path={`${Routing.Documents}`} element={<AgreementContainer />} />
-      <Route path={Routing.SignUp} element={<SignUpWorkflow />} />
+      <Route path={Routing.SignUp} element={<SignUpWorkflow key={location.state?.giftScan ? location.key : currentUserId} />} />
       <Route path={Routing.HouseholdJoin} element={<JoinHouseholdPage />} />
       <Route path={`${Routing.Settings}/${Routing.PathPlaceholder.Resource}${Routing.PathPlaceholder.Optional}`} element={<SettingsContainer />} />
       <Route path={`${Routing.Profile}/${Routing.PathPlaceholder.Resource}${Routing.PathPlaceholder.Optional}`} element={<MemberDetail />} />

@@ -13,6 +13,8 @@ import { ActionButton } from "../common/ButtonRow";
 import useModal from "../hooks/useModal";
 import useWriteTransaction from "../hooks/useWriteTransaction";
 import { isGift } from "./utils";
+import { giftCertificateId } from "ui/invoice/utils";
+import { Link } from "react-router-dom";
 
 interface OwnProps {
   transaction: Transaction;
@@ -56,6 +58,9 @@ const RefundTransactionModal: React.FC<OwnProps> = ({ transaction = {} as Transa
   }, [call, transaction]);
 
   if (isGift(transaction)) return null;
+  if (giftCertificateId(transaction.invoice)) {
+    return <Link to={isAdmin ? "/billing/gift-certificates" : "/gift-certificates"}>Gift Certificates</Link>;
+  }
   return (
     <>
       <ActionButton

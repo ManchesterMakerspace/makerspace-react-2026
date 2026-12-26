@@ -1,0 +1,121 @@
+import * as React from 'react';
+import { Alert, Button, LinearProgress, Stack, TextField, Typography } from '@mui/material';
+import { Certificate, GiftError, GiftOptions, redeemGift, validGiftCode } from 'api/giftCertificates';
+import { clearGift, scannedGift } from 'app/giftScan';
+import { useConfirmation } from 'ui/common/ConfirmDialog';
+import { timeToDate } from 'ui/utils/timeToDate';
+import { useGiftOptions } from './hooks';
+
+export const term = (months: number) => months === 1 ? '1 month' : months + ' months';
+
+export function creditMessage(gift: Certificate) {
+  const credit = gift.applicationState === 'held' ? 'Held until first fob.' :
+    'Membership time applied.' + (gift.expirationTime ? ' Membership expires ' + timeToDate(gift.expirationTime) + '.' : '');
+  return `Certificate #${gift.id} redeemed for ${term(gift.months)}. ${credit}`;
+}
+
+interface Recipient {
+  name: string;
+  memberId?: string; // Only for a staff-assisted claim.
+  onRedeemed: (gift: Certificate) => void;
+  onCancel?: () => void;
+}
+
+export function RedemptionPanel(props: Recipient) {
+  const { data, failed, refresh } = useGiftOptions(props.memberId);
+  if (failed) return <Alert severity="error" action={<Button onClick={refresh}>Retry</Button>}>
+    Could not check membership details.
+  </Alert>;
+  if (!data) return <LinearProgress aria-label="Checking membership" />;
+  return <RedeemGift {...props} options={data} />;
+}
+
+export function RedeemGift({ name, memberId, options, onRedeemed, onCancel }: Recipient & { options: GiftOptions }) {
+  const [code, setCode] = React.useState(() => memberId ? '' : scannedGift() ?? '');
+  const [validate, setValidate] = React.useState(() => !memberId && scannedGift() !== undefined);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const request = React.useRef<string>(undefined);
+  const activeCode = React.useRef(code);
+  activeCode.current = code;
+  const confirm = useConfirmation();
+
+  React.useEffect(() => {
+    if (!memberId) clearGift();
+    const erase = () => { setCode(''); request.current = undefined; };
+    const timer = window.setTimeout(erase, 15 * 60 * 1000);
+    window.addEventListener('pagehide', erase);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pagehide', erase);
+    };
+  }, [code, memberId]);
+
+  if (!options.canRedeem) return <Alert severity="info">
+    This account cannot redeem a gift. Check the signed agreements and individual membership eligibility.
+  </Alert>;
+
+  const billing = 'Recurring payments continue on schedule.' + (options.nextPaymentDate
+    ? ' The next payment is due ' + timeToDate(options.nextPaymentDate) + '.' : '');
+  const policy = 'Redemption is final. The full term starts today or when current membership expires, whichever is later. Without a fob, the term is held until the first fob is issued.';
+  const invalid = validate && !validGiftCode(code);
+
+  async function submit() {
+    setValidate(true);
+    if (!validGiftCode(code) || submitting) return;
+    if (!await confirm(`Apply this gift to ${name}?\n\n${billing}\n\n${policy}`, 'Confirm redemption', 'Redeem')) {
+      setCode('');
+      setValidate(false);
+      request.current = undefined;
+      return;
+    }
+    if (activeCode.current !== code) return;
+    setSubmitting(true);
+    setError('');
+    request.current ??= crypto.randomUUID();
+    try {
+      const gift = await redeemGift(code, request.current, memberId);
+      setCode('');
+      setValidate(false);
+      request.current = undefined;
+      onRedeemed(gift);
+    } catch (e) {
+      const status = e instanceof GiftError ? e.status : 0;
+      const message = status === 429 ? 'Too many attempts. Wait before trying again.' :
+        status === 422 ? 'This certificate is unavailable. Check the code or contact staff.' :
+        'Could not confirm redemption. Check payment history before retrying.';
+      setError(message + ' Support request ID ' + request.current);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return <Stack spacing={2}>
+    <Typography>Redeem for <strong>{name}</strong></Typography>
+    <Typography variant="body2">{billing} {policy}</Typography>
+    <TextField fullWidth label="14-digit code" type="password" autoComplete="off"
+      slotProps={{ htmlInput: { inputMode: 'numeric', spellCheck: false } }}
+      value={code} disabled={submitting} error={invalid}
+      helperText={invalid ? 'Check all 14 digits, including leading zeros and the check digit.' :
+        'Enter the printed code or scan the QR code again. Never share this code with support.'}
+      onChange={e => {
+        request.current = undefined;
+        setError('');
+        setCode(e.target.value);
+        setValidate(false);
+      }} />
+    {error && <Alert severity="error">{error}</Alert>}
+    {submitting && <LinearProgress aria-label="Redeeming certificate" />}
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+      <Button variant="contained" onClick={submit} disabled={submitting}>Redeem certificate</Button>
+      <Button disabled={submitting} onClick={() => {
+        clearGift();
+        setCode('');
+        setError('');
+        setValidate(false);
+        request.current = undefined;
+        onCancel?.();
+      }}>{onCancel ? 'Cancel' : 'Clear code'}</Button>
+    </Stack>
+  </Stack>;
+}

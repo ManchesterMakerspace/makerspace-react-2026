@@ -4,7 +4,9 @@ import { timeToDate } from "../utils/timeToDate";
 // export const isInvoiceSettled = (invoice: Invoice): boolean => invoice && (invoice.settled);
 export const isInvoiceSettled = (invoice: Invoice): boolean => invoice && (invoice.settled || !!invoice.transactionId);
 
-export const isInvoicePayable = (invoice: Invoice): boolean => invoice && !isInvoiceSettled(invoice) && !invoice.subscriptionId;
+export const giftCertificateId = (invoice?: Invoice) => (invoice as Invoice & { giftCertificateId?: number })?.giftCertificateId;
+
+export const isInvoicePayable = (invoice: Invoice): boolean => invoice && !giftCertificateId(invoice) && !isInvoiceSettled(invoice) && !invoice.subscriptionId;
 
 export const renderInvoiceDueDate = (invoice: Invoice): string => {
   const dueDate = timeToDate(invoice.dueDate);

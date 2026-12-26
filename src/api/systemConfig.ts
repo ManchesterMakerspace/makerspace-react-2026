@@ -100,6 +100,7 @@ export interface ReminderSettings {
 }
 
 export interface SystemConfigData {
+  gift_certificate_authorized_by?: string;
   member_orientation_url?: string | null;
   checkout?: { checkout_expiration_notice_days: number; can_manage: boolean };
   flags: {

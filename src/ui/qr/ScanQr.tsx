@@ -6,6 +6,7 @@ import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { useAuthState } from 'ui/reducer/hooks';
 import { resolveScanLink, ScanDestination } from 'app/scanLinks';
+import { capturePortalQr } from 'app/giftScan';
 import { portalOrigin } from '../../native/transport';
 import { Camera, cameraError, startQrCamera } from './camera';
 
@@ -53,6 +54,11 @@ const ScanQr = React.forwardRef<QrController>(function ScanQr(_, ref) {
     void startQrCamera(video, controller.signal, value => {
       if (controller.signal.aborted || decoded) return;
       decoded = true; setPhase('resolving');
+      if (capturePortalQr(value, portalOrigin(), currentUser.id)) {
+        close();
+        navigate('/signup', { state: { giftScan: true } });
+        return;
+      }
       void resolveScanLink(value, portalOrigin(), controller.signal).then(destination => {
         if (controller.signal.aborted) return;
         if (destination.kind === 'internal') { close(); navigate(destination.path); }

@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 import { useDispatch } from "react-redux";
 
 import { Routing } from "app/constants";
+import { scannedGift } from 'app/giftScan';
 import { SignUpFields, EmailExistsError, signUpPrefix, Action } from "ui/auth/constants";
 import { submitSignUpAction } from "ui/auth/actions";
 import { SignUpForm } from "ui/auth/interfaces";
@@ -64,7 +65,8 @@ export const MemberInfoStep: React.FC<{ children?: React.ReactNode }> = ({ child
   const { isOpen: emailNoteOpen, openModal: openEmailNote, closeModal: closeEmailNote } = useModal();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const goToLogin = React.useCallback(() => navigate(Routing.Login), [history]);
+  const goToLogin = React.useCallback(() => navigate(scannedGift() !== undefined
+    ? '/login?redirect=%2Fsignup' : Routing.Login), [navigate]);
   const turnstileWidget = React.useRef<TurnstileWidgetHandle>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string>();
   

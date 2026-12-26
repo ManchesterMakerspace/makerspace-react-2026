@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { checkoutDestination } from "ui/auth/checkoutDestination";
+import { bindGiftAccount, clearGift, scannedGift } from './giftScan';
 import { clearLoginDestination, defaultLoginDestination, loginDestination, rememberLoginDestination } from "ui/auth/loginDestination";
 import * as React from 'react';
 import { useNavigate, useLocation} from 'react-router-dom';
@@ -33,6 +34,11 @@ const App: React.FC = () => {
     setGlobalDispatch(dispatch);
   }, []);
   const { currentUser, currentUser: { id: currentUserId }, permissions, isRequesting, error, totpEnrollmentRequired } = useAuthState();
+  React.useLayoutEffect(() => {
+    bindGiftAccount(currentUserId);
+    if (![Routing.SignUp, Routing.Login, Routing.GiftCertificates].includes(pathname) &&
+        !totpEnrollmentRequired) clearGift();
+  }, [currentUserId, pathname, totpEnrollmentRequired]);
   const [attemptingLogin, setAttemptingLogin] = React.useState(true);
   const [loginAttempted, setLoginAttempted] = React.useState<boolean>();
   const [authSettled, setAuthSettled] = React.useState<boolean>();
@@ -65,7 +71,8 @@ const App: React.FC = () => {
     // An explicit Home visit wins over an earlier landing, for every role.
     const homeDestination = pathname === Routing.Home ? pathname + search + hash : null;
     if (totpEnrollmentRequired) {
-      rememberLoginDestination(homeDestination || loginReturn || initialDestinationRef.current);
+      rememberLoginDestination(scannedGift() !== undefined ? Routing.SignUp :
+        homeDestination || loginReturn || initialDestinationRef.current);
       initialDestinationRef.current = null;
       setAuthSettled(true);
       navigate(`/members/${currentUserId}/settings/security`, { replace: true });

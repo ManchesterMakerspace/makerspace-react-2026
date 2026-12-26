@@ -12,7 +12,12 @@ jest.mock('api/systemConfig', () => ({
   runSystemJob: jest.fn(),
 }));
 import { getSystemConfigs, updateSystemSetting, updateSystemFlag, getBraintreeDiscounts } from 'api/systemConfig';
-import MemberPortalSettings, { validateOrientationUrl, validateReminderDays } from 'ui/admin/MemberPortalSettings';
+import MemberPortalSettings, { validateGiftAuthorizer, validateOrientationUrl, validateReminderDays } from 'ui/admin/MemberPortalSettings';
+
+it('limits the authorizer to a printable line that fits the PDF', () => {
+  ['', 'Treasurer — José', 'A'.repeat(80)].forEach(value => expect(validateGiftAuthorizer(value)).toBe(''));
+  ['A'.repeat(81), 'Two\nLines', 'Unsupported ✓'].forEach(value => expect(validateGiftAuthorizer(value)).not.toBe(''));
+});
 
 it('allows clearing orientation or saving a web address without credentials', () => {
   ['', ' https://example.org/register?a=1&b=2 '].forEach(url => expect(validateOrientationUrl(url)).toBe(''));
@@ -57,6 +62,21 @@ describe('member reminder settings on the Jobs tab', () => {
     await act(async () => document.getElementById('settings-tab-jobs')!.click());
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  it('saves and clears the certificate authorizer under Templates', async () => {
+    await act(async () => document.getElementById('settings-tab-templates')!.click());
+    for (const value of ['Gift desk', '']) {
+      await act(async () => buttonFor('Edit', 'authorized by').click());
+      await fill('A'.repeat(81));
+      expect(buttonFor('Save', 'authorized by').disabled).toBe(true);
+      await fill(value);
+      const effective = value || 'Manchester Makerspace';
+      (updateSystemSetting as jest.Mock).mockResolvedValue({ data: { value: effective } });
+      await act(async () => buttonFor('Save', 'authorized by').click());
+      expect(updateSystemSetting).toHaveBeenLastCalledWith({ key: 'gift_certificate_authorized_by', value });
+      expect(host.textContent).toContain(effective);
+    }
+  });
 
   it('shows the effective environment URL after clearing the orientation setting', async () => {
     await act(async () => document.getElementById('settings-tab-templates')!.click());

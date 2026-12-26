@@ -1,4 +1,5 @@
 export interface ClientConfig {
+  gift_certificates_enabled?: boolean;
   wiki_url: string;
   background_hue?: number;
   app_domain?: string;

@@ -42,6 +42,7 @@ export function reasonFields(reason: string, onChange: (value: string) => void, 
       ))}
     </TextField>
     {giftAllowed && reason === giftReason && <Stack spacing={0.5}>
+      <FormLabel>Legacy certificates only. Verify the original purchase and term. Never use a portal number or code suffix.</FormLabel>
       <FormLabel htmlFor="giftReference" required>{giftLabel}</FormLabel>
       <TextField required fullWidth name="giftReference" autoComplete="off"
         slotProps={{ htmlInput: { maxLength: 64, spellCheck: false } }}
@@ -55,8 +56,11 @@ export function reasonFields(reason: string, onChange: (value: string) => void, 
 export async function reasonPayload(form: Form, changed: boolean, giftAllowed = false) {
   const { renewalReason, renewalReasonDescription, giftReference } = form.getValues();
   if (changed && giftAllowed && renewalReason === giftReason) {
+    const portal = /^[0-9]{14}$/.test(giftReference);
     const valid = typeof giftReference === 'string' && /^[a-zA-Z0-9]{1,64}$/.test(giftReference);
-    await form.setError('giftReference', valid ? undefined : 'Enter 1 to 64 letters or numbers for the gift certificate.');
+    await form.setError('giftReference', portal ? 'Use Redeem portal gift for 14-digit codes.' :
+      valid ? undefined : 'Enter 1 to 64 letters or numbers for the gift certificate.');
+    if (portal) return {};
     return { renewalReason, renewalReasonDescription: giftReference };
   }
   const description = renewalReasonDescription?.trim();

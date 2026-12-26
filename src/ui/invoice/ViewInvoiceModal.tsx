@@ -6,6 +6,7 @@ import FormModal from "ui/common/FormModal";
 import InvoiceDetails from "./InvoiceDetails";
 import SettleInvoiceModal from "./SettleInvoiceModal";
 import { useCapabilities } from "app/permissions";
+import { giftCertificateId } from "./utils";
 
 interface Props {
   invoice: Invoice;
@@ -34,7 +35,7 @@ const ViewInvoiceModal: React.FC<Props> = ({ invoice, onUpdate }) => {
           cancelText="Close"
         >
           <InvoiceDetails invoice={invoice}/>
-          {isAdmin && <SettleInvoiceModal invoice={invoice} onSuccess={onUpdate}/>}
+          {isAdmin && !giftCertificateId(invoice) && <SettleInvoiceModal invoice={invoice} onSuccess={onUpdate}/>}
         </FormModal>
       )}
     </>

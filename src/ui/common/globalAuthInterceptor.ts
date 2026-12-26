@@ -100,6 +100,9 @@ const handle401 = (dispatch: Function | null = globalDispatch) => {
 };
 
 export const loginUrlForLocation = ({ pathname, search, hash }: Pick<Location, "pathname" | "search" | "hash">): string => {
+  if (pathname === Routing.GiftCertificates) {
+    return `${Routing.Login}?redirect=${encodeURIComponent(pathname)}`;
+  }
   if (/^\/tools\/[^/]+\/(?:request-checkout|check-out-member)$/.test(pathname)) {
     return `${Routing.Login}?return_to=${encodeURIComponent(pathname)}`;
   }
