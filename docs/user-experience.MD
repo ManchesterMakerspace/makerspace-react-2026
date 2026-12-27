@@ -14,8 +14,10 @@ switch can be turned off. Otherwise the saved preference takes effect again
 as soon as the configuration passes. Use **Retry** when a check failed.
 
 On `/gift-certificates`, admins and Board members see **Member access**
-even when deployment is off. Show both saved settings, the reasons for
-any blocks, and the plan IDs with their source. A single valid term is
+even when deployment is off. **Recheck configuration** also refreshes the
+account's eligibility and term prices without a page reload. Show both
+saved settings, the reasons for any blocks, and the plan IDs with their
+source. A single valid term is
 still offered. The green check means full configuration, independent of
 the two switches and any temporary sales pause. [Home](member-home.md)
 links eligible users directly to the available actions above invoices.

@@ -135,12 +135,18 @@ export async function assistedGift({ page }: { page: Page }) {
   const gift = fixture(3);
   await new AuthPage(page).signIn(adminMember.email, adminMember.password);
   const member = new MemberPage(page);
-  await test.step('Check the two member switches and plan IDs as an admin', async () => {
+  await test.step('Check the member switches and plan IDs, then recheck eligibility and prices as an admin', async () => {
+    const options = () => page.waitForResponse(r => new URL(r.url()).pathname === '/api/billing/gift_certificates/options');
+    const initial = options();
     await page.goto('/gift-certificates');
     const settings = page.getByRole('region', { name: 'Member access' });
     await expect(settings).toContainText('Gift Certificate Redemption Enabled · On');
     await expect(settings).toContainText('Gift Certificate Purchase Enabled');
     for (const months of [1, 3]) await expect(settings).toContainText('GIFT_CERTIFICATE_PLAN_' + months);
+    expect((await initial).ok()).toBe(true);
+    const rechecked = options();
+    await settings.getByRole('button', { name: 'Recheck configuration' }).click();
+    expect((await rechecked).ok()).toBe(true);
   });
   await test.step('Find the paid unredeemed gift in staff billing', async () => {
     await page.goto('/billing/gift-certificates');

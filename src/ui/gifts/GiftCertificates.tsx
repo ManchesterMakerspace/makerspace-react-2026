@@ -118,11 +118,11 @@ function StaffStatus({ report, refresh }: { report: GiftReadiness; refresh: () =
   </Paper>;
 }
 
-function Account() {
+function Account({ optionsRevision }: { optionsRevision: number }) {
   const { currentUser } = useAuthState();
   const memberId = currentUser.id;
   const name = `${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`;
-  const { data, failed, refresh } = useGiftOptions();
+  const { data, failed, refresh } = useGiftOptions(undefined, optionsRevision);
   const { hash } = useLocation();
   React.useEffect(() => {
     if (!data || (hash !== '#buy' && hash !== '#redeem')) return;
@@ -165,22 +165,22 @@ function Account() {
   </Stack>;
 }
 
-function MemberGifts() {
+function MemberGifts({ optionsRevision = 0 }: { optionsRevision?: number }) {
   const { data: enabled, failed, refresh } = useGiftFeature(true);
   if (failed) return <Alert severity="error" action={<Button onClick={refresh}>Retry</Button>}>Could not load settings.</Alert>;
   if (enabled === undefined) return <LinearProgress aria-label="Loading gift certificates" />;
   if (!enabled) return <Alert severity="info">Gift certificates are unavailable. Contact staff for assistance.</Alert>;
-  return <Account />;
+  return <Account optionsRevision={optionsRevision} />;
 }
 
 function StaffGifts() {
-  const { data, failed, refresh } = useGiftRequest(giftReadiness);
+  const { data, failed, refresh, completedRevision } = useGiftRequest(giftReadiness);
   return <>
     {failed ? <Alert severity="error" action={<Button onClick={refresh}>Retry</Button>}>
       Could not verify gift certificate configuration.
     </Alert> : data ? <StaffStatus report={data} refresh={refresh} /> :
       <LinearProgress aria-label="Checking gift certificate configuration" />}
-    {data?.deploymentEnabled !== false && <MemberGifts />}
+    {data?.deploymentEnabled !== false && <MemberGifts optionsRevision={completedRevision} />}
   </>;
 }
 

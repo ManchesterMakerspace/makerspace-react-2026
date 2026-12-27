@@ -13,6 +13,9 @@ paused signup and continued access to existing purchases while sales are off.
 At widths 320, 600, 900 and 1280 it also checks the Home links and focus,
 the Board view with member access off and with deployment off,
 the keyboard-accessible warning tooltip, and recovery after a recheck.
+The Board scenario restores sales and the three-month price in two steps.
+It checks that both changes reach the form without a page reload and that
+an entered redemption code remains in place.
 Screenshots go to `tmp/gift-browser`.
 No real PDF, payment or live Rails session is used. Run the separate
 [Rails-backed cases](../../docs/local-e2e.md#consolidated-tests-and-backups)
