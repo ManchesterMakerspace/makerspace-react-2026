@@ -14,6 +14,15 @@ import { useGiftFeature, useGiftOptions, useGiftRequest } from './hooks';
 import { creditMessage, RedeemGift, term } from './RedeemGift';
 import GiftHistory, { amount, statusText } from './GiftHistory';
 
+// Keep a submitted order with the signed-in account, even when a configuration
+// recheck temporarily removes the purchase form or changes the available terms.
+interface Checkout {
+  pending?: { order: GiftPurchase; price: GiftPrice };
+  busy: boolean;
+  failure?: string;
+}
+const CheckoutContext = React.createContext<[Checkout, (next: Checkout) => void] | undefined>(undefined);
+
 function Purchase({ prices, memberId, onChange, reload }: {
   prices: GiftPrice[];
   memberId: string;
@@ -23,17 +32,18 @@ function Purchase({ prices, memberId, onChange, reload }: {
   const { data: methods, isRequesting, refresh, error } = useReadTransaction(listPaymentMethods, {});
   const [months, setMonths] = React.useState<number>();
   const [paymentMethodId, setMethod] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
-  const [uncertain, setUncertain] = React.useState<GiftPurchase>();
-  const [failure, setFailure] = React.useState('');
+  const [{ pending, busy, failure }, setCheckout] = React.useContext(CheckoutContext)!;
   const confirm = useConfirmation();
-  const price = prices.find(p => p.months === months) ?? prices[0];
-  const selected = methods?.find(m => m.id === paymentMethodId) ?? methods?.[0];
-  const locked = busy || !!uncertain;
+  const price = pending?.price ?? prices.find(p => p.months === months) ?? prices[0];
+  const selected = pending ? methods?.find(m => m.id === pending.order.paymentMethodId) :
+    methods?.find(m => m.id === paymentMethodId) ?? methods?.[0];
+  const locked = !!pending;
   if (error) return <Alert severity="error" action={<Button onClick={refresh}>Retry</Button>}>
     Could not load saved payment methods.
   </Alert>;
   if (isRequesting || !methods) return <LinearProgress aria-label="Loading saved payment methods" />;
+  if (!selected && pending) return busy ? <LinearProgress aria-label="Submitting purchase" /> :
+    <Alert severity="error">{failure}</Alert>;
   if (!selected) return <Stack spacing={1}>
     <Typography>Add a payment method before buying a gift.</Typography>
     <Button component={Link as React.ElementType} variant="outlined" to={`/members/${memberId}/settings/payment-methods`}>Payment Methods</Button>
@@ -44,35 +54,33 @@ function Purchase({ prices, memberId, onChange, reload }: {
     if (busy || !await confirm(
       `Charge ${amount(price)} once to the selected payment method for ${term(price.months)}? You will receive a link after payment settles.`,
       'Confirm gift purchase', 'Buy')) return;
-    const order = uncertain ?? { months: price.months, priceVersion: price.priceVersion,
+    const order = pending?.order ?? { months: price.months, priceVersion: price.priceVersion,
       paymentMethodId: selected.id, requestId: crypto.randomUUID() };
-    setBusy(true);
-    setFailure('');
+    setCheckout({ pending: { order, price }, busy: true });
     try {
       const result = await purchaseGift(order);
-      setUncertain(undefined);
+      setCheckout({ busy: false });
       onChange(`Certificate #${result.id}. ${statusText[result.status]}`);
     } catch (e) {
       const status = e instanceof GiftError ? e.status : 0;
-      if (status === 409 && !uncertain) {
+      if (status === 409 && !pending) {
+        setCheckout({ busy: false });
         reload();
       } else {
-        const unknown = !status || status >= 500 || status === 408 || !!uncertain;
-        if (unknown) setUncertain(order);
+        const unknown = !status || status >= 500 || status === 408 || !!pending;
         const reason = status === 429 ? 'Too many attempts. Wait before trying again.' :
           unknown ? 'Payment unconfirmed. Check purchases or contact staff before retrying this same request.' :
           'Could not complete purchase. Check your saved payment method and verify the outcome before trying again.';
-        setFailure(reason + ' Support request ID ' + order.requestId);
+        setCheckout({ busy: false, pending: unknown ? { order, price } : undefined,
+          failure: reason + ' Support request ID ' + order.requestId });
       }
-    } finally {
-      setBusy(false);
     }
   }
 
   return <Stack spacing={2}>
     <Typography variant="body2">Give individual membership to yourself or someone else. This one-time purchase creates no subscription. Time is added only on redemption.</Typography>
     <RadioGroup aria-label="Gift term" value={price.months} onChange={e => setMonths(Number(e.target.value))}>
-      {prices.map(p => <FormControlLabel key={p.months} disabled={locked} value={p.months}
+      {(pending ? [price] : prices).map(p => <FormControlLabel key={p.months} disabled={locked} value={p.months}
         label={term(p.months) + ' · ' + amount(p)} control={<Radio />} />)}
     </RadioGroup>
     <Typography variant="subtitle1">Saved payment method</Typography>
@@ -84,7 +92,9 @@ function Purchase({ prices, memberId, onChange, reload }: {
     <Typography>One-time total <strong>{amount(price)}</strong></Typography>
     {failure && <Alert severity="error">{failure}</Alert>}
     {busy && <LinearProgress aria-label="Submitting purchase" />}
-    <Button variant="contained" onClick={buy} disabled={busy}>{uncertain ? 'Retry same request' : 'Buy certificate'}</Button>
+    <Button variant="contained" onClick={buy} disabled={busy}>
+      {busy ? 'Submitting purchase' : pending ? 'Retry same request' : 'Buy certificate'}
+    </Button>
   </Stack>;
 }
 
@@ -186,8 +196,11 @@ function StaffGifts() {
 
 export default function GiftCertificates() {
   const { canManageBilling } = useCapabilities();
+  const checkout = React.useState<Checkout>({ busy: false });
   return <Stack spacing={3} sx={{ maxWidth: 1080, mx: 'auto' }}>
     <Typography component="h1" variant="h4">Gift Certificates</Typography>
-    {canManageBilling ? <StaffGifts /> : <MemberGifts />}
+    <CheckoutContext.Provider value={checkout}>
+      {canManageBilling ? <StaffGifts /> : <MemberGifts />}
+    </CheckoutContext.Provider>
   </Stack>;
 }

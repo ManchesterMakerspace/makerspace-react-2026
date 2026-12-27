@@ -20,6 +20,7 @@ async function check(browser, width) {
   let list = [];
   const flags = { gift_certificate_purchase_enabled: true, gift_certificate_redemption_enabled: true };
   let blocked = false;
+  let failOptions = false;
   let threeMonthAvailable = true;
   const indexWarning = 'Missing unique index on giftcertificate (invoice_id). Run db:gift_certificate_indexes.';
   let claims = 0, sales = 0, enabled = true, failOnce = true, saved = true, canRedeem = true;
@@ -88,6 +89,7 @@ async function check(browser, width) {
     if (p === '/api/billing/payment_methods') return send(saved ? [{ id: 'saved', cardType: 'Visa', last4: '4242' }] : []);
     if (p.endsWith('/gift_certificates/options')) {
       expect(url.searchParams.get('memberId')).toBe(assisted ? 'test1' : null);
+      if (failOptions) return send({}, 503);
       const staff = ['admin', 'board_member'].includes(member.role);
       const redemptionEnabled = flags.gift_certificate_redemption_enabled || staff;
       const canPurchase = !assisted && !blocked && (flags.gift_certificate_purchase_enabled || staff);
@@ -231,6 +233,33 @@ async function check(browser, width) {
   await expect(button('Buy certificate')).toBeVisible();
   await expect(field).toBeVisible();
   await checkWidth('ready');
+  if (width === 1280) {
+    saleStatus = 503;
+    await page.getByRole('radio', { name: /3 months/ }).check();
+    await button('Buy certificate').click();
+    await accept();
+    await expect(page.getByText(/Payment unconfirmed/)).toBeVisible();
+    const order = lastOrder;
+    failOptions = true;
+    await button('Recheck configuration').click();
+    await expect(page.getByText(/Could not check gift eligibility/)).toBeVisible();
+    await expect(button('Buy certificate')).toHaveCount(0);
+    failOptions = false;
+    threeMonthAvailable = false;
+    await button('Retry').click();
+    await expect(field).toBeVisible();
+    await expect(button('Retry same request')).toBeVisible();
+    await expect(page.getByText(/Payment unconfirmed/)).toContainText(order.requestId);
+    await expect(page.getByRole('radio', { name: /3 months/ })).toBeChecked();
+    saleStatus = 202;
+    await button('Retry same request').click();
+    await expect(page.getByRole('alertdialog')).toContainText('$180.00');
+    await accept();
+    await expect(button('Buy certificate')).toBeVisible();
+    expect(sales).toBe(3);
+    expect(lastOrder).toEqual(order);
+    await expect(page.getByRole('radio', { name: /3 months/ })).toHaveCount(0);
+  }
   enabled = false;
   blocked = true;
   threeMonthAvailable = false;
