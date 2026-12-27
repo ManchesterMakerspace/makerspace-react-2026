@@ -130,10 +130,13 @@ async function check(browser, width) {
       const admin = p.startsWith('/api/admin/');
       if (admin) expect(url.searchParams.get('status')).toBe(list[0]?.status === 'redeemed' ? 'redeemed' : 'outstanding');
       if (failOnce) { failOnce = false; return send({}, 503); }
-      const ready = gift.status === 'outstanding';
-      return send(list.map(g => ({ ...g, canDownload: !admin && ready, canRequestRefund: !admin && ready,
-        canDenyRefund: admin && g.status === 'refund_requested', canRefund: admin && ready })),
-        200, { 'Total-Items': String(list.length), 'Available-Items': ready ? '1' : '0' });
+      const counts = {};
+      for (const g of list) counts[g.status] = (counts[g.status] || 0) + 1;
+      const summary = admin ? { 'Available-Items': String(counts.outstanding || 0) } :
+        { 'Gift-Status-Counts': JSON.stringify(counts) };
+      return send(list.map(g => ({ ...g, canDownload: !admin && g.status === 'outstanding',
+        canRequestRefund: !admin && g.status === 'outstanding', canDenyRefund: admin && g.status === 'refund_requested',
+        canRefund: admin && g.status === 'outstanding' })), 200, { 'Total-Items': String(list.length), ...summary });
     }
     return send([]);
   });
@@ -152,6 +155,7 @@ async function check(browser, width) {
   expect(await field.evaluate(input => input.value.length)).toBe(14);
   await button('Retry').click();
   await expect(page.getByText('No certificates found.')).toBeVisible();
+  await expect(page.getByText('0 total', { exact: true })).toBeVisible();
   await expect(page.getByText(/Visa ending in 4242/)).toBeVisible();
   await checkWidth('self');
   for (const [action, title] of [['Buy', 'buy'], ['Redeem', 'redeem']]) {
@@ -188,8 +192,33 @@ async function check(browser, width) {
   await expect(page.getByText(/Payment pending/).last()).toBeVisible();
   expect(sales).toBe(1);
   await expect(button('Download PDF')).toHaveCount(0);
+  await expect(page.getByText('1 total: 1 pending', { exact: true })).toBeVisible();
+  list.push({ ...gift, id: 1002, status: 'redeemed', purchasedAt: '2025-12-01T12:00:00Z' });
+  await button('Refresh purchases').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('2 total: 1 pending, 1 redeemed', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^#\d+ ·/ })).toHaveText([/^#1001 /, /^#1002 /]);
+  list.push({ ...gift, id: 1003, status: 'failed', purchasedAt: null, createdAt: '2025-11-01T12:00:00Z' },
+    { ...gift, id: 1004, status: 'review', purchasedAt: '2025-10-01T12:00:00Z' });
+  await button('Refresh purchases').click();
+  await expect(page.getByText('4 total: 1 pending, 1 failed, 1 under payment review, 1 redeemed')).toBeVisible();
+  const errorColor = await page.evaluate(() => {
+    const sample = document.createElement('span');
+    sample.style.color = 'var(--color-error)';
+    document.body.append(sample);
+    const color = getComputedStyle(sample).color;
+    sample.remove();
+    return color;
+  });
+  for (const status of [/^Payment pending\./, /^Payment failed\./, /^Frozen for payment review\./]) {
+    await expect(page.getByText(status)).toHaveCSS('color', errorColor);
+  }
+  await expect(page.getByText('Redeemed', { exact: true })).not.toHaveCSS('color', errorColor);
+  await checkWidth('history');
+  list = [gift];
   gift.status = 'outstanding';
   await button('Refresh purchases').click();
+  await expect(page.getByText('1 total: 1 available', { exact: true })).toBeVisible();
   const download = page.waitForEvent('download');
   await button('Download PDF').click();
   expect((await download).suggestedFilename()).toBe('gift-1001.pdf');

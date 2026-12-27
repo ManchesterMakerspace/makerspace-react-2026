@@ -111,6 +111,25 @@ it('preserves pagination and distinguishes frozen from available', async () => {
   expect(send.mock.calls[0][0]).toContain('page=2');
 });
 
+it('reads counts for the entire purchase history on later pages', async () => {
+  const statusCounts = { pending: 1, redeemed: 10 };
+  send.mockResolvedValueOnce({ ok: true, json: async () => [{ status: 'redeemed' }],
+    headers: new Headers({ 'Total-Items': '11', 'Gift-Status-Counts': JSON.stringify(statusCounts) }) });
+  await expect(listGifts(2)).resolves.toMatchObject({ total: 11, statusCounts });
+  expect(send.mock.calls[0][0]).toContain('/api/billing/gift_certificates?page=2');
+});
+
+it('only derives missing counts if the response contains the entire history', async () => {
+  const gifts = [{ status: 'pending' }, { status: 'redeemed' }, { status: 'pending' }];
+  send.mockResolvedValueOnce({ ok: true, json: async () => gifts, headers: new Headers({ 'Total-Items': '3' }) });
+  await expect(listGifts(1)).resolves.toMatchObject({ statusCounts: { pending: 2, redeemed: 1 } });
+  send.mockResolvedValueOnce({ ok: true, json: async () => gifts, headers: new Headers({ 'Total-Items': '13' }) });
+  expect((await listGifts(2)).statusCounts).toBeUndefined();
+  send.mockResolvedValueOnce({ ok: true, json: async () => gifts,
+    headers: new Headers({ 'Total-Items': '13', 'Gift-Status-Counts': 'invalid' }) });
+  await expect(listGifts(2)).resolves.toMatchObject({ gifts, total: 13, statusCounts: undefined });
+});
+
 it('keeps any echoed code out of redemption errors', async () => {
   send.mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ error: code }) });
   await expect(redeemGift(code, 'key', { memberId: 'self' })).rejects.toMatchObject({ status: 422, message: expect.not.stringContaining(code) });
