@@ -1,5 +1,7 @@
 // @ts-nocheck
 import TicketLimitSetting from "ui/fixTickets/TicketLimitSetting";
+import { giftReadiness } from 'api/giftCertificates';
+import { useGiftRequest } from 'ui/gifts/hooks';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -1053,34 +1055,45 @@ const TotpToggle: React.FC<SecurityToggleProps> = ({ label, description, flagKey
   </Grid>
 );
 
-const MaintenanceToggle: React.FC<SecurityToggleProps & { lockout?: boolean }> = ({
-  label, description, flagKey, value, onToggle, saving, lockout,
+const MaintenanceToggle: React.FC<SecurityToggleProps & { lockout?: boolean; blockers?: string[]; checking?: boolean }> = ({
+  label, description, flagKey, value, onToggle, saving, lockout, blockers = [], checking,
 }) => (
   <Grid size={{ xs: 12 }}>
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', gap: 1, py: 1.5 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant='body1'><strong>{label}</strong></Typography>
         <Typography variant='body2' color='textSecondary'>{description}</Typography>
+        {!!blockers.length && <Typography id={flagKey + '-issues'} variant="body2" color="warning.dark" sx={{ overflowWrap: 'anywhere' }}>
+          {blockers.join(' ')}
+        </Typography>}
       </Box>
-      <FormControlLabel
-        sx={{ ml: 0 }}
-        control={
-          <Switch
-            slotProps={{ input: { 'aria-label': label } }}
-            checked={value}
-            onChange={e => onToggle(flagKey, e.target.checked)}
-            disabled={saving}
-            color={lockout ? 'warning' : 'primary'}
+      <Tooltip title={blockers.join(' ')} describeChild arrow>
+        <Box component="span" tabIndex={blockers.length && !value ? 0 : undefined}
+          role={blockers.length && !value ? 'group' : undefined}
+          aria-label={blockers.length && !value ? label + ' unavailable' : undefined}>
+          <FormControlLabel
+            sx={{ ml: 0, '&.Mui-disabled': { pointerEvents: 'none' } }}
+            control={
+              <Switch
+                slotProps={{ input: { 'aria-label': label, 'aria-describedby': blockers.length ? flagKey + '-issues' : undefined } }}
+                checked={value}
+                onChange={e => onToggle(flagKey, e.target.checked)}
+                disabled={saving || (!value && blockers.length > 0)}
+                color={lockout ? 'warning' : 'primary'}
+              />
+            }
+            label={lockout ? (value ? 'Locked' : 'Open') : (value ? (blockers.length && !checking ? 'On · Blocked' : 'On') : 'Off')}
+            labelPlacement='start'
           />
-        }
-        label={lockout ? (value ? 'Locked' : 'Open') : (value ? 'On' : 'Off')}
-        labelPlacement='start'
-      />
+        </Box>
+      </Tooltip>
     </Box>
   </Grid>
 );
 
 const SecurityTab: React.FC = () => {
+  const readiness = useGiftRequest(giftReadiness);
+  const unknown = [readiness.failed ? 'Could not verify gift certificate configuration.' : 'Checking gift certificate configuration…'];
   const [loadState, setLoadState] = React.useState<'loading' | 'ready' | 'failed'>('loading');
   const [saving, setSaving]   = React.useState(false);
   const [error, setError]     = React.useState('');
@@ -1133,6 +1146,7 @@ const SecurityTab: React.FC = () => {
       if (result.error || !result.data) throw new Error('Flag update failed');
       setFlags(prev => ({ ...prev, [key]: value }));
     } catch {
+      if (key.startsWith('gift_certificate_')) readiness.refresh();
       setError('Failed to save setting.');
     } finally {
       setSaving(false);
@@ -1219,6 +1233,8 @@ const SecurityTab: React.FC = () => {
         label="Gift Certificate Purchase Enabled"
         description="Allow eligible members to buy gift certificates. When off, only eligible admins and Board members can buy them. Existing purchases stay available."
         flagKey="gift_certificate_purchase_enabled"
+        checking={!readiness.data && !readiness.failed}
+        blockers={readiness.data?.purchase.blockers ?? unknown}
         value={flags.gift_certificate_purchase_enabled}
         onToggle={handleToggle}
         saving={saving}
@@ -1227,10 +1243,24 @@ const SecurityTab: React.FC = () => {
         label="Gift Certificate Redemption Enabled"
         description="Allow members to redeem gift certificates at signup or on their profile. When off, admins and Board members can still redeem gifts for themselves or help another member."
         flagKey="gift_certificate_redemption_enabled"
+        checking={!readiness.data && !readiness.failed}
+        blockers={readiness.data?.redemption.blockers ?? unknown}
         value={flags.gift_certificate_redemption_enabled}
         onToggle={handleToggle}
         saving={saving}
       />
+      {readiness.data?.plans.filter(plan => !plan.available).map(plan => (
+        <Grid key={plan.variable} size={{ xs: 12 }}>
+          <Typography variant="body2" color="warning.dark" sx={{ overflowWrap: 'anywhere' }}>
+            {plan.variable} has no verified price. The {plan.months}-month gift is unavailable.
+          </Typography>
+        </Grid>
+      ))}
+      {(readiness.failed || readiness.data?.checkFailed || !!readiness.data?.purchase.blockers.length ||
+        !!readiness.data?.redemption.blockers.length || readiness.data?.plans.some(plan => !plan.available)) &&
+        <Grid size={{ xs: 12 }}><Button onClick={readiness.refresh}>
+          {readiness.failed || readiness.data?.checkFailed ? 'Retry' : 'Recheck configuration'}
+        </Button></Grid>}
     </Grid>
   );
 };

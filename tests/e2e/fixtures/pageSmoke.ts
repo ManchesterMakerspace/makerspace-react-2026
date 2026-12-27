@@ -126,8 +126,12 @@ export async function checkSmokeTab(page: Page, tab: SmokeTab): Promise<void> {
   await expect(page.locator(tab.ready)).toBeVisible();
   if (tab.alsoReady) await expect(page.locator(tab.alsoReady)).toBeVisible();
   if (tab.label === 'Security') {
+    await expect(page.getByText('Checking gift certificate configuration…')).toHaveCount(0);
+    await expect(page.getByText('Could not verify gift certificate configuration.')).toHaveCount(0);
     for (const action of ['Purchase', 'Redemption']) {
-      await expect(page.getByLabel(`Gift Certificate ${action} Enabled`, { exact: true })).toBeVisible();
+      const toggle = page.locator(`input[aria-label="Gift Certificate ${action} Enabled"]`);
+      await expect(toggle).toBeVisible();
+      if (await toggle.isDisabled()) await expect(toggle).toHaveAccessibleDescription(/.+/);
     }
   }
   if (tab.label === 'Active Fobs' && await page.getByText('Active fobs by reason').isVisible()) {

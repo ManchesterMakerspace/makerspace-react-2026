@@ -53,6 +53,18 @@ describe("Home page", () => {
   const render = async (path = "/home") => act(async () => root.render(<MemoryRouter initialEntries={[path]}><HomePage /><Location /></MemoryRouter>));
   const button = (text: string) => Array.from(container.querySelectorAll("button")).find(node => node.textContent === text)!;
 
+  it.each([[false, false], [true, false], [false, true], [true, true]])(
+    "links only available gifts before invoices (purchase %s / redeem %s)", async (canPurchase, canRedeem) => {
+      homeState.data.giftCertificates = { canPurchase, canRedeem };
+      await render();
+      expect(!!container.querySelector('a[href="/gift-certificates#buy"]')).toBe(canPurchase);
+      expect(!!container.querySelector('a[href="/gift-certificates#redeem"]')).toBe(canRedeem);
+      const headings = Array.from(container.querySelectorAll("h2")).map(h => h.textContent);
+      expect(headings.some(title => title.includes("Gift Certificates"))).toBe(canPurchase || canRedeem);
+      if (canPurchase || canRedeem) expect(headings[headings.indexOf("Open unpaid invoices") - 1]).toContain("Gift Certificates");
+    }
+  );
+
   it("links orientation for an unpaid signup but not a later login at the same URL", async () => {
     const Arrival = () => {
       const navigate = useNavigate();

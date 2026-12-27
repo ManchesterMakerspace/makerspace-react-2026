@@ -84,6 +84,28 @@ async function request(path: string, method = 'GET', body?: unknown) {
   return response;
 }
 
+interface GiftActionStatus {
+  enabled: boolean;
+  blockers: string[];
+}
+
+export interface GiftReadiness {
+  deploymentEnabled: boolean;
+  fullyConfigured: boolean;
+  salesPaused: boolean;
+  checkFailed: boolean;
+  purchase: GiftActionStatus;
+  redemption: GiftActionStatus;
+  plans: Array<{ variable: string; months: number; source: 'default' | 'override'; value: string; available: boolean }>;
+}
+
+export async function giftReadiness(): Promise<GiftReadiness> {
+  const result = await (await request('/api/admin/system_configs/gift_certificate_readiness')).json();
+  if (!Array.isArray(result?.purchase?.blockers) || !Array.isArray(result?.redemption?.blockers) ||
+      !Array.isArray(result.plans)) throw new Error('Gift certificate settings unavailable.');
+  return result;
+}
+
 export function validGiftCode(code: string) {
   if (!/^[0-9]{14}$/.test(code)) return false;
   const sum = Array.from(code).reduce((total, char, index) => {

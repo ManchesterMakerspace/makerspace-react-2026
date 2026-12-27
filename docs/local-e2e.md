@@ -62,6 +62,10 @@ indexes installed. See the companion Rails gift certificate guide.
 The suite uses a separate admin session under **Security** → **Maintenance**
 to enable redemption and, only for the sandbox sale, purchase. It restores
 the switches it changed after the suite. Check both switches after an interrupted run.
+The active and backup cases verify the member's Home redemption link,
+focus on the correct form and the admin view of both switches and plan IDs.
+If a switch is disabled, review the inline configuration warnings on
+the disposable server before retrying.
 The tests create synthetic settled purchases through the test-only
 `db:gift_certificate_fixture` task. They disable video, screenshots and
 trace capture while checking signup, buyer downloads, assisted and

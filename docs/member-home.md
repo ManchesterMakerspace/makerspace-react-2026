@@ -49,6 +49,15 @@ eligible volunteer tasks/events in the ordering below. This response
 is private and must not be cached. It never accepts a different member selector.
 Home and invoices load independently and expose their own retry actions.
 
+Immediately above **Open unpaid invoices**, **🎁 Gift Certificates** uses
+`giftCertificates.canPurchase` and `giftCertificates.canRedeem` from that
+same response. **Buy a gift certificate** links to `/gift-certificates#buy`.
+**Redeem a gift certificate** links to `/gift-certificates#redeem`. The
+heading for the chosen action receives focus after eligibility loads. If
+neither action is available, or Home data is unavailable, omit the section.
+The member's profile still provides access to existing purchases during
+a sales pause.
+
 Slack guidance shows the email-invitation reminder until the member has a valid
 linked Slack ID and current-email provisioning records confirm acceptance.
 Accepted members see an HTTPS link based on the existing New Members channel

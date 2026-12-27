@@ -49,6 +49,7 @@ const HomePage: React.FC = () => {
   const orientationUrl = !isRequesting && !error && (completedSignup || data?.member.paidPendingStart)
     ? data?.memberOrientationUrl : null;
   const slack = !isRequesting && !error ? data?.slack : undefined;
+  const gifts = !isRequesting && !error ? data?.giftCertificates : undefined;
 
   return <Stack component="section" spacing={3} sx={{ maxWidth: 1000, mx: "auto", my: 3, overflowWrap: "anywhere" }}>
     {!welcome && !isRequesting && !error && data?.member.subscriptionId &&
@@ -119,6 +120,17 @@ const HomePage: React.FC = () => {
           </ListItem>)}
         </List> : <Typography>No safety checkouts are currently available</Typography>)}
     </Paper>
+    {(gifts?.canPurchase || gifts?.canRedeem) && <Paper component="section" aria-labelledby="home-gifts" sx={{ p: 2 }}>
+      <Typography id="home-gifts" component="h2" variant="h5" gutterBottom>
+        <span aria-hidden="true">🎁</span> Gift Certificates
+      </Typography>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+        {gifts.canPurchase && <Button component={RouterLink as React.ElementType} variant="outlined"
+          to={Routing.GiftCertificates + "#buy"}>Buy a gift certificate</Button>}
+        {gifts.canRedeem && <Button component={RouterLink as React.ElementType} variant="outlined"
+          to={Routing.GiftCertificates + "#redeem"}>Redeem a gift certificate</Button>}
+      </Stack>
+    </Paper>}
     <HomeInvoices />
   </Stack>;
 };

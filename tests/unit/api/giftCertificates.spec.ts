@@ -1,4 +1,4 @@
-import { validGiftCode, redeemGift, listGifts, purchaseGift, refundGift, denyRefund, giftOptions } from 'api/giftCertificates';
+import { validGiftCode, redeemGift, listGifts, purchaseGift, refundGift, denyRefund, giftOptions, giftReadiness } from 'api/giftCertificates';
 import { captureGift, capturePortalQr, scannedGift, clearGift, bindGiftAccount } from 'app/giftScan';
 
 const code = '00000000000018';
@@ -45,6 +45,12 @@ it.each(['popstate', 'hashchange'])('replaces an earlier scan before the router 
   window.dispatchEvent(new Event(event));
   expect(location.hash).toBe('');
   expect(scannedGift()).toBe('00000000000026');
+});
+
+it('uses the uncached staff endpoint and rejects a missing readiness report', async () => {
+  await expect(giftReadiness()).rejects.toThrow('Gift certificate settings unavailable.');
+  expect(send).toHaveBeenCalledWith('/api/admin/system_configs/gift_certificate_readiness',
+    expect.objectContaining({ method: 'GET', credentials: 'include', cache: 'no-store' }));
 });
 
 it('expires unused scans and rejects other origins', () => {
