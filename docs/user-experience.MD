@@ -8,6 +8,20 @@ independently. Both default to off. Only admins and Board members can use a
 paused action for themselves or assist with redemption. Resource Managers
 follow ordinary member settings. Global availability and eligibility still apply.
 
+An unavailable action has a disabled **Off** switch. Show the reason
+inline and in a tooltip on hover or keyboard focus. An **On · Blocked**
+switch can be turned off. Otherwise the saved preference takes effect again
+as soon as the configuration passes. Use **Retry** when a check failed.
+
+On `/gift-certificates`, admins and Board members see **Member access**
+even when deployment is off. **Recheck configuration** also refreshes the
+account's eligibility and term prices without a page reload. Show both
+saved settings, the reasons for any blocks, and the plan IDs with their
+source. A single valid term is
+still offered. The green check means full configuration, independent of
+the two switches and any temporary sales pause. [Home](member-home.md)
+links eligible users directly to the available actions above invoices.
+
 When purchases are paused, keep **My purchases**, downloads and refund
 requests available. When redemption is paused, hide the signup choice and
 direct anyone who scans a gift or visits **Redeem a gift** to staff.

@@ -21,6 +21,7 @@ export interface HomeVolunteerOpportunity {
 }
 
 export interface HomeData {
+  giftCertificates?: { canPurchase: boolean; canRedeem: boolean };
   member: HomeMember;
   memberOrientationUrl?: string | null;
   slack: { accepted: boolean; newMembersChannelUrl: string | null };

@@ -19,6 +19,10 @@ async function check(browser, width) {
     createdAt: '2026-01-01T12:00:00Z', purchasedAt: '2026-01-01T12:00:00Z', status: 'pending', purchaserId: 'test1' };
   let list = [];
   const flags = { gift_certificate_purchase_enabled: true, gift_certificate_redemption_enabled: true };
+  let blocked = false;
+  let failOptions = false;
+  let threeMonthAvailable = true;
+  const indexWarning = 'Missing unique index on giftcertificate (invoice_id). Run db:gift_certificate_indexes.';
   let claims = 0, sales = 0, enabled = true, failOnce = true, saved = true, canRedeem = true;
   let saleStatus = 202, claimStatus = 200, lastOrder, expectedCode = code, assisted = false;
   let applicationState = 'held';
@@ -50,8 +54,22 @@ async function check(browser, width) {
       return signedIn ? send(member) : send({}, 401);
     }
     if (p === '/api/members/test1') return send(member);
+    if (p === '/api/home') return send({ member, slack: { accepted: true }, availableCheckouts: [],
+      availableVolunteerOpportunities: [], giftCertificates: {
+        canPurchase: flags.gift_certificate_purchase_enabled, canRedeem: flags.gift_certificate_redemption_enabled,
+      } });
     if (p.endsWith('/permissions')) return send({ billing: true });
     if (p === '/api/admin/analytics') return send({ totalMembers: 20, newMembers: 2, subscribedMembers: 10, pastDueInvoices: 1, refundsPending: 1 });
+    if (p === '/api/admin/system_configs/gift_certificate_readiness') {
+      expect(['admin', 'board_member']).toContain(member.role);
+      const shared = enabled ? [] : ['Set GIFT_CERTIFICATES_ENABLED to true.'];
+      return send({ deploymentEnabled: enabled, fullyConfigured: enabled && !blocked && threeMonthAvailable, checkFailed: false, salesPaused: false,
+        purchase: { enabled: flags.gift_certificate_purchase_enabled, blockers: blocked ? [...shared, indexWarning] : shared },
+        redemption: { enabled: flags.gift_certificate_redemption_enabled, blockers: shared },
+        plans: prices.map(({ months }) => ({ months, variable: 'GIFT_CERTIFICATE_PLAN_' + months,
+          source: months === 1 ? 'default' : 'override', value: months === 1 ? 'membership-one-month-recurring' : 'quarterly',
+          available: threeMonthAvailable || months === 1 })) });
+    }
     if (p === '/api/admin/system_configs/update_flag') {
       const { key, value } = request.postDataJSON();
       expect(request.method()).toBe('PUT');
@@ -71,9 +89,13 @@ async function check(browser, width) {
     if (p === '/api/billing/payment_methods') return send(saved ? [{ id: 'saved', cardType: 'Visa', last4: '4242' }] : []);
     if (p.endsWith('/gift_certificates/options')) {
       expect(url.searchParams.get('memberId')).toBe(assisted ? 'test1' : null);
-      const redemptionEnabled = flags.gift_certificate_redemption_enabled || assisted;
-      return send({ canPurchase: flags.gift_certificate_purchase_enabled, canRedeem: canRedeem && redemptionEnabled,
-        redemptionEnabled, subscriber: true, nextPaymentDate: '2027-03-15', options: prices });
+      if (failOptions) return send({}, 503);
+      const staff = ['admin', 'board_member'].includes(member.role);
+      const redemptionEnabled = flags.gift_certificate_redemption_enabled || staff;
+      const canPurchase = !assisted && !blocked && (flags.gift_certificate_purchase_enabled || staff);
+      return send({ canPurchase, canRedeem: canRedeem && redemptionEnabled,
+        redemptionEnabled, subscriber: true, nextPaymentDate: '2027-03-15',
+        options: canPurchase ? prices.filter(price => threeMonthAvailable || price.months === 1) : [] });
     }
     if (p.endsWith('/gift_certificates/redeem')) {
       const body = request.postDataJSON();
@@ -132,6 +154,16 @@ async function check(browser, width) {
   await expect(page.getByText('No certificates found.')).toBeVisible();
   await expect(page.getByText(/Visa ending in 4242/)).toBeVisible();
   await checkWidth('self');
+  for (const [action, title] of [['Buy', 'buy'], ['Redeem', 'redeem']]) {
+    await page.goto(origin + '/home');
+    const link = page.getByRole('link', { name: action + ' a gift certificate' });
+    await expect(link).toHaveAttribute('href', '/gift-certificates#' + title);
+    if (action === 'Buy') await checkWidth('home');
+    await link.click();
+    await expect(page.locator('#' + title)).toBeFocused();
+    await expect(page.locator('#' + title)).toBeInViewport();
+    await expect(page.getByText('Member access', { exact: true })).toHaveCount(0);
+  }
   await field.fill('00000000000019');
   await button('Redeem certificate').click();
   await expect(page.getByText(/Check all 14 digits/)).toBeVisible();
@@ -176,6 +208,69 @@ async function check(browser, width) {
   await expect(button('Download PDF')).toHaveCount(0);
 
   member = { ...member, role: 'board_member' };
+  blocked = true;
+  threeMonthAvailable = false;
+  await page.goto(origin + '/gift-certificates');
+  await expect(page.getByText(indexWarning)).toBeVisible();
+  await expect(field).toBeVisible();
+  await field.fill(code);
+  await expect(button('Buy certificate')).toHaveCount(0);
+  blocked = false;
+  await button('Recheck configuration').click();
+  await expect(page.getByText(/No verified 3-month price/)).toBeVisible();
+  await expect(button('Buy certificate')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /3 months/ })).toHaveCount(0);
+  threeMonthAvailable = true;
+  await button('Recheck configuration').click();
+  await expect(page.getByText('Gift certificates are fully configured.')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /3 months/ })).toBeVisible();
+  expect(await field.evaluate(input => input.value.length)).toBe(14);
+  await field.clear();
+  await expect(page.getByText(/Gift Certificate Purchase Enabled · Off/)).toBeVisible();
+  await expect(page.getByText(/Gift Certificate Redemption Enabled · Off/)).toBeVisible();
+  await expect(page.getByText(/membership-one-month-recurring/)).toBeVisible();
+  await expect(page.getByText(/quarterly/)).toBeVisible();
+  await expect(button('Buy certificate')).toBeVisible();
+  await expect(field).toBeVisible();
+  await checkWidth('ready');
+  if (width === 1280) {
+    saleStatus = 503;
+    await page.getByRole('radio', { name: /3 months/ }).check();
+    await button('Buy certificate').click();
+    await accept();
+    await expect(page.getByText(/Payment unconfirmed/)).toBeVisible();
+    const order = lastOrder;
+    failOptions = true;
+    await button('Recheck configuration').click();
+    await expect(page.getByText(/Could not check gift eligibility/)).toBeVisible();
+    await expect(button('Buy certificate')).toHaveCount(0);
+    failOptions = false;
+    threeMonthAvailable = false;
+    await button('Retry').click();
+    await expect(field).toBeVisible();
+    await expect(button('Retry same request')).toBeVisible();
+    await expect(page.getByText(/Payment unconfirmed/)).toContainText(order.requestId);
+    await expect(page.getByRole('radio', { name: /3 months/ })).toBeChecked();
+    saleStatus = 202;
+    await button('Retry same request').click();
+    await expect(page.getByRole('alertdialog')).toContainText('$180.00');
+    await accept();
+    await expect(button('Buy certificate')).toBeVisible();
+    expect(sales).toBe(3);
+    expect(lastOrder).toEqual(order);
+    await expect(page.getByRole('radio', { name: /3 months/ })).toHaveCount(0);
+  }
+  enabled = false;
+  blocked = true;
+  threeMonthAvailable = false;
+  await page.reload();
+  await expect(page.getByText(/Set GIFT_CERTIFICATES_ENABLED/).first()).toBeVisible();
+  await expect(page.getByText(indexWarning)).toBeVisible();
+  await expect(page.getByText(/No verified 3-month price/)).toBeVisible();
+  await expect(page.getByText('Gift certificates are fully configured.')).toHaveCount(0);
+  await checkWidth('blocked');
+  enabled = true;
+  threeMonthAvailable = true;
   await page.goto(origin + '/billing/gift-certificates');
   await expect(page.getByLabel('Status', { exact: true })).toHaveValue('outstanding');
   await expect(button('Deny refund')).toBeDisabled();
@@ -209,10 +304,19 @@ async function check(browser, width) {
   member = { ...member, role: 'admin' };
   await page.goto(origin + '/admin/system-settings');
   await page.getByRole('tab', { name: 'Security' }).click();
-  const purchaseToggle = page.getByLabel('Gift Certificate Purchase Enabled');
-  const redemptionToggle = page.getByLabel('Gift Certificate Redemption Enabled');
+  const purchaseToggle = page.locator('input[aria-label="Gift Certificate Purchase Enabled"]');
+  const redemptionToggle = page.locator('input[aria-label="Gift Certificate Redemption Enabled"]');
   await expect(purchaseToggle).not.toBeChecked();
   await expect(redemptionToggle).not.toBeChecked();
+  await expect(redemptionToggle).toBeEnabled();
+  await expect(purchaseToggle).toBeDisabled();
+  await redemptionToggle.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('tooltip')).toContainText(indexWarning);
+  await checkWidth('tooltip');
+  blocked = false;
+  await button('Recheck configuration').click();
+  await expect(purchaseToggle).toBeEnabled();
   await purchaseToggle.focus();
   await purchaseToggle.press('Space');
   await expect(purchaseToggle).toBeChecked();

@@ -2,6 +2,8 @@ import * as React from 'react';
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
+jest.mock('api/giftCertificates', () => ({ giftReadiness: jest.fn() }));
+import { giftReadiness } from 'api/giftCertificates';
 jest.mock('app/permissions', () => ({ useCapabilities: () => ({ canViewPortalSettings: true }) }));
 jest.mock('api/fixTickets', () => ({ fixRequest: async () => ({ security: { ticket_open_limit: 10 } }) }));
 jest.mock('api/systemConfig', () => ({
@@ -46,6 +48,7 @@ describe('Member Portal Settings', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks(); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    (giftReadiness as jest.Mock).mockResolvedValue({ purchase: { blockers: [] }, redemption: { blockers: [] }, plans: [] });
     (getSystemConfigs as jest.Mock).mockResolvedValue({
       data: {
         member_orientation_url: 'https://example.org/override',
@@ -73,6 +76,55 @@ describe('Member Portal Settings', () => {
     (getSystemConfigs as jest.Mock).mockResolvedValueOnce({ data: { flags: { gift_certificate_purchase_enabled: true } } });
     await act(async () => notice.querySelector('button')!.click());
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Purchase Enabled"]')!.checked).toBe(true);
+  });
+
+  it('disables only blocked activation and allows a blocked switch to be turned off', async () => {
+    (getSystemConfigs as jest.Mock).mockResolvedValueOnce({ data: { flags: { gift_certificate_redemption_enabled: true } } });
+    (giftReadiness as jest.Mock).mockResolvedValueOnce({
+      purchase: { blockers: ['Missing invoice index'] }, redemption: { blockers: ['Missing claim index'] }, plans: [],
+    });
+    (updateSystemFlag as jest.Mock).mockResolvedValue({ data: {} });
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const purchase = host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Purchase Enabled"]')!;
+    const redemption = host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Redemption Enabled"]')!;
+    expect(purchase.disabled).toBe(true);
+    expect(host.textContent).toContain('Missing invoice index');
+    expect(host.textContent).toContain('Missing claim index');
+    expect(host.textContent).toContain('On · Blocked');
+    expect(redemption.checked).toBe(true);
+    expect(redemption.disabled).toBe(false);
+    await act(async () => redemption.click());
+    expect(redemption.checked).toBe(false);
+    expect(redemption.disabled).toBe(true);
+    expect(updateSystemFlag).toHaveBeenCalledWith('gift_certificate_redemption_enabled', false);
+  });
+
+  it('blocks activation after an unknown result and lets an admin retry the check', async () => {
+    (giftReadiness as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const purchase = host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Purchase Enabled"]')!;
+    expect(purchase.disabled).toBe(true);
+    await act(async () => Array.from(host.querySelectorAll('button')).find(el => el.textContent === 'Retry')!.click());
+    expect(purchase.disabled).toBe(false);
+  });
+
+  it('keeps a single priced term available and reports a new blocker after rejected activation', async () => {
+    (giftReadiness as jest.Mock).mockResolvedValueOnce({
+      purchase: { blockers: [] }, redemption: { blockers: [] },
+      plans: [{ variable: 'GIFT_CERTIFICATE_PLAN_3', months: 3, available: false }],
+    }).mockResolvedValueOnce({
+      purchase: { blockers: ['Missing key'] }, redemption: { blockers: [] }, plans: [],
+    });
+    (updateSystemFlag as jest.Mock).mockResolvedValueOnce({ error: { status: 422 } });
+    await act(async () => document.getElementById('settings-tab-security')!.click());
+    const purchase = host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Purchase Enabled"]')!;
+    expect(host.textContent).toContain('GIFT_CERTIFICATE_PLAN_3');
+    expect(purchase.disabled).toBe(false);
+    await act(async () => purchase.click());
+    expect(purchase.checked).toBe(false);
+    expect(purchase.disabled).toBe(true);
+    expect(host.textContent).toContain('Missing key');
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Gift Certificate Redemption Enabled"]')!.disabled).toBe(false);
   });
 
   it('defaults gift switches off and changes each independently only after a successful save', async () => {

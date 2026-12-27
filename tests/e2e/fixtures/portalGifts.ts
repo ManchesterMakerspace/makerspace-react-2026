@@ -94,8 +94,15 @@ export async function selfGift({ page }: { page: Page }) {
   const member = new MemberPage(page);
   await member.gotoOwnProfile();
   await member.dismissNotificationModal();
+  await test.step('Open the available redemption action from Home', async () => {
+    await page.goto('/home');
+    const redeem = page.getByRole('link', { name: 'Redeem a gift certificate' });
+    await expect(redeem).toHaveAttribute('href', '/gift-certificates#redeem');
+    await redeem.click();
+    await expect(page.getByRole('heading', { name: 'Redeem a gift', exact: true })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Member access', exact: true })).toHaveCount(0);
+  });
   await test.step('Download an available purchase from the buyer account', async () => {
-    await page.getByRole('button', { name: 'Gift Certificates' }).click();
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download PDF' }).first().click();
     expect((await download).suggestedFilename()).toBe(`gift-${gift.id}.pdf`);
@@ -128,6 +135,19 @@ export async function assistedGift({ page }: { page: Page }) {
   const gift = fixture(3);
   await new AuthPage(page).signIn(adminMember.email, adminMember.password);
   const member = new MemberPage(page);
+  await test.step('Check the member switches and plan IDs, then recheck eligibility and prices as an admin', async () => {
+    const options = () => page.waitForResponse(r => new URL(r.url()).pathname === '/api/billing/gift_certificates/options');
+    const initial = options();
+    await page.goto('/gift-certificates');
+    const settings = page.getByRole('region', { name: 'Member access' });
+    await expect(settings).toContainText('Gift Certificate Redemption Enabled · On');
+    await expect(settings).toContainText('Gift Certificate Purchase Enabled');
+    for (const months of [1, 3]) await expect(settings).toContainText('GIFT_CERTIFICATE_PLAN_' + months);
+    expect((await initial).ok()).toBe(true);
+    const rechecked = options();
+    await settings.getByRole('button', { name: 'Recheck configuration' }).click();
+    expect((await rechecked).ok()).toBe(true);
+  });
   await test.step('Find the paid unredeemed gift in staff billing', async () => {
     await page.goto('/billing/gift-certificates');
     await expect(page.getByLabel('Status', { exact: true })).toHaveValue('outstanding');
@@ -160,7 +180,9 @@ export async function sandboxPurchase({ page }: { page: Page }) {
     'Only submit a sandbox sale with explicit opt-in');
   await new AuthPage(page).signIn(basicMember.email, basicMember.password);
   await test.step('Confirm a one-time sandbox purchase and verify pending status', async () => {
-    await page.goto('/gift-certificates');
+    await page.goto('/home');
+    await page.getByRole('link', { name: 'Buy a gift certificate' }).click();
+    await expect(page.getByRole('heading', { name: 'Buy a gift', exact: true })).toBeFocused();
     await page.getByRole('radio', { name: /3 months/ }).check();
     await page.getByRole('button', { name: 'Buy certificate' }).click();
     const response = page.waitForResponse(r => r.url().endsWith('/api/billing/gift_certificates') && r.request().method() === 'POST');
