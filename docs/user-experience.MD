@@ -38,6 +38,12 @@ change requires a fresh confirmation. For an uncertain response, check
 **Payment pending** becomes downloadable after verified settlement.
 Protect the PDF and all reprints. **Request refund** freezes the gift.
 
+**My purchases** shows the total and nonzero status counts across all
+pages. Show available certificates as **available** and order cards by the
+purchase date, falling back to the creation date, newest first. Use the
+theme's red error color with the text for pending, failed and under-review
+payments. **Refresh purchases** updates the cards and counts together.
+
 Scan the printed QR code, or choose **Gift Certificate** at signup after
 signing the agreements. A free household invitation skips this choice.
 The code stays in memory, disappears from the address bar, and must be

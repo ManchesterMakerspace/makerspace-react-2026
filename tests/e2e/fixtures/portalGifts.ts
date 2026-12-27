@@ -102,12 +102,16 @@ export async function selfGift({ page }: { page: Page }) {
     await expect(page.getByRole('heading', { name: 'Redeem a gift', exact: true })).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Member access', exact: true })).toHaveCount(0);
   });
-  await test.step('Download an available purchase from the buyer account', async () => {
+  const summary = page.getByRole('status').filter({ hasText: /^\d+ total:/ });
+  const newest = page.getByRole('heading', { name: /^#\d+ ·/ }).first();
+  await test.step('Check purchase counts and download the newest purchase', async () => {
+    await expect(summary).toContainText(/\b[1-9]\d* available\b/);
+    await expect(newest).toContainText(`#${gift.id} ·`);
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download PDF' }).first().click();
     expect((await download).suggestedFilename()).toBe(`gift-${gift.id}.pdf`);
   });
-  await test.step('Block invalid codes locally and redeem once for the account', async () => {
+  await test.step('Block invalid codes locally, redeem once and verify the updated purchase status', async () => {
     let claims = 0;
     page.on('request', request => { if (request.url().endsWith('/gift_certificates/redeem')) claims++; });
     const code = page.getByLabel('14-digit code');
@@ -119,6 +123,8 @@ export async function selfGift({ page }: { page: Page }) {
     await submit(page, basicMember.email);
     await expect(page.getByText(`Certificate #${gift.id} redeemed`, { exact: false })).toBeVisible();
     expect(claims).toBe(1);
+    await expect(summary).toContainText(/\b[1-9]\d* redeemed\b/);
+    await expect(newest).toContainText(`#${gift.id} ·`);
   });
   await test.step('Verify the zero-dollar portal gift credit in Payment History', async () => {
     await page.getByRole('link', { name: 'Return to profile' }).click();

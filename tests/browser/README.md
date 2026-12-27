@@ -10,6 +10,8 @@ account changes, self-service and staff claims, held credits,
 purchase and settlement states, download, refund decisions, the admin
 certificate authorizer and both Security → Maintenance switches. It checks
 paused signup and continued access to existing purchases while sales are off.
+It checks the purchase summary, card order and theme colors for pending,
+failed and under-review payments at each width.
 At widths 320, 600, 900 and 1280 it also checks the Home links and focus,
 the Board view with member access off and with deployment off,
 the keyboard-accessible warning tooltip, and recovery after a recheck.

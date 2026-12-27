@@ -137,6 +137,24 @@ export async function purchaseGift(purchase: GiftPurchase): Promise<Certificate>
   return (await request(memberPath, 'POST', purchase)).json();
 }
 
+type PurchaseCounts = Partial<Record<Certificate['status'], number>>;
+
+function purchaseCounts(headers: Headers, gifts: Certificate[], total: number): PurchaseCounts | undefined {
+  const counts = headers.get('Gift-Status-Counts');
+  if (counts) {
+    try {
+      return JSON.parse(counts);
+    } catch {
+      // Keep the purchases usable even if the optional summary header is unreadable.
+    }
+  }
+  // An older server only sends the total. Never present one page as the full breakdown.
+  if (gifts.length !== total) return undefined;
+  const result: PurchaseCounts = {};
+  for (const gift of gifts) result[gift.status] = (result[gift.status] ?? 0) + 1;
+  return result;
+}
+
 export async function listGifts(page: number, filters?: GiftFilters) {
   const query = new URLSearchParams({ page: String(page), perPage: String(pageSize) });
   if (filters) Object.entries(filters).forEach(([name, value]) => {
@@ -146,7 +164,8 @@ export async function listGifts(page: number, filters?: GiftFilters) {
   const gifts: Certificate[] = await response.json();
   const total = Number(response.headers.get('Total-Items') ?? gifts.length);
   const available = response.headers.has('Available-Items') ? Number(response.headers.get('Available-Items')) : undefined;
-  return { gifts, total, available };
+  const statusCounts = filters ? undefined : purchaseCounts(response.headers, gifts, total);
+  return { gifts, total, available, statusCounts };
 }
 
 export const refundGift = (transactionId: string, admin: boolean) =>

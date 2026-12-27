@@ -24,6 +24,24 @@ export const statusText: Record<Certificate['status'], string> = {
   redeemed: 'Redeemed',
 };
 
+const countLabels: Record<Certificate['status'], string> = {
+  pending: 'pending',
+  failed: 'failed',
+  review: 'under payment review',
+  outstanding: 'available',
+  redeemed: 'redeemed',
+  refund_requested: 'refund requested',
+  refunding: 'being refunded',
+  refunded: 'refunded',
+};
+
+function purchaseSummary({ total, statusCounts }: Awaited<ReturnType<typeof listGifts>>) {
+  const counts = Object.entries(countLabels)
+    .filter(([status]) => statusCounts?.[status] > 0)
+    .map(([status, label]) => `${statusCounts[status]} ${label}`);
+  return `${total} total` + (counts.length ? ': ' + counts.join(', ') : '');
+}
+
 export const amount = (gift: Pick<Certificate, 'amountCents' | 'currency'>) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: gift.currency }).format(gift.amountCents / 100);
 
@@ -149,8 +167,10 @@ export default function GiftHistory({ admin = false }: { admin?: boolean }) {
     }} /> : <Typography variant="body2">Keep every PDF private. Anyone with the code can redeem it. Reprints use the same code.</Typography>}
     {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: 'center' }}>
-      {data && <Typography>{data.total} total{data.available != null && ` · ${data.available} available`}</Typography>}
-      <Button variant="outlined" onClick={refresh} disabled={!data && !failed}>{failed ? 'Retry' : 'Refresh purchases'}</Button>
+      {data && <Typography role="status">{admin
+        ? `${data.total} total` + (data.available != null ? ` · ${data.available} available` : '')
+        : purchaseSummary(data)}</Typography>}
+      <Button variant="outlined" sx={{ flexShrink: 0 }} onClick={refresh} disabled={!data && !failed}>{failed ? 'Retry' : 'Refresh purchases'}</Button>
     </Stack>
     {failed ? <Alert severity="error">Could not load certificates. Check your connection and retry.</Alert> :
       !data ? <LinearProgress aria-label="Loading certificates" /> : !data.gifts.length ?
@@ -160,7 +180,10 @@ export default function GiftHistory({ admin = false }: { admin?: boolean }) {
               <Paper variant="outlined" sx={{ p: 2 }}>
                 <Stack spacing={1.5}>
                   <Typography variant="h6" component="h3">#{gift.id} · {term(gift.months)} · {amount(gift)}</Typography>
-                  <Typography sx={{ fontWeight: 'bold' }}>{statusText[gift.status]}</Typography>
+                  <Typography sx={{ fontWeight: 'bold',
+                    color: !admin && ['pending', 'failed', 'review'].includes(gift.status) ? 'error.main' : 'text.primary' }}>
+                    {statusText[gift.status]}
+                  </Typography>
                   {admin && gift.reviewReason && <Alert severity="warning">{gift.reviewReason}</Alert>}
                   {gift.applicationState && <Typography>{creditStatus[gift.applicationState]}</Typography>}
                   <Typography variant="body2">
