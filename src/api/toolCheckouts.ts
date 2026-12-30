@@ -6,6 +6,7 @@ import {
 } from "app/entities/toolCheckout";
 import { apiErrorMessage } from "ui/common/apiErrors";
 import { attachGlobalAuthInterceptor } from "ui/common/globalAuthInterceptor";
+import { photoUpload } from "./photoUpload";
 
 const getCsrfToken = () => {
   const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
@@ -32,13 +33,7 @@ export const loadToolPhoto = async (id: string, photoId: string, signal: AbortSi
 };
 
 export const addToolPhoto = async (id: string, file: File, uploadId: string): Promise<string> => {
-  const imageBase64 = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1]);
-    reader.onerror = () => reject(new Error("Unable to read image."));
-    reader.readAsDataURL(file);
-  });
-  const result = await api.post(photoPath(id), { imageBase64, uploadId });
+  const result = await api.post(photoPath(id), await photoUpload(file, uploadId));
   if (!result.data?.photoId) throw new Error("Upload did not complete.");
   return result.data.photoId;
 };
