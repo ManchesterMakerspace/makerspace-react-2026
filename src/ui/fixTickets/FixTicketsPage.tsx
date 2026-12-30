@@ -5,6 +5,7 @@ import { Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Dia
   Radio, RadioGroup, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   TablePagination, TableSortLabel, TextField, Typography } from '@mui/material';
 import { activeStatuses, categories, confirmations, FixCatalog, FixPerson, FixTicket, fixLabel, fixRequest, statuses, invalidFixName, fixNameHint, ToolOutageResult } from 'api/fixTickets';
+import { photoOnlyPendingOrFailed, TicketAttachments, TicketPhotoPicker, useTicketPhotos } from './TicketPhotos';
 import AffectedReservations from './AffectedReservations';
 import AffectedToolsField, { affectedToolOptions } from 'ui/volunteer/AffectedToolsField';
 import ToolAvailability, { toolAvailabilityLabel } from 'ui/common/ToolAvailability';
@@ -39,10 +40,12 @@ export default function FixTicketsPage() {
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [error, setError] = React.useState('');
   const [message, setMessage] = React.useState('');
+  const [photoWarning, setPhotoWarning] = React.useState('');
   const [outageReview, setOutageReview] = React.useState<{ ticketId: string; reservations: ToolOutageResult['affectedReservations'] }>();
   const [refresh, setRefresh] = React.useState(0);
   const [create, setCreate] = React.useState(reportShortcut || query.get('new') === 'true');
   const [action, setAction] = React.useState('');
+  const attachments = useTicketPhotos(action === 'notes' || action === 'status');
   const [form, setForm] = React.useState<Record<string, any>>({});
   const [people, setPeople] = React.useState<FixPerson[]>([]);
   const [peopleSearch, setPeopleSearch] = React.useState('');
@@ -75,11 +78,13 @@ export default function FixTicketsPage() {
     // Clear navigation feedback without clearing a mutation's subsequent refresh.
     setMessage('');
     setOutageReview(undefined);
+    setPhotoWarning('');
   }, [id, query.toString()]);
   React.useEffect(() => {
     // Consume the report confirmation once so browser history cannot replay it.
     if (!location.state?.ticketMessage) return;
     setMessage(location.state.ticketMessage);
+    setPhotoWarning(location.state.photoWarning || '');
     navigate(location.pathname + location.search, { replace: true, state: null });
   }, [location.state]);
   React.useEffect(() => {
@@ -106,6 +111,22 @@ export default function FixTicketsPage() {
     return () => { cancelled = true; controller.abort(); };
   }, [id, query.toString(), refresh]);
   React.useEffect(() => {
+    // Poll only the open ticket. Leave the form and its revision alone while editing.
+    if (action || create || busy || !ticket?.events?.some(e => e.photos?.some(p => p.status === 'pending'))) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const updated = await fixRequest<FixTicket>(`${base}/${ticket.id}`, undefined, 'GET', controller.signal);
+        if (!controller.signal.aborted) setTicket(updated);
+      } catch {
+        if (!controller.signal.aborted) timer = setTimeout(poll, 10000);
+      }
+    };
+    timer = setTimeout(poll, 5000);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [ticket, action, create, busy]);
+  React.useEffect(() => {
     if (action !== 'assignments' || !id) return;
     let cancelled = false;
     const controller = new AbortController();
@@ -113,10 +134,22 @@ export default function FixTicketsPage() {
       .then(data => { if (!cancelled) setPeople(data); }).catch(e => { if (!cancelled) setError(e.message); }), 200);
     return () => { cancelled = true; clearTimeout(timer); controller.abort(); };
   }, [action, peopleSearch, id]);
-  const mutate = async (path: string, body: unknown, method = 'POST') => {
-    setBusy(true); setError(''); setMessage('');
+  const mutate = async (path: string, body: Record<string, unknown>, method = 'POST') => {
+    setBusy(true); setError(''); setMessage(''); setPhotoWarning('');
     try {
+      let warning = '';
+      if ((action === 'notes' || action === 'status') && attachments.photos.length) {
+        const staged = await attachments.upload();
+        if (!staged.ids.length && !form.note?.trim() &&
+          (action === 'notes' || (form.status === ticket?.status && form.confirmation === ticket?.confirmation))) {
+          setError('Nothing was saved. Choose photos again or write a note.');
+          return;
+        }
+        if (staged.ids.length) body = { ...body, photo_ids: staged.ids, submission_key: form.submission_key };
+        warning = staged.warning;
+      }
       const result = await fixRequest<any>(path, body, method);
+      setPhotoWarning(warning);
       if (action === 'outage' && id) setOutageReview({ ticketId: id, reservations: result.affectedReservations || [] });
       if (action === 'reveal') setRevealed(result.name);
       else { setRefresh(n => n + 1); setMessage(result.affectedCount !== undefined ? `Tool availability updated. ${result.affectedCount} existing reservations need review.` : 'Saved.'); }
@@ -130,7 +163,8 @@ export default function FixTicketsPage() {
     setForm(name === 'edit' && ticket ? { title: ticket.title, description: ticket.description, category: ticket.category,
       shop_id: ticket.shopId || '', tool_id: ticket.toolId || '', uncatalogued_tool: ticket.uncataloguedTool || '',
       public_read_only: ticket.publicReadOnly, announce_to_slack: ticket.announceToSlack, announcement_note: ticket.announcementNote } :
-      name === 'status' ? { status: ticket && activeStatuses.includes(ticket.status) ? ticket.status : 'open', confirmation: ticket?.confirmation, note: '', nominate_reward: false } :
+      name === 'notes' ? { note: '', submission_key: generateUUID() } :
+      name === 'status' ? { submission_key: generateUUID(), status: ticket && activeStatuses.includes(ticket.status) ? ticket.status : 'open', confirmation: ticket?.confirmation, note: '', nominate_reward: false } :
       name === 'bounty' ? { title: ticket?.title, description: '', credit_value: 1,
         affected_tool_ids: affectedToolOptions(catalog?.tools || [], ticket?.shopId)
           .filter(tool => tool.id === ticket?.toolId && !ticket?.toolHidden).map(tool => tool.id),
@@ -141,16 +175,25 @@ export default function FixTicketsPage() {
     (form.status !== ticket.status && (['resolved', 'rejected'].includes(form.status) || !activeStatuses.includes(ticket.status))) ||
     (form.confirmation === 'could_not_confirm' && ticket.confirmation !== 'could_not_confirm')
   );
-  const noteInvalid = Array.from((form.note || '').replace(/\s/gu, '')).length < 2 || (form.note || '').trim().length > 10000;
-  const needsNoteRole = ticket?.capabilities.requiresNoteRole && (action === 'notes' || (action === 'status' && (statusNoteRequired || form.note?.trim())));
-  const actionInvalid = ((action === 'notes' || statusNoteRequired || (action === 'status' && form.note?.trim())) && noteInvalid) ||
+  const noteInvalid = Array.from((form.note || '').replace(/\s/gu, '')).length < 2 || Array.from((form.note || '').trim()).length > 10000;
+  const hasPhotos = attachments.photos.length > 0;
+  const needsNoteRole = ticket?.capabilities.requiresNoteRole && (action === 'notes' ||
+    (action === 'status' && (statusNoteRequired || form.note?.trim() || hasPhotos)));
+  const needsText = (action === 'notes' && !hasPhotos) || statusNoteRequired ||
+    ((action === 'notes' || action === 'status') && form.note?.trim());
+  const actionInvalid = (needsText && noteInvalid) ||
     (needsNoteRole && !['assignee', 'reporter'].includes(form.respond_as)) ||
     (action === 'bounty' && (!form.title?.trim() || !form.description?.trim() || !Number.isFinite(form.credit_value) || form.credit_value < 0.5 || form.credit_value > (catalog?.bountyMaxCredit ?? 2) || !Number.isInteger(form.credit_value * 2))) ||
     (action === 'edit' && (!form.title?.trim() || form.title.length > 150 || !form.description?.trim() || invalidFixName(form.title) || invalidFixName(form.uncatalogued_tool)));
   const submitAction = () => {
     if (!ticket || busy || actionInvalid) return;
     const path = `${base}/${ticket.id}`;
-    if (action === 'status' || action === 'edit') return mutate(path, { ...form, revision: ticket.revision }, 'PATCH');
+    if (action === 'notes' || action === 'status') {
+      const { submission_key, note, ...fields } = form;
+      const body = note?.trim() ? { ...fields, note } : fields;
+      return action === 'notes' ? mutate(`${path}/notes`, body) : mutate(path, { ...body, revision: ticket.revision }, 'PATCH');
+    }
+    if (action === 'edit') return mutate(path, { ...form, revision: ticket.revision }, 'PATCH');
     if (action === 'assignments') return mutate(`${path}/assignments`, { member_ids: selectedPeople.map(p => p.id) });
     if (action === 'reveal') return mutate(`${path}/reveal`, { acknowledged: true });
     if (action === 'unassign') return mutate(`${path}/assignments`, { unassign_self: true });
@@ -173,6 +216,7 @@ export default function FixTicketsPage() {
     {catalogLoading && <Typography role="status" sx={{ mb: 2 }}>Loading ticket options…</Typography>}
     {catalogError && <Alert severity="error" sx={{ mb: 2 }} action={<Button onClick={() => setCatalogRetry(n => n + 1)}>Retry ticket options</Button>}>Ticket options could not be loaded: {catalogError}</Alert>}
     {message && <Alert severity="success" sx={{ mb: 2 }}>{message}</Alert>}
+    {photoWarning && <Alert severity="warning" sx={{ mb: 2 }}>{photoWarning} Use Add note on the ticket to resubmit the failed photos.</Alert>}
     {outageReview && outageReview.ticketId === id && !!outageReview.reservations.length && <Box sx={{ mb: 2 }}>
       <Typography variant="h6" component="h2">Affected reservations</Typography>
       <AffectedReservations reservations={outageReview.reservations} />
@@ -210,6 +254,7 @@ export default function FixTicketsPage() {
           <Chip label={ticket.publicReadOnly ? 'Public (read-only)' : 'Private'} /><ToolAvailability outOfService={ticket.outOfService} />{ticket.toolHidden && <Chip label="Hidden" />}
         </Stack>
         <Typography sx={{ whiteSpace: 'pre-wrap' }}>{ticket.description}</Typography>
+        <TicketAttachments ticketId={ticket.id} event={ticket.events?.find(e => e.kind === 'created')} />
         <Typography sx={{ mt: 2 }}>{ticket.shopName || 'No shop'} / {ticket.toolName || ticket.uncataloguedTool || 'No tool specified'}</Typography>
         <Typography color="text.secondary">Created {date(ticket.createdAt)} · Last update {date(ticket.updatedAt)}</Typography>
         {ticket.reporter && <Typography>Submitter: {ticket.reporter.name}</Typography>}
@@ -236,13 +281,20 @@ export default function FixTicketsPage() {
       </Paper>
       {privacy}
       <Typography variant="h6" component="h2">History and notes</Typography>
-      {ticket.events?.map(e => <Paper key={e.id} sx={{ p: 2 }}><Typography variant="subtitle2">{e.actor} · {date(e.createdAt)} · {fixLabel(e.kind)}</Typography>
+      {ticket.events?.map(e => photoOnlyPendingOrFailed(e)
+        ? <TicketAttachments key={e.id} ticketId={ticket.id} event={e} />
+        : <Paper key={e.id} sx={{ p: 2 }}>
+        <Typography variant="subtitle2">
+          {e.actor}{e.kind === 'slack_photo' ? ` added ${e.photos?.length === 1 ? 'a photo' : 'photos'} from Slack` : ''} · {date(e.createdAt)}
+          {e.kind !== 'slack_photo' && ` · ${fixLabel(e.kind)}`}
+        </Typography>
         {e.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{e.note}</Typography>}
+        {e.kind !== 'created' && <TicketAttachments ticketId={ticket.id} event={e} />}
         {Object.entries(e.changes).map(([key, value]) => <Typography key={key} variant="body2">{fixLabel(key)}: {JSON.stringify(value)}</Typography>)}
       </Paper>)}
     </Stack>}
     <Dialog open={!!action && !!ticket} onClose={() => !busy && setAction('')} fullWidth maxWidth="sm">
-      <DialogTitle>{fixLabel(action)}</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+      <DialogTitle>{action === 'notes' ? 'Add note' : action === 'status' ? 'Change status' : fixLabel(action)}</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }} inert={busy}>
         {needsNoteRole && <FormControl required><FormLabel id="note-role-label">Respond as:</FormLabel>
           <RadioGroup aria-labelledby="note-role-label" value={form.respond_as || ''} onChange={e => set('respond_as', e.target.value)}>
             <FormControlLabel value="assignee" control={<Radio />} label="Assignee" />
@@ -250,13 +302,15 @@ export default function FixTicketsPage() {
           </RadioGroup><Typography variant="caption">Assignee responses show your name. Reporter responses keep your identity hidden.</Typography>
         </FormControl>}
         {error && <Alert severity="error">{error}</Alert>}
-        {action === 'notes' && <>{privacy}<TextField required label="Note" multiline minRows={4} value={form.note || ''} helperText="At least 2 non-whitespace characters; maximum 10000 characters." onChange={e => set('note', e.target.value)} /></>}
+        {action === 'notes' && <>{privacy}<TextField required={!hasPhotos} label="Note" multiline minRows={4} value={form.note || ''} helperText="Add a photo or write a note. Notes need at least 2 non-whitespace characters and at most 10,000 characters." onChange={e => set('note', e.target.value)} /></>}
         {action === 'status' && <>
           <SelectField label="Status" value={form.status || ''} options={opts(ticket && !activeStatuses.includes(ticket.status) ? ['open'] : statuses.filter(s => s !== 'withdrawn'))} onChange={v => set('status', v)} />
           <SelectField label="Confirmation" value={form.confirmation || ''} options={opts(confirmations)} onChange={v => set('confirmation', v)} />
           <TextField required={statusNoteRequired} multiline minRows={3} label="Note (required to close, reopen, or cannot confirm)" helperText={statusNoteRequired ? 'Enter a note before confirming this change.' : undefined} value={form.note || ''} onChange={e => set('note', e.target.value)} />
           {ticket?.capabilities.canNominateReward && form.status === 'resolved' && <FormControlLabel label="Nominate reporter for 1 volunteer point (separate approval)" control={<Checkbox checked={!!form.nominate_reward} onChange={e => set('nominate_reward', e.target.checked)} />} />}
         </>}
+        {(action === 'notes' || action === 'status') &&
+          <TicketPhotoPicker draft={attachments} disabled={busy} centralSlack={catalog?.centralSlackEnabled} />}
         {action === 'edit' && <>
           <TextField required label="Title" error={invalidFixName(form.title) || form.title?.length > 150} helperText={`${fixNameHint} Maximum 150 characters.`} value={form.title || ''} onChange={e => set('title', e.target.value)} slotProps={{ htmlInput: { maxLength: 150 } }} />
           <TextField required label="Description" multiline minRows={3} value={form.description || ''} onChange={e => set('description', e.target.value)} />
@@ -264,14 +318,14 @@ export default function FixTicketsPage() {
           <SelectField label="Shop" value={form.shop_id || ''} all="No shop" options={catalog?.shops || []} onChange={v => { set('shop_id', v); set('tool_id', ''); }} />
           <SelectField label="Tool" value={form.tool_id || ''} all="No catalog tool" options={catalog?.tools.filter(t => t.shopId === form.shop_id) || []} onChange={v => { set('tool_id', v); if (v) set('uncatalogued_tool', ''); }} />
           {!form.tool_id && <TextField label="Uncatalogued tool" error={invalidFixName(form.uncatalogued_tool)} helperText={fixNameHint} value={form.uncatalogued_tool || ''} onChange={e => set('uncatalogued_tool', e.target.value)} />}
-          <Alert severity="info">Publishing exposes the full ticket and its existing notes to current members.</Alert>
+          <Alert severity="info">Publishing exposes the full ticket, including notes and photos, to current members.</Alert>
           <FormControlLabel label="Public (read-only)" control={<Checkbox disabled={ticket?.capabilities.publicLocked} checked={!!form.public_read_only} onChange={e => set('public_read_only', e.target.checked)} />} />
           <FormControlLabel label="Announce to shop/tool Slack channel" control={<Checkbox checked={!!form.announce_to_slack} onChange={e => set('announce_to_slack', e.target.checked)} />} />
           <TextField label="Shop/tool Slack announcement note" multiline value={form.announcement_note || ''} onChange={e => set('announcement_note', e.target.value)} />
         </>}
         {action === 'assignments' && <Autocomplete multiple options={people} value={selectedPeople} getOptionLabel={p => p.name} isOptionEqualToValue={(a, b) => a.id === b.id}
           onChange={(_, v) => setSelectedPeople(v)} onInputChange={(_, v) => setPeopleSearch(v)} renderInput={p => <TextField {...p} label="Search active members" />} />}
-        {action === 'bounty' && <><Alert severity="warning">Saving publishes this ticket and all its notes to current members. Review the bounty text before publishing.</Alert>
+        {action === 'bounty' && <><Alert severity="warning">Saving publishes this ticket, including notes and photos, to current members. Review the bounty text before publishing.</Alert>
           <TextField required label="Bounty title" value={form.title || ''} onChange={e => set('title', e.target.value)} />
           <TextField required label="Public bounty description" multiline minRows={4} value={form.description || ''} onChange={e => set('description', e.target.value)} />
           <AffectedToolsField tools={catalog?.tools || []} shopId={ticket?.shopId}
@@ -293,11 +347,12 @@ export default function FixTicketsPage() {
         if (reportShortcut) navigate('/fix-tickets', { replace: true });
         else { const next = new URLSearchParams(query); next.delete('new'); setQuery(next, { replace: true }); }
       }}
-      onSaved={() => { setCreate(false); navigate('/fix-tickets', { replace: true, state: { ticketMessage: 'Report submitted.' } }); setRefresh(n => n + 1); }} />
+      onSaved={warning => { setCreate(false); navigate('/fix-tickets', { replace: true, state: { ticketMessage: 'Report submitted.', photoWarning: warning } }); setRefresh(n => n + 1); }} />
   </Box>;
 }
 
-function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop, initialTool, onClose, onSaved }: { open: boolean; catalog?: FixCatalog; catalogLoading: boolean; initialCategory: string; initialShop: string; initialTool: string; onClose: () => void; onSaved: () => void }) {
+function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop, initialTool, onClose, onSaved }: { open: boolean; catalog?: FixCatalog; catalogLoading: boolean; initialCategory: string; initialShop: string; initialTool: string; onClose: () => void; onSaved: (warning: string) => void }) {
+  const attachments = useTicketPhotos(open);
   const [form, setForm] = React.useState<Record<string, any>>({});
   const [error, setError] = React.useState(''); const [busy, setBusy] = React.useState(false);
   const [selectionWarning, setSelectionWarning] = React.useState('');
@@ -326,18 +381,28 @@ function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop
     setError('');
   }, [open, catalog, initialCategory, initialShop, initialTool]);
   const set = (key: string, value: any) => setForm(f => ({ ...f, [key]: value }));
-  const submit = async () => { if (!catalog?.canCreate) return; setBusy(true); setError(''); try { await fixRequest(base, { ...form, priority: form.priority ? Number(form.priority) : null }); onSaved(); } catch (e: any) { setError(e.message); } finally { setBusy(false); } };
+  const submit = async () => {
+    if (!catalog?.canCreate || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { ids, warning } = await attachments.upload();
+      await fixRequest(base, { ...form, priority: form.priority ? Number(form.priority) : null, ...(ids.length && { photo_ids: ids }) });
+      onSaved(warning);
+    } catch (e: any) { setError(e.message); }
+    finally { setBusy(false); }
+  };
   if (open && !catalog?.canCreate) return <Dialog open onClose={onClose} fullWidth maxWidth="sm">
     <DialogTitle>Reporting unavailable</DialogTitle><DialogContent>
       {catalogLoading ? <CircularProgress aria-label="Checking reporting eligibility" /> : <Alert severity="info">{catalog?.creationUnavailableReason || 'Reporting eligibility could not be confirmed. Close this dialog and refresh the page.'}</Alert>}
     </DialogContent><DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
   </Dialog>;
-  return <Dialog open={open} onClose={() => !busy && onClose()} fullWidth maxWidth="sm"><DialogTitle>Report a problem</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+  return <Dialog open={open} onClose={() => !busy && onClose()} fullWidth maxWidth="sm"><DialogTitle>Report a problem</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }} inert={busy}>
     {error && <Alert severity="error">{error}</Alert>}
     {selectionWarning && <Alert severity="info">{selectionWarning}</Alert>}
     <Alert severity="info">{form.show_identity ? 'Your identity will be shown to people who can read this ticket and its notifications.' : 'Your identity is hidden except from admins after a privacy acknowledgment.'} Text you write may identify you.{catalog?.centralSlackEnabled && ' Full notes will also be shared in the central tickets Slack channel.'}</Alert>
     <TextField required label="Title" error={invalidFixName(form.title)} helperText={fixNameHint} value={form.title || ''} onChange={e => set('title', e.target.value)} slotProps={{ htmlInput: { maxLength: 150 } }} />
     <TextField required label="Description" multiline minRows={4} value={form.description || ''} onChange={e => set('description', e.target.value)} />
+    <TicketPhotoPicker draft={attachments} disabled={busy} centralSlack={catalog?.centralSlackEnabled} />
     <FormControl><FormLabel id="report-issue-type">Issue type</FormLabel><RadioGroup aria-labelledby="report-issue-type" row value={form.category || 'broken'} onChange={e => setForm(f => ({ ...f, category: e.target.value, show_identity: e.target.value === 'donation_offer' }))}>{categories.map(c => <FormControlLabel key={c} value={c} control={<Radio />} label={fixLabel(c)} />)}</RadioGroup></FormControl>
     <FormControlLabel label="Show my identity" control={<Checkbox checked={!!form.show_identity} onChange={e => set('show_identity', e.target.checked)} />} />
     <SelectField label="Shop (optional)" value={form.shop_id || ''} all="No shop" options={catalog?.shops || []} onChange={v => { setSelectionWarning(''); set('shop_id', v); set('tool_id', ''); }} />
@@ -345,6 +410,6 @@ function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop
     {!form.tool_id && <TextField label="Uncatalogued tool name (optional)" error={invalidFixName(form.uncatalogued_tool)} helperText={fixNameHint} value={form.uncatalogued_tool || ''} onChange={e => set('uncatalogued_tool', e.target.value)} />}
     <SelectField label="Priority (1 highest, 10 lowest)" value={String(form.priority || '')} all="Unprioritized" options={Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), name: String(i + 1) }))} onChange={v => set('priority', v)} />
     <Typography variant="caption">Cannot be manually changed later. Existing tickets at this priority shift down; beyond 10 becomes unprioritized.</Typography>
-    {(['i_broke_it', 'i_can_fix_it', 'public_read_only'] as const).map((key, i) => <FormControlLabel key={key} label={['I broke it', 'I can fix it!', 'Public (read-only): current members can read the full ticket and notes'][i]} control={<Checkbox checked={!!form[key]} onChange={e => set(key, e.target.checked)} />} />)}
+    {(['i_broke_it', 'i_can_fix_it', 'public_read_only'] as const).map((key, i) => <FormControlLabel key={key} label={['I broke it', 'I can fix it!', 'Public (read-only): current members can read the full ticket, including notes and photos'][i]} control={<Checkbox checked={!!form[key]} onChange={e => set(key, e.target.checked)} />} />)}
   </Stack></DialogContent><DialogActions><Button variant="contained" disabled={busy || !catalog?.canCreate || !form.title?.trim() || !form.description?.trim() || invalidFixName(form.title) || invalidFixName(form.uncatalogued_tool)} onClick={submit}>{busy ? 'Submitting…' : 'Submit report'}</Button><Button disabled={busy} onClick={onClose}>Cancel</Button></DialogActions></Dialog>;
 }

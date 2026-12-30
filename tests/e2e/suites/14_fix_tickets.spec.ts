@@ -54,8 +54,30 @@ test.describe('Staff manages a ticket', () => {
     await tickets.addNote('Looked into this, ordering a replacement part.');
     await expect(page.getByText('Looked into this, ordering a replacement part.')).toBeVisible({ timeout: 10_000 });
 
+    // Exercise the real form without uploading a fixture to the configured Slack workspace.
+    const photo = { name: 'repair.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') };
+    const dialog = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Change status' }).click();
+    await dialog.getByRole('combobox', { name: 'Status', exact: true }).click();
+    await page.getByRole('option', { name: 'Resolved', exact: true }).click();
+    await dialog.locator('input[type=file]').setInputFiles(photo);
+    await expect(dialog.getByAltText('Photo 1 preview')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
     await tickets.changeStatus({ status: 'Resolved', note: 'Replacement part installed and tested.' });
     await expect(page.getByText('Resolved', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Add note' }).click();
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    await dialog.locator('input[type=file]').setInputFiles(photo);
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Remove photo 1' }).click();
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await tickets.addNote('Final inspection complete.');
+    await expect(page.getByText('Final inspection complete.')).toBeVisible();
+    await expect(page.getByText('Resolved', { exact: true }).first()).toBeVisible();
   });
 });
 
@@ -88,6 +110,8 @@ test.describe('Reporter anonymity', () => {
         await otherMemberTickets.openTicketByTitle(title);
         await expect(otherMemberPage.getByText('Submitter:')).not.toBeVisible();
         await expect(otherMemberPage.getByRole('button', { name: 'Reveal reporter' })).not.toBeVisible();
+        await expect(otherMemberPage.getByRole('button', { name: 'Add note' })).not.toBeVisible();
+        await expect(otherMemberPage.getByRole('button', { name: 'Change status' })).not.toBeVisible();
       } finally {
         await otherMemberPage.close();
       }

@@ -69,6 +69,18 @@ logo. Set `BROWSER_CHANNEL` to override the browser. Windows uses Edge by
 default, or Playwright Chromium when `PLAYWRIGHT_BROWSERS_PATH` is set.
 This check does not exercise real Rails authorization or eligibility.
 
+## Repair ticket photos
+
+After `yarn build`, run `node tests/browser/fix-ticket-photos.cjs`. This
+uses local assets, mocked APIs and headless Edge on Windows or Chromium
+elsewhere. It covers the three-photo limit and removal, partial failure,
+photo-only follow-ups, required resolution text, dual-role attribution,
+retry after a failed save, Slack captions and links, pending refresh, and
+keyboard enlargement at 320, 600, 900 and 1280 px. Screenshots are under
+`tmp/ticket-photos-browser/`. Also run `node tests/browser/tool-photos.cjs`
+and the [existing ticket checks](../../docs/local-e2e.md#ticket-ui-checks-without-backend-credentials).
+These checks do not exercise real Slack or Rails storage.
+
 ## Tool gallery
 
 After `yarn build`, run `node tests/browser/tool-photos.cjs`. Mocked API

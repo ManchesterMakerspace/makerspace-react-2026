@@ -527,6 +527,37 @@ and cached public copies may last up to seven days. Rails supplies opaque
 photo IDs and enforces both capabilities again for each write. The portal
 uses authenticated API requests for photo bytes on web and native clients.
 
+## Repair ticket photos
+
+After rollout, **Report a problem**, **Add note** and **Change status** offer
+**Choose photos**. Each submission accepts up to three still JPEGs or PNGs,
+each at most 10 MiB and 25 megapixels. Check the numbered previews and use
+**Remove photo** to discard a selection. Keep faces, badges and private text
+out of the frame. The central Slack channel can include people who cannot
+read the ticket in the portal, even on a private report.
+
+A description is still required for reports. **Add note** accepts photos alone,
+including after resolution, without changing status. Written notes must contain
+at least two non-whitespace characters and at most 10,000 characters.
+Closing, reopening and changing confirmation to **Could not confirm** still
+require a written note. A reporter who is also assigned must choose **Respond
+as** for notes and photos. Ticket permissions come from Rails.
+
+Open a thumbnail below the description or beside a note to enlarge it.
+**Close** or Escape returns to the ticket. Imported Slack photos show the
+contributor's name and plain-text caption. Forwarded file links open in Slack
+and require separate Slack access. Pending photos refresh while viewing the
+ticket. If a photo fails, use **Add note** to resubmit that photo manually.
+Valid text, status changes and successful uploads are retained. If all photos
+in a photo-only note fail, there is no new note. Photos removed from Slack
+storage can become unavailable without removing the rest of the history.
+
+Deploy the matching Rails endpoints, indexes and workers before the portal.
+The local [ticket wrapper](../src/api/fixTickets.ts) sends one image per
+request and reads private JPEGs with credentials and caching disabled.
+Ticket photos are separate from tool galleries. No generated client upgrade
+is needed for this portal change.
+
 ## Checklist for UI changes
 
 Check both modes, a tinted deployment, keyboard navigation, reduced motion,

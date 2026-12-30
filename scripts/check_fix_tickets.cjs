@@ -417,13 +417,14 @@ async function main() {
       await page.getByRole('button', { name: 'Claim bounty' }).waitFor();
       await page.getByRole('button', { name: 'Claim bounty' }).click();
       await page.getByRole('button', { name: 'Retry loading bounty' }).waitFor();
-      await page.getByRole('alert').filter({ hasText: 'Your action succeeded' }).waitFor();
+      await page.getByRole('status').filter({ hasText: 'Task claimed.' }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Claim bounty' }).count(), 0);
       assert.equal(await page.getByRole('button', { name: 'Submit completion for verification' }).count(), 0);
       await page.getByRole('button', { name: 'Retry loading bounty' }).click();
       await page.getByRole('button', { name: 'Submit completion for verification' }).waitFor();
       await page.getByRole('button', { name: 'Submit completion for verification' }).click();
       await page.getByRole('button', { name: 'Retry loading bounty' }).waitFor();
+      await page.getByRole('status').filter({ hasText: 'Completion submitted for verification.' }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Submit completion for verification' }).count(), 0);
       await page.getByRole('button', { name: 'Retry loading bounty' }).click();
       await page.getByRole('heading', { name: 'Repair bounty' }).waitFor();
