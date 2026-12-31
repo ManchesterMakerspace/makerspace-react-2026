@@ -2,11 +2,12 @@ import * as React from "react";
 import { useParams } from 'react-router-dom';
 import { Link } from "react-router-dom";
 import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import { useConfirmation } from "ui/common/ConfirmDialog";
 import Alert from "@mui/material/Alert";
 
-import { adminListInvoices, listInvoices, getMember, Invoice } from "makerspace-ts-api-client";
+import { makeRequest, listInvoices, getMember, Invoice } from "makerspace-ts-api-client";
 import { useAuthState } from "../reducer/hooks";
 import { useCapabilities } from "app/permissions";
 import useReadTransaction from "../hooks/useReadTransaction";
@@ -24,7 +25,9 @@ import DeleteInvoiceModal from "../invoice/DeleteInvoiceModal";
 import { ActionButton } from "../common/ButtonRow";
 import { giftCertificateId, isInvoicePayable, renderInvoiceDueDate, renderInvoiceStatus } from "./utils";
 import ViewInvoiceModal from "./ViewInvoiceModal";
-import { useQueryContext, withQueryContext } from "../common/Filters/QueryContext";
+import { useQueryContext, QueryContextProvider } from "../common/Filters/QueryContext";
+import { memberHistoryDates } from "ui/billing/historyDates";
+import { timeToDate } from "ui/utils/timeToDate";
 import InvoiceFilters from "./InvoiceFilters";
 import { SubRoutes } from "ui/settings/SettingsContainer";
 import { Routing } from "app/constants";
@@ -45,21 +48,20 @@ const forceCancelInvoice = ({ id }: { id: string }) =>
   });
 
 
-const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ stageInvoice }) => {
+// The generated adminListInvoices drops date and orphaned filters.
+const adminListInvoices = (params: Record<string, unknown>) =>
+  makeRequest<Invoice[]>("GET", "/admin/invoices", params);
+
+interface Props { stageInvoice(invoice: Invoice): void }
+
+const InvoicesTable: React.FC<Props> = ({ stageInvoice }) => {
   const { memberId } = useParams();
   const { currentUser: { id: currentUserId } } = useAuthState();
   const { canManageInvoices: isAdmin } = useCapabilities();
   const confirm = useConfirmation();
   const viewingOwnInvoices = memberId === currentUserId;
 
-  const { params } = useQueryContext({
-    settled: false,
-    refunded: undefined,
-    pastDue: undefined,
-    refundRequested: undefined,
-    orphaned: undefined,
-    ...(memberId ? { memberId: [memberId] } : {}),
-  });
+  const { params } = useQueryContext();
 
   const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice>();
   const [cleanupLoading, setCleanupLoading] = React.useState(false);
@@ -79,10 +81,7 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
   } = isAdmin ? adminInvoiceResponse : invoiceResponse;
 
   React.useEffect(() => {
-    if (Array.isArray(data) && data.length) {
-      const newSelection = data.find((invoice) =>  (invoice.memberId === currentUserId && isInvoicePayable(invoice)));
-      setSelectedInvoice(newSelection);
-    }
+    setSelectedInvoice(data.find(invoice => invoice.memberId === currentUserId && isInvoicePayable(invoice)));
   }, [JSON.stringify(data), setSelectedInvoice]);
 
   const setSelected = React.useCallback((id: string) => {
@@ -118,6 +117,12 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
 
   const rowId = React.useCallback(invoice => invoice.id, []);
   const fields: Column<Invoice>[] = [
+    ...(isAdmin && memberId ? [{
+      id: "created_at",
+      label: "Created",
+      cell: (row: Invoice) => timeToDate(row.createdAt),
+      defaultSortDirection: SortDirection.Desc
+    }] : []),
     ...(memberId
       ? []
       : [
@@ -217,20 +222,34 @@ const InvoicesTable: React.FC<{ stageInvoice(invoice: Invoice): void }> = ({ sta
     {cleanupError && (
       <Alert severity='error' sx={{ mb: 1 }}>{cleanupError}</Alert>
     )}
-    <StatefulTable
-      id="invoices-table"
-      title="Dues"
-      loading={isRequesting}
-      data={data}
-      error={error}
-      columns={fields}
-      rowId={rowId}
-      totalItems={extractTotalItems(response)}
-      selectedIds={selectedInvoice && selectedInvoice.id}
-      setSelectedIds={setSelected}
-    />
+    <Box sx={{ overflowWrap: "normal" }}>
+      <StatefulTable
+        id="invoices-table"
+        title="Dues"
+        loading={isRequesting}
+        data={data}
+        error={error}
+        columns={fields}
+        rowId={rowId}
+        totalItems={extractTotalItems(response)}
+        selectedIds={selectedInvoice && selectedInvoice.id}
+        setSelectedIds={setSelected}
+      />
+    </Box>
     </>
   )
 };
 
-export default withQueryContext(InvoicesTable);
+export default function InvoiceQuery(props: Props) {
+  const { memberId } = useParams();
+  const { canManageInvoices } = useCapabilities();
+  const history = canManageInvoices && !!memberId;
+  const initialState = history
+    ? { ...memberHistoryDates(), memberId: [memberId], orderBy: "created_at", order: SortDirection.Desc }
+    : { settled: false };
+  return (
+    <QueryContextProvider key={memberId} initialState={initialState}>
+      <InvoicesTable {...props} />
+    </QueryContextProvider>
+  );
+}

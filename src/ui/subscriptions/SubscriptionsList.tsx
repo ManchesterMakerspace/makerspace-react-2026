@@ -12,7 +12,9 @@ import { timeToDate } from "../utils/timeToDate";
 import extractTotalItems from "../utils/extractTotalItems";
 import CancelSubscriptionModal from "./CancelSubscriptionModal";
 import useReadTransaction from "../hooks/useReadTransaction";
-import { withQueryContext, useQueryContext } from "../common/Filters/QueryContext";
+import { QueryContextProvider, useQueryContext } from "../common/Filters/QueryContext";
+import { memberHistoryDates } from "ui/billing/historyDates";
+import Alert from "@mui/material/Alert";
 import SubscriptionFilters, { SubscriptionFilter, subscriptionStatuses } from "./SubscriptionFilters";
 import { Routing } from "../../app/constants";
 
@@ -50,27 +52,12 @@ const getFields = (planNameById: Record<string, string>): Column<Subscription>[]
 const rowId = (sub: Subscription) => sub.id;
 
 const SubscriptionsTable: React.FC = () => {
-  const { search } = useLocation();
   const [selectedId, setSelectedId] = React.useState<string>();
-  const searchTerms = new URLSearchParams(search);
-
-  const { current: searchTerm } = React.useRef(searchTerms.get("q") || undefined)
-  const { current: statusTerm } = React.useRef(searchTerms.get(SubscriptionFilter.Status))
 
   const {
     params: { pageNum, order, orderBy, ...restParams },
     changePage
-  } = useQueryContext({
-    search: searchTerm,
-    startDate: undefined,
-    endDate: undefined,
-    planId: [],
-    subscriptionStatus: [
-      ...statusTerm ? [
-        statusTerm === "all" ? [] : [statusTerm]
-      ] : [subscriptionStatuses.active.value],
-    ],
-  });
+  } = useQueryContext();
 
   // Filter out null, undefined, and empty string values before sending to API
   // Prevents issues like search=null being sent when no search term is provided
@@ -108,6 +95,11 @@ const SubscriptionsTable: React.FC = () => {
             onSuccess={onCancel}
           />
           <SubscriptionFilters onChange={refresh}/>
+          {!isRequesting && !error && restParams.search && restParams.startDate && !subscriptions.length && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              No matching subscriptions. To include older subscriptions, open Filters and clear the start date.
+            </Alert>
+          )}
         </Grid>
 
         <StatefulTable
@@ -127,4 +119,20 @@ const SubscriptionsTable: React.FC = () => {
   )
 }
 
-export default withQueryContext(SubscriptionsTable);
+export default function SubscriptionsList() {
+  const { search } = useLocation();
+  const terms = new URLSearchParams(search);
+  const query = terms.get("q") || undefined;
+  const status = terms.get(SubscriptionFilter.Status);
+  const initialState = {
+    search: query,
+    ...(query ? memberHistoryDates() : {}),
+    planId: [],
+    subscriptionStatus: status === "all" ? [] : [status || subscriptionStatuses.active.value],
+  };
+  return (
+    <QueryContextProvider key={search} initialState={initialState}>
+      <SubscriptionsTable />
+    </QueryContextProvider>
+  );
+}

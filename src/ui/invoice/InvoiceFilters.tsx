@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 
 import { useQueryContext } from "../common/Filters/QueryContext";
 import { withFilterButton } from "../common/FilterButton";
+import BillingDateFilters from "ui/billing/BillingDateFilters";
 
 const InvoiceFilters: React.FC<{ close: () => void, onChange: () => void }> = ({ close, onChange }) => {
   const { params, setParam } = useQueryContext();
@@ -49,9 +50,10 @@ const InvoiceFilters: React.FC<{ close: () => void, onChange: () => void }> = ({
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl>
           <FormLabel htmlFor="invoice-search-input">Search for dues</FormLabel>
-          <TextField id="invoice-search-input" type="text" placeholder="Search..." onKeyPress={onSearch} />
+          <TextField id="invoice-search-input" type="text" defaultValue={params.search} placeholder="Search..." onKeyPress={onSearch} />
         </FormControl>
       </Grid>
+      <BillingDateFilters invoice memberHistory={!!params.memberId} close={close} onChange={onChange} />
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
           <FormLabel component="legend" id="invoice-past-due-label">Filter by Past Due</FormLabel>

@@ -104,6 +104,13 @@
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
     "steps": ["Open Analytics", "Active Fobs", "Volunteer", "Space Usage"]
   },
+  "admin-member-billing": {
+    "role": "Admin",
+    "portalPaths": ["/members", "/members/:id", "/members/:id/dues", "/members/:id/transactions", "/billing/subscriptions"],
+    "apiRoutes": ["GET /api/members", "GET /api/members/:id", "GET /api/admin/invoices", "GET /api/admin/billing/transactions", "GET /api/admin/billing/subscriptions"],
+    "activeSpec": "tests/e2e/suites/09_payment_history.spec.ts",
+    "steps": ["Check default dues and choose an earlier date range", "Check member Payment History", "Check Manage Subscription for the same member"]
+  },
   "admin-billing": {
     "role": "Admin",
     "portalPaths": ["/billing", "/billing/options", "/billing/subscriptions", "/billing/transactions", "/billing/outstanding"],
