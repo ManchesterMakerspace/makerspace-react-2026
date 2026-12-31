@@ -35,6 +35,37 @@ test.describe('Member reports a problem', () => {
     await tickets.goto();
     await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible({ timeout: 10_000 });
   });
+
+  test('A rejected image leaves the report intact and records a private failure cause', async ({ page, browser, baseURL }) => {
+    await new AuthPage(page).signIn(basicMember.email, basicMember.password);
+    await new FixTicketsPage(page).goto();
+    const title = `E2E damaged photo ${RUN_ID}`;
+    await page.getByRole('button', { name: 'Report a problem' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
+    await dialog.getByRole('textbox', { name: 'Description' }).fill('Broken clamp');
+    await dialog.locator('input[type=file]').setInputFiles({
+      name: 'private-name.png', mimeType: 'image/png', buffer: Buffer.from('invalid image data'),
+    });
+    await dialog.getByRole('button', { name: 'Submit report' }).click();
+    await expect(page.getByText('Report submitted.')).toBeVisible();
+    await expect(page.getByText(/Photo 1 failed to upload\. Choose a readable, still JPEG or PNG/)).toBeVisible();
+    await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible();
+
+    const adminPage = await browser.newPage({ baseURL });
+    try {
+      await new AuthPage(adminPage).signIn(adminMember.email, adminMember.password);
+      const response = await adminPage.request.get('/api/admin/audit_logs?category=fix_tickets&event_type=ticket_photo_upload_failed');
+      expect(response.ok()).toBe(true);
+      const [entry] = await response.json();
+      expect(entry.slackMessage).toContain('Choose a readable, still JPEG or PNG');
+      expect(entry.actorId).toBeNull();
+      expect(entry.ipAddress).toBeNull();
+      expect(JSON.stringify(entry)).not.toContain('private-name.png');
+    } finally {
+      await adminPage.close();
+    }
+  });
 });
 
 // ── Test 2: Staff manages the ticket lifecycle ────────────────────────────────

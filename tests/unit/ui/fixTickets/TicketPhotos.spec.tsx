@@ -8,7 +8,8 @@ const file = (type = 'image/png') => new File(['test'], 'private.png', { type })
 const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 const event: FixTicketEvent = {
   id: 'event', kind: 'created', createdAt: '', changes: {}, actor: 'Reporter',
-  photos: [{ id: 'a', status: 'pending' }, { id: 'b', status: 'unavailable' }, { id: 'c', status: 'failed' }],
+  photos: [{ id: 'a', status: 'pending' }, { id: 'b', status: 'unavailable' },
+    { id: 'c', status: 'failed', failureReason: 'Slack returned missing_scope.' }],
   fileLinks: [
     { label: 'Manual', url: 'https://workspace.slack.com/files/U1/F1/manual.pdf' },
     { label: 'Wrong host', url: 'https://workspace.slack.com.evil.test/files/U1/F1' },
@@ -75,10 +76,10 @@ describe('Ticket photos', () => {
     await act(async () => root.render(<Picker />));
     await choose(file(), file(), file());
     request.mockResolvedValueOnce(response({ photoId: 'one' }))
-      .mockResolvedValueOnce(response({ error: 'private data' }, false))
+      .mockResolvedValueOnce(response({ error: 'private data', failureReason: 'The image exceeds 10 MiB.' }, false))
       .mockResolvedValueOnce(response({ photoId: 'three' }));
     await act(async () => {
-      expect(await draft.upload()).toEqual({ ids: ['one', 'three'], warning: 'Photo 2 failed to upload.' });
+      expect(await draft.upload()).toEqual({ ids: ['one', 'three'], warning: 'Photo 2 failed to upload. The image exceeds 10 MiB.' });
     });
     expect(draft.photos).toHaveLength(2);
     expect(host.textContent).not.toMatch(/private data|private\.png/);
@@ -97,12 +98,29 @@ describe('Ticket photos', () => {
     expect(uploadIds.size).toBe(3);
   });
 
+  it('explains multiple failures and reports only fixed codes for errors outside the portal', async () => {
+    await act(async () => root.render(<Picker />));
+    await choose(file(), file(), file());
+    request.mockRejectedValueOnce(new Error('Bearer xoxb-private'))
+      .mockResolvedValueOnce(response({}))
+      .mockResolvedValueOnce(response({ failureReason: 'bad token api_key=private' }, false))
+      .mockResolvedValueOnce({ ...response({ error: 'https://files.example/?key=secret' }, false), status: 413 })
+      .mockResolvedValueOnce(response({}));
+    await act(async () => { expect((await draft.upload()).ids).toEqual([]); });
+    expect(host.textContent).toContain('Photo 1 failed to upload. The connection to the portal failed.');
+    expect(host.textContent).toContain('Photo 2 failed to upload. The portal did not confirm the upload.');
+    expect(host.textContent).toContain('Photo 3 failed to upload. The server rejected the upload as too large.');
+    expect(host.textContent).not.toMatch(/xoxb|api_key|files\.example|secret/i);
+    const audits = request.mock.calls.filter(([path]) => path === '/api/fix_tickets/photo_failure');
+    expect(audits.map(([, opts]) => JSON.parse(opts.body))).toEqual([{ code: 'network' }, { code: 'too_large' }]);
+  });
+
   it('fetches only ready JPEGs with credentials and never exposes raw URLs or untrusted links', async () => {
     await act(async () => root.render(<TicketAttachments ticketId="42" event={event} />));
     expect(request).not.toHaveBeenCalled();
     expect(host.textContent).toContain('Photo 1 is processing');
     expect(host.textContent).toContain('Photo 2 is unavailable');
-    expect(host.textContent).toContain('Photo 3 failed to upload');
+    expect(host.textContent).toContain('Photo 3 failed to upload. Slack returned missing_scope.');
     expect(host.querySelectorAll('a')).toHaveLength(1);
     expect(host.querySelector('a')?.textContent).toBe('Manual');
     expect(host.querySelector('a')?.rel).toBe('noopener noreferrer');

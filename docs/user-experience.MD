@@ -550,6 +550,20 @@ and cached public copies may last up to seven days. Rails supplies opaque
 photo IDs and enforces both capabilities again for each write. The portal
 uses authenticated API requests for photo bytes on web and native clients.
 
+## Open Tickets in Slack
+
+In **Member Portal Settings → Slack**, choose the **Fix Tickets Channel**
+with care. If it matches **RM Channel**, one central announcement covers both
+destinations. A separate production channel gets an **Open Tickets** canvas.
+Everyone there can see titles and descriptions, even for private tickets.
+The canvas omits submitter details. Avoid identifying information in free text.
+
+New and reopened tickets appear at the top. Select a title to open the portal
+ticket with your existing permissions. Each entry shows shop, tool, status,
+creation and update times, then category and description. Edits stay in place.
+Resolved, rejected and withdrawn tickets leave the list. Admins can refresh
+the whole list under **Jobs → Reservation Canvas Rebuild**.
+
 ## Repair ticket photos
 
 After rollout, **Report a problem**, **Add note** and **Change status** offer
@@ -570,7 +584,8 @@ Open a thumbnail below the description or beside a note to enlarge it.
 **Close** or Escape returns to the ticket. Imported Slack photos show the
 contributor's name and plain-text caption. Forwarded file links open in Slack
 and require separate Slack access. Pending photos refresh while viewing the
-ticket. If a photo fails, use **Add note** to resubmit that photo manually.
+ticket. The warning identifies each failed photo by number and gives the
+uploader a safe cause when available. Use **Add note** to resubmit that photo.
 Valid text, status changes and successful uploads are retained. If all photos
 in a photo-only note fail, there is no new note. Photos removed from Slack
 storage can become unavailable without removing the rest of the history.
@@ -578,6 +593,8 @@ storage can become unavailable without removing the rest of the history.
 Deploy the matching Rails endpoints, indexes and workers before the portal.
 The local [ticket wrapper](../src/api/fixTickets.ts) sends one image per
 request and reads private JPEGs with credentials and caching disabled.
+For failures before a staging response, it sends a fixed diagnostic code
+to the authenticated audit endpoint without image data or exception text.
 Ticket photos are separate from tool galleries. No generated client upgrade
 is needed for this portal change.
 
