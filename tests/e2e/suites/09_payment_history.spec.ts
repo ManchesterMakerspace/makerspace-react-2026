@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { AuthPage } from '../pages/AuthPage';
 import { MemberPage } from '../pages/MemberPage';
-import { adminMember, basicMember } from '../fixtures/testData';
+import { basicMember } from '../fixtures/testData';
+import { checkMemberBilling } from '../fixtures/memberBilling';
 import { checkGiftRenewal, checkHeldGift } from '../fixtures/giftRenewal';
 
 test('Admin redeems an individual gift certificate', { tag: '@backup-gift-renewal' }, checkGiftRenewal);
@@ -37,20 +38,5 @@ test.describe('Member views payment history', () => {
     });
   });
 
-  test('Admin can view another member payment history', async ({ page }) => {
-    const auth   = new AuthPage(page);
-    const member = new MemberPage(page);
-
-    await auth.signIn(adminMember.email, adminMember.password);
-    await member.goToMembersList();
-    await member.searchMembers('basic_member0');
-    await member.clickMemberLink('Basic Member0');
-    await member.waitForProfile();
-
-    await member.clickTab('Payment History');
-    await expect(page.getByRole('table').first()).toBeVisible({ timeout: 15_000 });
-
-    // No errors
-    await expect(page.getByText(/something went wrong/i)).not.toBeVisible();
-  });
+  test('Admin can view another member payment history', { tag: '@backup-admin-member-billing' }, checkMemberBilling);
 });

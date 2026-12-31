@@ -12,7 +12,7 @@ import RadioGroup from "@mui/material/RadioGroup";
 
 import { useQueryContext } from "../common/Filters/QueryContext";
 import { withFilterButton } from "../common/FilterButton";
-import { toDatePicker, dateToMidnight } from "../utils/timeToDate";
+import BillingDateFilters from "ui/billing/BillingDateFilters";
 import useReadTransaction from "ui/hooks/useReadTransaction";
 import { isApiErrorResponse, listBillingDiscounts } from "makerspace-ts-api-client";
 
@@ -69,13 +69,8 @@ export const transactionStatuses = {
   },
 }
 
-const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> = ({ close, onChange }) => {
+const TransactionFilters: React.FC<{ close: () => void, onChange: () => void, memberHistory?: boolean }> = ({ close, onChange, memberHistory }) => {
   const { params, setParam } = useQueryContext();
-  const [dateDrafts, setDateDrafts] = React.useState(() => ({
-    startDate: toDatePicker(params.startDate) || "",
-    endDate: toDatePicker(params.endDate) || "",
-  }));
-  const keyboardEditingDate = React.useRef({ startDate: false, endDate: false });
 
   const setType =  React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,31 +96,6 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
       onChange();
       close();
     }, [setParam, onChange, close, params]);
-
-  const applyDate = React.useCallback((param: "startDate" | "endDate", value: string) => {
-    if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
-    setParam(param, dateToMidnight(value));
-    onChange();
-    close();
-  }, [setParam, onChange, close]);
-
-  const onDateChange = React.useCallback((param: "startDate" | "endDate") => (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = event.currentTarget;
-    setDateDrafts(current => ({ ...current, [param]: value }));
-    if (!keyboardEditingDate.current[param]) applyDate(param, value);
-  }, [applyDate]);
-
-  const onDateKeyDown = React.useCallback((param: "startDate" | "endDate") => (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      applyDate(param, event.currentTarget.value);
-    } else if (event.key !== "Tab" && event.key !== "Escape") {
-      keyboardEditingDate.current[param] = true;
-    }
-  }, [applyDate]);
-
-  const onDatePointerDown = React.useCallback((param: "startDate" | "endDate") => () => {
-    keyboardEditingDate.current[param] = false;
-  }, []);
 
   const onCheckboxChange = React.useCallback((param: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
     const { value, checked } = event.currentTarget;
@@ -227,34 +197,7 @@ const TransactionFilters: React.FC<{ close: () => void, onChange: () => void }> 
           </RadioGroup>
         </FormControl>
       </Grid>
-      <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl>
-          <FormLabel htmlFor="start-date-filter">Filter by Transaction Start Due</FormLabel>
-          <TextField
-              value={dateDrafts.startDate}
-              name="start-date-filter"
-              id="start-date-filter"
-              type="date"
-              onChange={onDateChange("startDate")}
-              onKeyDown={onDateKeyDown("startDate")}
-              onPointerDown={onDatePointerDown("startDate")}
-            />
-        </FormControl>
-      </Grid>
-      <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl>
-          <FormLabel htmlFor="end-date-filter">Filter by Transaction End Due</FormLabel>
-          <TextField
-              value={dateDrafts.endDate}
-              name="end-date-filter"
-              id="end-date-filter"
-              type="date"
-              onChange={onDateChange("endDate")}
-              onKeyDown={onDateKeyDown("endDate")}
-              onPointerDown={onDatePointerDown("endDate")}
-            />
-        </FormControl>
-      </Grid>
+      <BillingDateFilters memberHistory={memberHistory} close={close} onChange={onChange} />
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
           <FormLabel component="legend">Transaction status</FormLabel>

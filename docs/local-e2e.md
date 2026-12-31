@@ -117,6 +117,11 @@ the report use `tmp/playwright-backup-results` and `tmp/playwright-backup-report
 
 ## Member landing and page helpers
 
+Run `npx playwright test --project=chromium --grep @backup-admin-member-billing`
+to check the 181-day admin defaults, invoice date validation, an older search,
+Payment History and the member’s Manage Subscription link. The case reads
+the seeded Basic Member0 profile and checks the requests and responses.
+
 `AuthPage.signIn` asserts the default destination from the signed-in member:
 regular members land on `/home` (`?newMember=true` for pending members), while
 admins, board members, and resource managers retain their own profile landing.

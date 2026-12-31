@@ -10,7 +10,7 @@ import Typography from "@mui/material/Typography";
 
 import { useQueryContext } from "../common/Filters/QueryContext";
 import { withFilterButton } from "../common/FilterButton";
-import { toDatePicker, dateToMidnight } from "../utils/timeToDate";
+import BillingDateFilters from "ui/billing/BillingDateFilters";
 import useReadTransaction from "../hooks/useReadTransaction";
 import { listBillingPlans, Plan } from "makerspace-ts-api-client";
 import LoadingOverlay from "../common/LoadingOverlay";
@@ -65,13 +65,6 @@ const SubscriptionFilters: React.FC<{ close: () => void, onChange: () => void }>
     }
   }, [setParam, onChange, close]);
 
-  const onDateChange = React.useCallback((param: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = event.currentTarget;
-    setParam(param, dateToMidnight(value));
-    onChange();
-    close();
-  }, [setParam, onChange, close]);
-
   const onCheckboxChange = React.useCallback((param: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
     const { value, checked } = event.currentTarget;
     setParam(param, ((curr: string[]) => {
@@ -118,7 +111,7 @@ const SubscriptionFilters: React.FC<{ close: () => void, onChange: () => void }>
         <FormControl>
           <FormLabel htmlFor="subscription-search-input">Search for subscriptions</FormLabel>
           <TextField
-            value={params.search}
+            defaultValue={params.search}
             id="subscription-search-input"
             type="text"
             placeholder="Search..."
@@ -126,30 +119,7 @@ const SubscriptionFilters: React.FC<{ close: () => void, onChange: () => void }>
           />
         </FormControl>
       </Grid>
-      <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl>
-          <FormLabel htmlFor="start-date-filter">Filter by Subscription Start Due</FormLabel>
-          <TextField
-              value={toDatePicker(params.startDate)}
-              name="start-date-filter"
-              id="start-date-filter"
-              type="date"
-              onChange={onDateChange(SubscriptionFilter.StartDate)}
-            />
-        </FormControl>
-      </Grid>
-      <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
-        <FormControl>
-          <FormLabel htmlFor="end-date-filter">Filter by Subscription End Due</FormLabel>
-          <TextField
-              value={toDatePicker(params.endDate)}
-              name="end-date-filter"
-              id="end-date-filter"
-              type="date"
-              onChange={onDateChange(SubscriptionFilter.EndDate)}
-            />
-        </FormControl>
-      </Grid>
+      <BillingDateFilters subscription memberHistory={!!params.search} close={close} onChange={onChange} />
       <Grid size={{ xs: 12 }} style={{ marginBottom: "1em" }}>
         <FormControl component="fieldset">
           <FormLabel component="legend">Subscription status</FormLabel>

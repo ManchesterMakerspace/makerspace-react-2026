@@ -1,5 +1,28 @@
 # User experience and visual design standard
 
+## Member billing history
+
+For admins and Board members, a member’s **Dues** and **Payment History**
+start at midnight 181 days ago and run through the end of today in Eastern
+time. **Dues** shows paid and unpaid invoices, newest **Created** date first.
+Self-service dues for ordinary members and **Outstanding Invoices / Dues**
+in Billing Central still open with unpaid items.
+
+**Filters** offers **Filter by Transaction Start** and **Filter by Transaction
+End**. Use **Apply dates** or Enter to submit the pair. Either date can be
+left open. The end must be on or after the start. Clear both to reset a
+member history search. Dates on Dues refer to invoice creation. Payment
+History uses transaction creation, including gift redemptions.
+
+**Manage Subscription** on another member’s profile opens **Subscriptions**
+with the current subscription ID, all statuses and the same 181-day range.
+The dates filter subscription creation. To include an older active subscription,
+clear **Filter by Subscription Start** and leave the end date in place.
+The general Subscriptions list still starts with Active and no date range.
+
+Deploy Rails before the portal. The invoice list uses the existing client's
+`makeRequest` to carry the new filters until a regenerated client includes them.
+
 ## Gift Certificate renewals
 
 Under **Portal Settings** → **Security** → **Maintenance**, admins control

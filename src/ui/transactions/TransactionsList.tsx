@@ -11,9 +11,9 @@ import RefundTransactionModal from "ui/transactions/RefundTransactionModal";
 import { numberAsCurrency } from "ui/utils/numberAsCurrency";
 import { renderTransactionStatus, getTransactionDescription, populatedTransactionNumberParams, writeReport } from "ui/transactions/utils";
 import { Member, Transaction, makeRequest } from "makerspace-ts-api-client";
-import { useAuthState } from "../reducer/hooks";
 import { useCapabilities } from "app/permissions";
-import { useQueryContext, withQueryContext } from "../common/Filters/QueryContext";
+import { useQueryContext, QueryContextProvider } from "../common/Filters/QueryContext";
+import { memberHistoryDates } from "ui/billing/historyDates";
 import useReadTransaction from "../hooks/useReadTransaction";
 import StatefulTable from "../common/table/StatefulTable";
 import extractTotalItems from "../utils/extractTotalItems";
@@ -93,7 +93,9 @@ const adminListTransaction = (params: Record<string, unknown>) =>
 const listTransactions = (params: Record<string, unknown>) =>
   makeRequest<Transaction[]>("GET", "/billing/transactions", params);
 
-const TransactionsTable: React.FC<{ member?: Member; renewalRevision?: number }> = ({ member, renewalRevision }) => {
+interface Props { member?: Member; renewalRevision?: number }
+
+const TransactionsTable: React.FC<Props> = ({ member, renewalRevision }) => {
   const [selectedId, setSelectedId] = React.useState<string>();
 
   const { initialDiscountId, initialStatus } = useSearchQuery({ 
@@ -106,8 +108,6 @@ const TransactionsTable: React.FC<{ member?: Member; renewalRevision?: number }>
     params: { pageNum, order, orderBy, minAmount, maxAmount, limit, ...restParams },
     changePage
   } = useQueryContext({
-    startDate: dateToMidnight(moment().subtract(2, "months").valueOf()),
-    endDate: dateToMidnight(new Date()),
     type: undefined,
     refund: undefined,
     transactionStatus: initialStatus ? 
@@ -162,7 +162,7 @@ const TransactionsTable: React.FC<{ member?: Member; renewalRevision?: number }>
             onSuccess={onCancel}
           />
         </Stack>
-        <TransactionsFilter onChange={refresh}/>
+        <TransactionsFilter memberHistory={isAdmin && !!member} onChange={refresh}/>
 
         <StatefulTable
           id="transactions-table"
@@ -181,4 +181,15 @@ const TransactionsTable: React.FC<{ member?: Member; renewalRevision?: number }>
   )
 }
 
-export default withQueryContext(TransactionsTable);
+export default function TransactionsList(props: Props) {
+  const { canRefundTransactions } = useCapabilities();
+  const dates = canRefundTransactions && props.member ? memberHistoryDates() : {
+    startDate: dateToMidnight(moment().subtract(2, "months").valueOf()),
+    endDate: dateToMidnight(new Date()),
+  };
+  return (
+    <QueryContextProvider key={props.member?.id} initialState={dates}>
+      <TransactionsTable {...props} />
+    </QueryContextProvider>
+  );
+}

@@ -218,7 +218,9 @@ const MemberProfile: React.FC = () => {
     }
   }, [memberError]);
 
-  if (memberLoading && !member.id) {
+  // The available tabs depend on the loaded member. Choosing a fallback on
+  // the first render can redirect /transactions before Payment History exists.
+  if (!member.id) {
     return <LoadingOverlay />;
   }
 
