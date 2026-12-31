@@ -55,7 +55,8 @@ async function check(browser, width) {
     if (p === '/api/fix_tickets/photos') {
       const body = req.postDataJSON();
       uploads.push(body);
-      if (rejectUpload || uploads.length === 2) return route.fulfill({ status: 422, json: { error: 'Skipped' } });
+      if (rejectUpload || uploads.length === 2) return route.fulfill({ status: 422,
+        json: { error: 'Skipped', failureReason: 'The image data is incomplete or incorrectly encoded.' } });
       json = { photoId: 'photo-' + uploads.length };
     }
     if (p.startsWith('/api/fix_tickets/42/photos/')) {
@@ -106,7 +107,7 @@ async function check(browser, width) {
   await dialog.getByAltText('Photo 2 preview').scrollIntoViewIfNeeded();
   await layout('report');
   await button('Submit report').click();
-  await page.getByText(/Photo 2 failed to upload/).waitFor();
+  await page.getByText(/Photo 2 failed to upload\. The image data is incomplete/).waitFor();
   assert.deepEqual(reports[0].photo_ids, ['photo-1', 'photo-3']);
   assert.equal(reports[0].show_identity, named);
   assert.equal(new Set(uploads.map(body => body.uploadId)).size, 3);
@@ -142,7 +143,7 @@ async function check(browser, width) {
   await page.getByText('Tested with a replacement belt.').waitFor();
   assert.equal(changes[0].respond_as, 'assignee');
   if (rejectUpload) {
-    await page.getByText(/Photo 1 failed to upload/).waitFor();
+    await page.getByText(/Photo 1 failed to upload\. The image data is incomplete/).waitFor();
     assert.equal(changes[0].photo_ids, undefined);
   } else {
     assert.equal(changes[0].photo_ids.length, 1);

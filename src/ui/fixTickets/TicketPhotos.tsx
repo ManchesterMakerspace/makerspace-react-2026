@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from '@mui/material';
-import { FixTicketEvent, loadTicketPhoto, TicketPhoto, uploadTicketPhoto } from 'api/fixTickets';
+import { FixTicketEvent, loadTicketPhoto, photoFailureReason, TicketPhoto, TicketPhotoError, uploadTicketPhoto } from 'api/fixTickets';
 import { PhotoPicker, PhotoPreview, PhotoSelection, usePhoto, ZoomablePhoto } from 'ui/common/PhotoControls';
 
 type Selection = PhotoSelection & { photoId?: string };
@@ -14,17 +14,18 @@ export function useTicketPhotos(open: boolean) {
 
   const upload = async () => {
     const staged: Selection[] = [];
-    const failed: number[] = [];
+    const failed: string[] = [];
     // Stage one image at a time. Keep the IDs if saving the ticket itself needs a retry.
     for (const [index, photo] of photos.entries()) {
       try {
         const photoId = photo.photoId || await uploadTicketPhoto(photo.file, photo.id);
         staged.push({ ...photo, photoId });
-      } catch {
-        failed.push(index + 1);
+      } catch (error) {
+        const detail = error instanceof TicketPhotoError ? error.message : 'The portal did not confirm the upload.';
+        failed.push(`Photo ${index + 1} failed to upload. ${detail}`);
       }
     }
-    const warning = failed.length ? `${failed.length === 1 ? 'Photo' : 'Photos'} ${failed.join(', ')} failed to upload.` : '';
+    const warning = failed.join(' ');
     setPhotos(staged);
     setError(warning && `${warning} Choose the failed photos again.`);
     return { ids: staged.map(photo => photo.photoId!), warning };
@@ -64,7 +65,9 @@ function TicketThumbnail({ ticketId, photo, index }: { ticketId: string; photo: 
   const label = `Photo ${index + 1}`;
   if (photo.status === 'pending') return <Typography role="status">{label} is processing…</Typography>;
   if (photo.status === 'unavailable') return <Typography color="text.secondary">{label} is unavailable.</Typography>;
-  if (photo.status === 'failed') return <Alert severity="warning">{label} failed to upload. The sender can resubmit it with Add note.</Alert>;
+  if (photo.status === 'failed') return <Alert severity="warning" sx={{ overflowWrap: 'anywhere' }}>
+    {label} failed to upload. {photo.failureReason && photoFailureReason(photo.failureReason)} The sender can resubmit it with Add note.
+  </Alert>;
   if (failed) return <Alert severity="warning" action={<Button onClick={retry}>Retry</Button>}>{label} unavailable.</Alert>;
   return url ? <ZoomablePhoto url={url} alt={label} thumbnail /> : <CircularProgress size={24} aria-label={`Loading photo ${index + 1}`} />;
 }

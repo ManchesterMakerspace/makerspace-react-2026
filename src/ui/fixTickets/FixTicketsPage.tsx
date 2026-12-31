@@ -399,7 +399,7 @@ function NewTicket({ open, catalog, catalogLoading, initialCategory, initialShop
   return <Dialog open={open} onClose={() => !busy && onClose()} fullWidth maxWidth="sm"><DialogTitle>Report a problem</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }} inert={busy}>
     {error && <Alert severity="error">{error}</Alert>}
     {selectionWarning && <Alert severity="info">{selectionWarning}</Alert>}
-    <Alert severity="info">{form.show_identity ? 'Your identity will be shown to people who can read this ticket and its notifications.' : 'Your identity is hidden except from admins after a privacy acknowledgment.'} Text you write may identify you.{catalog?.centralSlackEnabled && ' Full notes will also be shared in the central tickets Slack channel.'}</Alert>
+    <Alert severity="info">{form.show_identity ? 'Your identity will be shown to people who can read this ticket and its notifications.' : 'Your identity is hidden except from admins after a privacy acknowledgment.'} Text you write may identify you.{catalog?.centralSlackEnabled && ' Full notes go to the central tickets Slack channel. The Open Tickets canvas can show your description even on a private ticket.'}</Alert>
     <TextField required label="Title" error={invalidFixName(form.title)} helperText={fixNameHint} value={form.title || ''} onChange={e => set('title', e.target.value)} slotProps={{ htmlInput: { maxLength: 150 } }} />
     <TextField required label="Description" multiline minRows={4} value={form.description || ''} onChange={e => set('description', e.target.value)} />
     <TicketPhotoPicker draft={attachments} disabled={busy} centralSlack={catalog?.centralSlackEnabled} />

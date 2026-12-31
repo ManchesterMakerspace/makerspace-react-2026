@@ -105,7 +105,7 @@ const JOB_DESCRIPTIONS: Record<string, string> = {
   garbage_collect: 'Cleans up old Redis invoicing cache keys from the previous month. Runs monthly, on the configured day, via a daily scheduled check.',
   db_backup:       'Backs up the MongoDB database to Google Drive.',
   card_expiration_check: 'Finds active members with payment cards expiring this month, caches the results, and sends Slack notifications. Runs monthly, on the configured day, via a daily scheduled check.',
-  reservation_canvas_rebuild: "Rebuilds today's and tomorrow's Slack reservation canvases and refreshes owner access.",
+  reservation_canvas_rebuild: "Refreshes reservation canvases and owner access, volunteer canvases and existing checkout canvases. Rebuilds Open Tickets last when the ticket channel is separate.",
   reservation_slack_announcements: 'Posts today’s shop and tool reservations from 7 AM Eastern, then updates the same channel summaries as bookings change. An external scheduler checks every ten minutes. Empty invitations follow each shop’s setting.',
   member_provisioning_reconciliation: 'Reconciles Slack/Google Drive provisioning state for all initialized members. Runs hourly.',
   volunteer_event_reminder: 'Sends reminder notifications for upcoming volunteer events. Runs daily.',
@@ -448,7 +448,12 @@ export const SlackTab: React.FC<SlackTabProps> = ({
               saving={savingKey === 'slack_channel_tickets'}
             />
             <Typography variant='caption' color='textSecondary'>
-              Uses SLACK_TICKETS_CHANNEL until overridden. Save a blank value to disable announcements. No default channel is used.
+              Uses SLACK_TICKETS_CHANNEL until overridden. Save a blank value to disable announcements.
+              If this is the RM Channel, each announcement appears once.
+            </Typography>
+            <Typography variant='body2' color='textSecondary' sx={{ mt: 1 }}>
+              If the channels differ, everyone in the Fix Tickets Channel can read the Open Tickets canvas.
+              It includes descriptions from private tickets and omits submitter names.
             </Typography>
             <Divider style={{ margin: '8px 0' }} />
             <SettingRow

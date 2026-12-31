@@ -86,7 +86,7 @@ export const adminScreens: AdminScreen[] = [
     title: 'Member Portal Settings',
     path: '/admin/system-settings',
     tabs: [
-      { label: 'Slack', ready: 'text="Slack Channels"' },
+      { label: 'Slack', ready: 'text="Slack Channels"', alsoReady: 'text=It includes descriptions from private tickets' },
       { label: 'Volunteer', ready: 'text="Credit Thresholds"' },
       { label: 'Jobs', ready: 'text="Monthly Job Schedule"', alsoReady: 'text="Sync Google Calendar"' },
       { label: 'Security', ready: 'text="Lock Out New Signups"' },
@@ -125,6 +125,7 @@ export async function checkSmokeTab(page: Page, tab: SmokeTab): Promise<void> {
   await expect(control).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(tab.ready)).toBeVisible();
   if (tab.alsoReady) await expect(page.locator(tab.alsoReady)).toBeVisible();
+  if (tab.label === 'Jobs') await expect(page.getByText(/Rebuilds Open Tickets last/)).toBeVisible();
   if (tab.label === 'Security') {
     await expect(page.getByText('Checking gift certificate configuration…')).toHaveCount(0);
     await expect(page.getByText('Could not verify gift certificate configuration.')).toHaveCount(0);

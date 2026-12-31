@@ -123,7 +123,7 @@
     "portalPaths": ["/admin/system-settings"],
     "apiRoutes": ["GET /api/admin/system_configs", "GET /api/admin/system_configs/gift_certificate_readiness", "GET /api/admin/templates", "GET /api/admin/welcomepi_stations", "POST /api/admin/welcomepi_stations", "PATCH /api/admin/welcomepi_stations/:id", "POST /api/admin/welcomepi_stations/:id/replace_token", "DELETE /api/admin/welcomepi_stations/:id", "GET /api/admin/shops", "GET /api/admin/tools"],
     "activeSpec": "tests/e2e/suites/01_page_load_smoke.spec.ts",
-    "steps": ["Open Member Portal Settings", "Slack", "Volunteer", "Jobs includes Sync Google Calendar", "Security shows both gift switches and describes any blockers", "Templates includes Gift certificate — Authorized By", "WelcomePi Stations"]
+    "steps": ["Open Member Portal Settings", "Slack explains Open Tickets visibility for private descriptions", "Volunteer", "Jobs includes Sync Google Calendar and explains the Open Tickets rebuild", "Security shows both gift switches and describes any blockers", "Templates includes Gift certificate — Authorized By", "WelcomePi Stations"]
   },
   "resource-manager-pages": {
     "role": "Resource Manager",
