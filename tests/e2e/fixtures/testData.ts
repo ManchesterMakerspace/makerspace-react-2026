@@ -37,10 +37,12 @@ export interface CreditCard {
   name:       string;
 }
 
-// Expiration format is MMYY (no slash) as confirmed by codegen
+// Expiration format is MMYY (no slash) as confirmed by codegen. Computed so the
+// test cards never expire: a fixed 1226 failed every card flow from 1 January 2027.
+const testCardExpiration = `12${String(new Date().getFullYear() + 3).slice(-2)}`;
 export const newVisa: CreditCard = {
   number:     '4111111111111111',
-  expiration: '1226',
+  expiration: testCardExpiration,
   csv:        '123',
   postalCode: '10036',
   name:       'Test Member',
@@ -48,7 +50,7 @@ export const newVisa: CreditCard = {
 
 export const newMastercard: CreditCard = {
   number:     '5555555555554444',
-  expiration: '1226',
+  expiration: testCardExpiration,
   csv:        '123',
   postalCode: '10036',
   name:       'Test Member',
