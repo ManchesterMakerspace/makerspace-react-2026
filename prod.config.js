@@ -53,7 +53,7 @@ module.exports = env => ({
             loader: "sass-loader",
             options: {
               sassOptions: {
-                silenceDeprecations: ["import", "legacy-js-api"]
+                silenceDeprecations: ["import"]
               }
             }
           }
