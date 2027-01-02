@@ -49,6 +49,9 @@ export function portalTheme(mode: Mode, hue?: number): Theme {
     },
     components: {
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none', overflowWrap: 'anywhere' } } },
+      // Cards break text anywhere so long values fit. In a table that also lets a
+      // column shrink below its longest word, splitting prices and headings.
+      MuiTableCell: { styleOverrides: { root: { overflowWrap: 'break-word' } } },
       MuiAppBar: { styleOverrides: { root: { backgroundColor: dark ? elevated : background.paper } } },
       MuiDialog: { styleOverrides: { paper: { ...raised, '@media (max-width:599.95px)': {
         margin: 12, maxWidth: 'calc(100% - 24px)', '&.MuiDialog-paperFullWidth': { width: 'calc(100% - 24px)' },
