@@ -27,8 +27,16 @@ const LandingPage: React.FC = () => {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
 
+  // The full-page spinner is only for the first load. The price list asks for the
+  // same data when it appears, and swapping it out for the spinner again would
+  // remount it: after a failed request that repeats forever.
+  const [loadedOnce, setLoadedOnce] = React.useState(false);
+  React.useEffect(() => {
+    if (mounted && !loading) setLoadedOnce(true);
+  }, [mounted, loading]);
+
   // Prefetch membership options with a nicely styled loading display
-  if (loading || !mounted) {
+  if (!loadedOnce && (loading || !mounted)) {
     return <AppLoading isLoading={true} />;
   }
 
